@@ -1,18 +1,84 @@
+:root {
+  color-scheme: dark;
+}
+
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
-  color: #1c1c1e;
-  background: #f6f6f8;
-}
-
-main {
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 3rem 1.5rem;
+  color: #f2f1f5;
+  background: #0d0e16;
 }
 
 button {
-  padding: 0.5rem 1rem;
+  padding: 0.6rem 1rem;
   font: inherit;
+  color: inherit;
+  background: #2b2e42;
+  border: 1px solid #565a78;
+  border-radius: 0.5rem;
   cursor: pointer;
+}
+
+button:hover {
+  background: #3a3e58;
+}
+
+button:focus-visible {
+  outline: 2px solid #ffc98a;
+  outline-offset: 2px;
+}
+
+.notice {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 30vh 1.5rem 0;
+}
+
+.venue {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.venue-scene {
+  position: absolute;
+  inset: 0;
+}
+
+.venue-header,
+.venue-footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  padding: 1rem 1.25rem;
+  /* Kéo chuột lên chữ vẫn xoay được phòng phía sau. */
+  pointer-events: none;
+}
+
+.venue-header {
+  top: 0;
+}
+
+.venue-header h1 {
+  margin: 0.15rem 0;
+  font-size: 1.4rem;
+}
+
+.venue-header p,
+.venue-footer p {
+  margin: 0;
+  color: #c3c4d4;
+}
+
+.venue-footer {
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.venue-footer button {
+  pointer-events: auto;
 }

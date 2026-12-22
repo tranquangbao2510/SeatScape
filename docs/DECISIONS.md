@@ -23,3 +23,19 @@
 **Một file `.env` ở thư mục gốc** cho cả database, backend và frontend, để không phải khai báo một giá trị ở nhiều nơi.
 
 **Dùng `JdbcClient`, chưa thêm JPA.** T0 chỉ có một câu truy vấn. Quyết định lại ở T1 khi có bảng thật.
+
+## 22/12/2026, T1
+
+**Giữ `JdbcClient`, không thêm JPA.** Các phần khó sắp tới (ghi hàng loạt ghế, khoá dòng khi giữ ghế) cần kiểm soát chính xác câu SQL. Cái giá: tự viết phần chuyển dòng dữ liệu thành đối tượng.
+
+**Cấu hình phòng là file JSON trong `backend/src/main/resources/venues`.** Mỗi lần khởi động, backend sinh lại ghế và làm database khớp theo: ghế còn trong cấu hình giữ nguyên id, ghế thừa bị xoá. Từ T6, `session_seats` phải có khoá ngoại tới `seats` và không dùng `ON DELETE CASCADE`, để không xoá được ghế đã gắn với suất chiếu.
+
+**Đường dẫn API là `/api/venues/{code}/layout`,** vì suất chiếu tới T6 mới có. Khi đó thêm `/api/sessions/{id}/layout` theo kế hoạch, dùng lại phần trả lời này. Bảng `venues` có thêm cột `code` (tên file) để làm địa chỉ ổn định.
+
+**Cấu hình có thêm `eyeHeight` và `aisleWidth`** so với ví dụ ở mục 5.2. API trả thêm `tiers` (bậc sàn) để frontend không phải suy ngược từ vị trí ghế.
+
+**Quy ước mã ghế:** hàng A gần màn hình nhất, ghế số 1 ở bên trái khi ngồi nhìn lên màn hình. `seats.y` là độ cao sàn, mắt người ngồi ở `y + eyeHeight`.
+
+**Hình ghế tách khỏi vị trí ghế.** `SeatModel` trong `frontend/src/venue/scene/seatModel.ts` chỉ gồm hình và chất liệu. Bản hiện tại ghép từ khối đơn giản. Đã chốt: sau T1 thay bằng model GLB làm từ Blender, không đụng tới bộ sinh ghế hay API. Quy ước cho model ghi ngay trong file đó.
+
+**Vỏ phòng do frontend tự tính** từ vùng ghế và màn hình, vì tường và đèn chỉ để trang trí, không ảnh hưởng chấm điểm hay đặt vé.

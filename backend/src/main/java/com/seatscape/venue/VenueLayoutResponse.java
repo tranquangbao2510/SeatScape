@@ -1,0 +1,13 @@
+package com.seatscape.venue;
+
+import java.util.List;
+
+/** Mọi thứ cần để vẽ một khán phòng. Toạ độ tính bằng mét, xem {@link LayoutConfig}. */
+public record VenueLayoutResponse(
+    String code,
+    String name,
+    VenueType type,
+    double eyeHeight,
+    LayoutConfig.Focus focus,
+    List<Tier> tiers,
+    List<VenueRepository.Seat> seats) {}

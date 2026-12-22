@@ -1,0 +1,34 @@
+import type { VenueLayout } from './venueLayout'
+
+/** Phòng nhỏ dùng trong test: mỗi hàng hai ghế, ở x = -1 và x = 1. */
+export function cinemaLayout(rows: number): VenueLayout {
+  const indexes = Array.from({ length: rows }, (_, i) => i)
+  const row = (i: number) => String.fromCharCode(65 + i)
+  return {
+    code: 'test',
+    name: 'Phòng thử',
+    type: 'CINEMA',
+    eyeHeight: 1.2,
+    focus: { x: 0, y: 3, z: 0, width: 10, height: 4 },
+    tiers: indexes.map((i) => ({
+      section: 'MAIN',
+      row: row(i),
+      y: i * 0.5,
+      frontZ: 5 + i,
+      backZ: 6 + i,
+      aisles: [{ x: 0, width: 1 }],
+    })),
+    seats: indexes.flatMap((i) =>
+      [-1, 1].map((x, side) => ({
+        id: i * 2 + side + 1,
+        section: 'MAIN',
+        row: row(i),
+        number: side + 1,
+        x,
+        y: i * 0.5,
+        z: 5.6 + i,
+        segment: side + 1,
+      })),
+    ),
+  }
+}

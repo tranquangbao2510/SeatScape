@@ -1,0 +1,23 @@
+{
+  "name": "Rạp Sao Đêm, phòng 1",
+  "layout": {
+    "version": 1,
+    "type": "CINEMA",
+    "eyeHeight": 1.2,
+    "focus": { "x": 0, "y": 3.2, "z": 0, "width": 12, "height": 5 },
+    "sections": [
+      {
+        "code": "MAIN",
+        "shape": "STRAIGHT",
+        "rows": 10,
+        "seatsPerRow": 15,
+        "firstRowZ": 6,
+        "rowDepth": 1.1,
+        "riserHeight": 0.3,
+        "seatSpacing": 0.6,
+        "aislesAfterSeat": [4, 11],
+        "aisleWidth": 1.2
+      }
+    ]
+  }
+}

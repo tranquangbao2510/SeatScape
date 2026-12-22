@@ -69,9 +69,13 @@ Chờ tới khi thấy dòng `Started SeatScapeApplication`.
 npm.cmd run dev
 ```
 
-**4.** Mở <http://localhost:5173> (hoặc địa chỉ Vite in ra, nếu đã đổi `FRONTEND_PORT`). Phải thấy "✓ Backend và database đang chạy".
+**4.** Mở <http://localhost:5173> (hoặc địa chỉ Vite in ra, nếu đã đổi `FRONTEND_PORT`). Phải thấy phòng chiếu 3D với 150 ghế. Kéo để xoay, lăn chuột để phóng to, thu nhỏ.
 
 Tắt: bấm `Ctrl+C` ở hai cửa sổ. Tắt database thì đứng ở `D:\seatscape` chạy `node scripts/db.mjs stop`.
+
+## Đổi phòng chiếu
+
+Phòng được sinh ra từ file `backend/src/main/resources/venues/cinema-01.json`. Sửa số trong file, ví dụ `"rows": 10` thành `"rows": 14`, tắt rồi bật lại backend, sau đó tải lại trang. Backend tự thêm, bớt ghế trong database cho khớp. Gõ sai tên hoặc giá trị thì backend dừng và báo lỗi ở file nào, mục nào.
 
 ## Kiểm tra code
 
@@ -93,5 +97,7 @@ Test backend tự bật một PostgreSQL riêng rồi tắt, không đụng dữ
 | `Không thấy ...\pg_ctl.exe` | Sửa `PG_BIN` trong `.env` |
 | `Không bật được database` | Xem `.pgdata\server.log`. Thường do cổng 5433 đang bị dùng, đổi `DB_PORT` trong `.env` |
 | Backend báo `Connection refused` | Database chưa bật hoặc đã tắt, chạy lại `node scripts/db.mjs start` |
-| Trang báo "Không gọi được backend" | Backend chưa chạy hoặc chưa khởi động xong |
+| Trang báo "Không gọi được backend" | Backend chưa chạy hoặc chưa khởi động xong, đợi rồi bấm "Tải lại" |
+| Backend dừng với lỗi có tên file `.json` | Sửa mục được nêu trong file ở `backend/src/main/resources/venues` |
+| Trang báo không vẽ được 3D | Bật tăng tốc phần cứng trong cài đặt trình duyệt |
 | `Port 5173 is already in use` | Đổi `FRONTEND_PORT` trong `.env` |

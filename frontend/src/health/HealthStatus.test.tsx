@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { HealthStatus } from './HealthStatus'
 
@@ -20,20 +20,6 @@ test('phân biệt database hỏng với backend không gọi được', async (
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(down, { status: 503 })))
   render(<HealthStatus />)
   expect(await screen.findByText(/không hỏi được database/)).toBeInTheDocument()
-})
-
-test('bấm kiểm tra lại thì gọi lại và cập nhật kết quả', async () => {
-  const fetchMock = vi
-    .fn()
-    .mockResolvedValueOnce(new Response(null, { status: 502 }))
-    .mockResolvedValue(Response.json(up))
-  vi.stubGlobal('fetch', fetchMock)
-  render(<HealthStatus />)
-  expect(await screen.findByText(/Không gọi được backend/)).toBeInTheDocument()
-
-  fireEvent.click(screen.getByRole('button', { name: 'Kiểm tra lại' }))
-
-  expect(await screen.findByText(/đang chạy/)).toBeInTheDocument()
 })
 
 test('503 không phải từ API kiểm tra thì không báo là đang chạy', async () => {

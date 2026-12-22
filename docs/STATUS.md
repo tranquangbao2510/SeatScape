@@ -1,8 +1,27 @@
 # Tiến độ
 
-**Task hiện tại:** T0 đã đạt nghiệm thu.
+**Task hiện tại:** T1 đã đạt nghiệm thu.
 
-**Task kế tiếp:** T1. Phòng chiếu 3D.
+**Task kế tiếp:** T2. Chọn ghế và xem góc nhìn. Việc thay ghế khối bằng model Blender làm riêng.
+
+## T1. Phòng chiếu 3D, 22/12/2026
+
+| Điều kiện nghiệm thu | Bằng chứng |
+|---|---|
+| Đổi số hàng thì phòng thay đổi đúng | Đổi file cấu hình từ 10 lên 14 hàng rồi mở lại app: 210 ghế, hàng A đến N, phòng dài ra. Test tự động đổi 10, 12, 9 hàng và kiểm tra API |
+| Mã ghế không trùng | Test với 100 hàng, 2.000 ghế, và ràng buộc UNIQUE trong database |
+| Cùng cấu hình cho cùng kết quả | Test sinh hai lần, và nạp lại file thì bảng ghế, kể cả id, không đổi |
+
+Test: 22 test backend, 9 test giao diện, 1 test trên trình duyệt (dựng phòng, xoay, zoom, về góc ban đầu).
+
+**Rà soát chéo:**
+- Codex soi backend. Đã sửa: đọc cấu hình và ghế trong cùng một giao dịch, từ chối số hàng lẻ như 10.9, đọc hết các file rồi mới ghi, chặn khoảng cách quá nhỏ, test đi qua file JSON và API.
+- Gemini (Antigravity) soi giao diện 3D. Đã sửa: camera chui vào lòng bậc ghế khi hạ thấp phía sau, căn lại khung hình khi xoay điện thoại, vẽ lại sau khi mất card đồ hoạ, khối sàn khi hai hàng cùng độ cao, trả lại context WebGL sau khi thử.
+
+**Biết trước, chưa xử lý:**
+- Hai khu ghế trong cùng phòng đều được căn giữa nên sẽ chồng lên nhau. Thêm vị trí cho từng khu ở T4.
+- Xoá một hàng rồi thêm lại thì ghế của hàng đó có id mới, mã ghế vẫn như cũ.
+- Chưa đo FPS trên máy thật, sẽ đo ở T4.
 
 ## T0. Dựng khung dự án, 22/12/2026
 

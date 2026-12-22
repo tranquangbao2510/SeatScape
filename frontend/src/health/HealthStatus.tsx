@@ -10,9 +10,9 @@ function message(state: State): string {
   return `✓ Backend và database đang chạy (database phiên bản ${state.health.schemaVersion})`
 }
 
+/** Kiểm tra một lần khi hiện ra, để biết lỗi nằm ở backend hay ở database. */
 export function HealthStatus() {
   const [state, setState] = useState<State>({ kind: 'loading' })
-  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -22,19 +22,7 @@ export function HealthStatus() {
         if (!controller.signal.aborted) setState({ kind: 'unreachable' })
       })
     return () => controller.abort()
-  }, [attempt])
+  }, [])
 
-  function retry() {
-    setState({ kind: 'loading' })
-    setAttempt((n) => n + 1)
-  }
-
-  return (
-    <section>
-      <p role="status">{message(state)}</p>
-      <button type="button" onClick={retry}>
-        Kiểm tra lại
-      </button>
-    </section>
-  )
+  return <p role="status">{message(state)}</p>
 }

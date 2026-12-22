@@ -1,11 +1,5 @@
-import { APP_NAME } from './config'
-import { HealthStatus } from './health/HealthStatus'
+import { VenuePage } from './venue/VenuePage'
 
 export function App() {
-  return (
-    <main>
-      <h1>{APP_NAME}</h1>
-      <HealthStatus />
-    </main>
-  )
+  return <VenuePage code="cinema-01" />
 }
