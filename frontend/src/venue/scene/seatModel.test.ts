@@ -7,7 +7,7 @@ import { toSeatModel } from './seatModel'
 test('model ghế từ Blender đúng quy ước và đủ nhẹ', async () => {
   const gltf = await new GLTFLoader().loadAsync(seatData)
   const model = toSeatModel(gltf.scene)
-  expect(model).toHaveLength(2)
+  expect(model.map((part) => part.isFabric)).toEqual([true, false])
 
   const bounds = new Box3()
   let triangles = 0

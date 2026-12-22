@@ -1,24 +1,45 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import type { ComponentProps } from 'react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { hasWebGL } from './hasWebGL'
+import type VenueScene from './scene/VenueScene'
+import { seatCode } from './seatSelection'
 import { cinemaLayout } from './testLayout'
 import { VenuePage } from './VenuePage'
 
 vi.mock('./hasWebGL')
 // jsdom không có WebGL. Hình 3D thật được kiểm tra ở e2e/venue.spec.ts.
-vi.mock('./scene/VenueScene', () => ({ default: () => <p>cảnh 3D</p> }))
+vi.mock('./scene/VenueScene', () => ({
+  default: ({ layout, viewedSeat, onToggle }: ComponentProps<typeof VenueScene>) => (
+    <>
+      <p>cảnh 3D</p>
+      <p>camera: {viewedSeat ? seatCode(viewedSeat) : 'toàn cảnh'}</p>
+      {layout.seats.map((seat) => (
+        <button key={seat.id} onClick={() => onToggle(seat)}>
+          {seatCode(seat)}
+        </button>
+      ))}
+    </>
+  ),
+}))
+
+async function openVenue(rows: number) {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(cinemaLayout(rows))))
+  render(<VenuePage code="test" />)
+  await screen.findByText('cảnh 3D')
+}
+
+const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
 beforeEach(() => {
   vi.mocked(hasWebGL).mockReturnValue(true)
 })
 
 test('hiện tên phòng, số ghế, số hàng và cảnh 3D', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(cinemaLayout(3))))
-  render(<VenuePage code="test" />)
+  await openVenue(3)
 
-  expect(await screen.findByRole('heading', { name: 'Phòng thử' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Phòng thử' })).toBeInTheDocument()
   expect(screen.getByText('6 ghế, 3 hàng từ A đến C')).toBeInTheDocument()
-  expect(await screen.findByText('cảnh 3D')).toBeInTheDocument()
 })
 
 test('tải lỗi thì báo, bấm tải lại thì hiện phòng', async () => {
@@ -45,4 +66,43 @@ test('trình duyệt không có WebGL thì báo thay vì vẽ', async () => {
 
   expect(await screen.findByText(/không vẽ được 3D/)).toBeInTheDocument()
   expect(screen.queryByText('cảnh 3D')).not.toBeInTheDocument()
+})
+
+test('chọn ghế, ngồi thử, rồi quay lại bằng nút hoặc phím Esc mà ghế vẫn được chọn', async () => {
+  await openVenue(3)
+  click('B2')
+  expect(screen.getByText('camera: toàn cảnh')).toBeInTheDocument()
+
+  click('Xem từ hàng B, ghế 2')
+  expect(screen.getByText('camera: B2')).toBeInTheDocument()
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(screen.getByText('camera: toàn cảnh')).toBeInTheDocument()
+
+  click('Xem từ hàng B, ghế 2')
+  click('Xem từ hàng B, ghế 2')
+  expect(screen.getByText('camera: toàn cảnh')).toBeInTheDocument()
+
+  click('Xem từ hàng B, ghế 2')
+  click('Về toàn cảnh (Esc)')
+  expect(screen.getByText('camera: toàn cảnh')).toBeInTheDocument()
+  expect(screen.getByRole('list', { name: 'Ghế đang chọn' })).toBeInTheDocument()
+})
+
+test('bỏ chọn ghế đang ngồi thử thì quay lại toàn cảnh', async () => {
+  await openVenue(3)
+  click('A1')
+  click('Xem từ hàng A, ghế 1')
+  click('Bỏ chọn hàng A, ghế 1')
+
+  expect(screen.getByText('camera: toàn cảnh')).toBeInTheDocument()
+  expect(screen.queryByRole('list', { name: 'Ghế đang chọn' })).not.toBeInTheDocument()
+})
+
+test('chọn quá số ghế cho phép thì báo và giữ nguyên các ghế cũ', async () => {
+  await openVenue(5)
+  for (const code of ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'D1', 'D2', 'E1']) click(code)
+
+  expect(screen.getByRole('status')).toHaveTextContent('Chỉ chọn được tối đa 8 ghế')
+  expect(screen.getAllByRole('listitem')).toHaveLength(8)
+  expect(screen.queryByRole('button', { name: 'Xem từ hàng E, ghế 1' })).not.toBeInTheDocument()
 })

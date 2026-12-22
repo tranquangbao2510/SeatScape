@@ -1,16 +1,86 @@
-import { useLayoutEffect, useRef } from 'react'
-import { useThree } from '@react-three/fiber'
-import { Matrix4, type InstancedMesh } from 'three'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useThree, type ThreeEvent } from '@react-three/fiber'
+import { Color, Matrix4, MeshStandardMaterial, type InstancedMesh } from 'three'
 import type { Seat } from '../venueLayout'
 import type { SeatModel } from './seatModel'
 
-/** Vẽ mọi ghế bằng InstancedMesh: card đồ hoạ nhận hình một lần rồi lặp lại ở từng vị trí. */
-export function Seats({ seats, model }: { seats: Seat[]; model: SeatModel }) {
-  return model.map((part, index) => <SeatPart key={index} seats={seats} part={part} />)
+const SELECTED = new Color('#35e0c8')
+const HOVERED = new Color('#ff8fa0')
+/** Tay run hay ngón tay lăn nhẹ vẫn là bấm. Xa hơn số pixel này là đang kéo để xoay phòng. */
+const MAX_CLICK_TRAVEL = 8
+
+type Props = {
+  seats: Seat[]
+  model: SeatModel
+  selectedSeats: Seat[]
+  hoveredSeat: Seat | null
+  interactive: boolean
+  onHover: (seat: Seat | null) => void
+  onToggle: (seat: Seat) => void
 }
 
+/** Vẽ mọi ghế bằng InstancedMesh: card đồ hoạ nhận hình một lần rồi lặp lại ở từng vị trí. */
+export function Seats(props: Props) {
+  const { seats, model, selectedSeats, hoveredSeat, interactive, onHover, onToggle } = props
+  const canvas = useThree((three) => three.gl.domElement)
+  /** Ghế dưới con trỏ lúc vừa nhấn xuống. Kéo đi thì bỏ, dù sau đó có kéo ngược về chỗ cũ. */
+  const pressRef = useRef<{ seat: Seat; x: number; y: number } | null>(null)
+  useEffect(() => {
+    const forgetIfDragged = (event: PointerEvent) => {
+      const press = pressRef.current
+      if (!press) return
+      const travel = Math.hypot(event.clientX - press.x, event.clientY - press.y)
+      if (travel > MAX_CLICK_TRAVEL) pressRef.current = null
+    }
+    canvas.addEventListener('pointermove', forgetIfDragged)
+    return () => canvas.removeEventListener('pointermove', forgetIfDragged)
+  }, [canvas])
+
+  const seatAt = (event: ThreeEvent<MouseEvent>) => {
+    // Tia từ con trỏ xuyên qua nhiều ghế. Chỉ ghế gần mắt nhất được nhận.
+    event.stopPropagation()
+    return event.instanceId === undefined ? undefined : seats[event.instanceId]
+  }
+  const handlers = interactive && {
+    onPointerMove: (event: ThreeEvent<PointerEvent>) => {
+      const seat = seatAt(event)
+      if (seat && event.buttons === 0) onHover(seat)
+    },
+    onPointerOut: () => onHover(null),
+    onPointerDown: (event: ThreeEvent<PointerEvent>) => {
+      const seat = seatAt(event)
+      pressRef.current = seat ? { seat, x: event.clientX, y: event.clientY } : null
+    },
+    onClick: (event: ThreeEvent<MouseEvent>) => {
+      const seat = seatAt(event)
+      // Camera có thể đang bay, nên ghế lúc nhấn và lúc thả phải là một.
+      if (seat && seat === pressRef.current?.seat) onToggle(seat)
+      pressRef.current = null
+    },
+  }
+  return (
+    <group {...handlers}>
+      {model.map((part, index) =>
+        part.isFabric ? (
+          <FabricPart
+            key={index}
+            seats={seats}
+            part={part}
+            selectedSeats={selectedSeats}
+            hoveredSeat={hoveredSeat}
+          />
+        ) : (
+          <SeatPart key={index} seats={seats} part={part} />
+        ),
+      )}
+    </group>
+  )
+}
+
+type Part = SeatModel[number]
+
 /** Ghế thứ i trong `seats` là bản sao thứ i của mesh. */
-function SeatPart({ seats, part }: { seats: Seat[]; part: SeatModel[number] }) {
+function usePlacedSeats(seats: Seat[], part: Part) {
   const meshRef = useRef<InstancedMesh>(null)
   const invalidate = useThree((three) => three.invalidate)
 
@@ -26,5 +96,41 @@ function SeatPart({ seats, part }: { seats: Seat[]; part: SeatModel[number] }) {
     invalidate()
   }, [seats, part, invalidate])
 
+  return meshRef
+}
+
+function SeatPart({ seats, part }: { seats: Seat[]; part: Part }) {
+  const meshRef = usePlacedSeats(seats, part)
   return <instancedMesh ref={meshRef} args={[part.geometry, part.material, seats.length]} />
+}
+
+type FabricProps = { seats: Seat[]; part: Part; selectedSeats: Seat[]; hoveredSeat: Seat | null }
+
+/** Phần vải đổi màu theo trạng thái của từng ghế. */
+function FabricPart({ seats, part, selectedSeats, hoveredSeat }: FabricProps) {
+  const meshRef = usePlacedSeats(seats, part)
+  const invalidate = useThree((three) => three.invalidate)
+  // Màu của từng ghế được nhân với màu chất liệu, nên chất liệu phải trắng thì màu mới ra đúng.
+  const material = useMemo(() => {
+    const white = part.material.clone()
+    if (white instanceof MeshStandardMaterial) white.color.set('white')
+    return white
+  }, [part])
+  useEffect(() => () => material.dispose(), [material])
+
+  useLayoutEffect(() => {
+    const mesh = meshRef.current
+    if (!mesh) return
+    const normal =
+      part.material instanceof MeshStandardMaterial ? part.material.color : new Color('white')
+    const selected = new Set(selectedSeats)
+    seats.forEach((seat, i) => {
+      const color = selected.has(seat) ? SELECTED : seat === hoveredSeat ? HOVERED : normal
+      mesh.setColorAt(i, color)
+    })
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+    invalidate()
+  }, [meshRef, seats, part, material, selectedSeats, hoveredSeat, invalidate])
+
+  return <instancedMesh ref={meshRef} args={[part.geometry, material, seats.length]} />
 }

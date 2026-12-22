@@ -70,7 +70,7 @@ Chờ tới khi thấy dòng `Started SeatScapeApplication`.
 npm.cmd run dev
 ```
 
-**4.** Mở <http://localhost:5173> (hoặc địa chỉ Vite in ra, nếu đã đổi `FRONTEND_PORT`). Phải thấy phòng chiếu 3D với 150 ghế. Kéo để xoay, lăn chuột để phóng to, thu nhỏ.
+**4.** Mở <http://localhost:5173> (hoặc địa chỉ Vite in ra, nếu đã đổi `FRONTEND_PORT`). Phải thấy phòng chiếu 3D với 150 ghế. Bấm vào ghế để chọn, bấm "Xem từ ..." để ngồi thử, bấm Esc để quay lại.
 
 Tắt: bấm `Ctrl+C` ở hai cửa sổ. Tắt database thì đứng ở `D:\seatscape` chạy `node scripts/db.mjs stop`.
 

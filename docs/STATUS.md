@@ -1,8 +1,28 @@
 # Tiến độ
 
-**Task hiện tại:** T1 đã đạt nghiệm thu.
+**Task hiện tại:** T2 đã đạt nghiệm thu.
 
-**Task kế tiếp:** T2. Chọn ghế và xem góc nhìn.
+**Task kế tiếp:** T3. Chấm điểm ghế.
+
+## T2. Chọn ghế và xem góc nhìn, 22/12/2026
+
+| Điều kiện nghiệm thu | Bằng chứng |
+|---|---|
+| Bấm đúng ghế nào chọn đúng ghế đó | Test tự tính vị trí từng ghế trên màn hình rồi rê chuột qua đủ 150 ghế, ghế nào cũng ra đúng tên. Bấm thử 5 ghế gồm bốn góc phòng, và bấm lại sau khi phóng to |
+| Ghế đầu, cuối, trái, phải cho góc nhìn khác nhau hợp lý | Test ngồi thử A8, J8, E1, E15 ra bốn hình khác nhau. Xem ảnh: hàng đầu màn hình tràn khung, hàng cuối nhỏ lại và thấy ghế phía trước, ghế bên trái thấy màn hình xiên |
+| Phím Esc và nút quay lại hoạt động | Test cả hai cách, khung hình trở lại giống hệt trước khi ngồi thử |
+
+Test: 25 test giao diện, 5 test trên trình duyệt, chạy qua trên máy Windows với backend thật. Backend không đổi.
+
+**Rà soát chéo:** Codex viết thanh ghế đang chọn, Gemini (Antigravity) viết phép tính hướng nhìn, rồi hai bên soi lại toàn bộ.
+- Codex soi camera. Đã sửa: chọn nhầm ghế khi camera đang bay, kéo đi rồi kéo ngược về vẫn tính là bấm, camera giật khi dời qua mép bậc, sai góc khi về góc ban đầu, mất góc đang xem khi xoay điện thoại, nhảy hình khi còn quán tính, cú kéo cũ ảnh hưởng ghế mới, tên ghế cũ còn hiện.
+- Gemini soi giao diện. Đã sửa: danh sách 8 ghế che gần hết màn hình điện thoại, kéo nhìn quanh bị liệt sau khi bấm chuột phải hoặc chuyển cửa sổ, bấm lại "Xem từ ..." không có tác dụng, thông báo đủ 8 ghế che mất tên ghế.
+
+**Biết trước, chưa xử lý:**
+- Chạm và chụm hai ngón mới thử bằng trình duyệt giả lập điện thoại, chưa thử trên điện thoại thật.
+- Chọn ghế trong cảnh 3D cần chuột hoặc chạm. Dùng bàn phím thì chờ sơ đồ 2D ở T5. Khi đó sửa luôn việc bỏ ghế bằng bàn phím làm mất vị trí đang đứng trên trang.
+- Nhãn mã ghế vẫn hiện khi ghế bị màn hình hoặc bậc che.
+- Tải lại trang thì mất các ghế đang chọn. Giữ ghế thật là T7.
 
 ## Model ghế từ Blender, 22/12/2026
 

@@ -1,3 +1,4 @@
+import { MathUtils } from 'three'
 import type { Tier, VenueLayout } from '../venueLayout'
 
 const SIDE_WALKWAY = 1.5
@@ -6,6 +7,8 @@ const SCREEN_MARGIN = 0.7
 const SCREEN_TO_FRONT_WALL = 0.3
 const HEADROOM = 3
 const CAMERA_CLEARANCE = 0.3
+/** Luôn cao hơn điểm nhìn một chút, để không nhìn từ dưới sàn lên. */
+const LOWEST_ELEVATION = 0.02
 
 /** Kích thước vỏ phòng. Phòng cân hai bên trục x = 0, sàn ở y = 0. */
 export type RoomSize = { halfWidth: number; height: number; frontZ: number; backZ: number }
@@ -26,12 +29,29 @@ export function roomSize({ focus, seats, tiers }: VenueLayout): RoomSize {
 }
 
 /**
- * Camera quay quanh `target` được hạ thấp tới góc nào, tính từ phương thẳng đứng, mà không chui vào
- * lòng các bậc ghế phía sau.
+ * Camera được lại gần điểm nhìn tới đâu. Điểm nhìn ở độ cao cố định nên có thể nằm dưới các bậc
+ * cao phía sau. Phòng càng dốc thì càng phải đứng xa hơn, nếu không sẽ lọt vào lòng bậc.
  */
-export function lowestCameraAngle(tiers: Tier[], target: { y: number; z: number }): number {
-  const slopes = tiers
-    .filter((tier) => tier.frontZ > target.z)
-    .map((tier) => (tier.y + CAMERA_CLEARANCE - target.y) / (tier.frontZ - target.z))
-  return Math.PI / 2 - Math.atan(Math.max(0.02, ...slopes))
+export function closestDistance(tiers: Tier[], targetY: number): number {
+  const highest = Math.max(...tiers.map((tier) => tier.y)) + CAMERA_CLEARANCE
+  return Math.max(4, (highest - targetY) * 1.25)
+}
+
+/**
+ * Camera quay quanh `target`, cách ít nhất `minDistance`, được hạ thấp tới góc nào, tính từ phương
+ * thẳng đứng, mà không chui vào lòng các bậc ghế bên dưới và phía sau.
+ */
+export function lowestCameraAngle(
+  tiers: Tier[],
+  target: { y: number; z: number },
+  minDistance: number,
+): number {
+  const elevations = tiers.map((tier) => {
+    const rise = tier.y + CAMERA_CLEARANCE - target.y
+    const behind = tier.frontZ - target.z
+    // Cao hơn bậc ngay từ khoảng cách gần nhất, hoặc đã đủ cao khi lùi tới mép bậc, một là đủ.
+    const alwaysAbove = Math.asin(MathUtils.clamp(rise / minDistance, 0, 1))
+    return behind > 0 ? Math.min(alwaysAbove, Math.atan(rise / behind)) : alwaysAbove
+  })
+  return Math.PI / 2 - Math.max(LOWEST_ELEVATION, ...elevations)
 }

@@ -1,8 +1,10 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { APP_NAME } from '../config'
 import { HealthStatus } from '../health/HealthStatus'
 import { hasWebGL } from './hasWebGL'
-import { fetchVenueLayout, type VenueLayout } from './venueLayout'
+import { MAX_SELECTED_SEATS, seatName, toggleSeat } from './seatSelection'
+import { SelectedSeats } from './SelectedSeats'
+import { fetchVenueLayout, type Seat, type VenueLayout } from './venueLayout'
 
 // Three.js nặng, nên chỉ tải khi thật sự cần vẽ.
 const VenueScene = lazy(() => import('./scene/VenueScene'))
@@ -18,8 +20,6 @@ function summary({ seats, tiers }: VenueLayout): string {
 export function VenuePage({ code }: { code: string }) {
   const [state, setState] = useState<State>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
-  const [overviewRequests, setOverviewRequests] = useState(0)
-  const [canDraw3D] = useState(hasWebGL)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -50,13 +50,85 @@ export function VenuePage({ code }: { code: string }) {
     )
   }
 
-  const { layout } = state
+  return <Venue layout={state.layout} />
+}
+
+function Venue({ layout }: { layout: VenueLayout }) {
+  const [canDraw3D] = useState(hasWebGL)
+  const [selectedIds, setSelectedIds] = useState<readonly number[]>([])
+  const [viewedId, setViewedId] = useState<number | null>(null)
+  const [hoveredSeat, setHoveredSeat] = useState<Seat | null>(null)
+  const [isFull, setIsFull] = useState(false)
+  const [overviewRequests, setOverviewRequests] = useState(0)
+
+  const seatsById = useMemo(() => new Map(layout.seats.map((seat) => [seat.id, seat])), [layout])
+  const selectedSeats = useMemo(
+    () => selectedIds.flatMap((id) => seatsById.get(id) ?? []),
+    [selectedIds, seatsById],
+  )
+  const viewedSeat = viewedId === null ? null : (seatsById.get(viewedId) ?? null)
+  const isSeated = viewedSeat !== null
+
+  useEffect(() => {
+    if (!isSeated) return
+    const leaveOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setViewedId(null)
+    }
+    window.addEventListener('keydown', leaveOnEscape)
+    return () => window.removeEventListener('keydown', leaveOnEscape)
+  }, [isSeated])
+
+  function toggle(seat: Seat) {
+    const next = toggleSeat(selectedIds, seat.id)
+    setIsFull(next === selectedIds)
+    setSelectedIds(next)
+    if (seat.id === viewedId) setViewedId(null)
+  }
+
+  function hover(seat: Seat | null) {
+    if (seat && seat !== hoveredSeat) setIsFull(false)
+    setHoveredSeat(seat)
+  }
+
+  function view(seat: Seat) {
+    setHoveredSeat(null)
+    setIsFull(false)
+    // Bấm lại nút của ghế đang ngồi thì đứng dậy.
+    setViewedId(seat.id === viewedId ? null : seat.id)
+  }
+
+  function showOverview() {
+    setHoveredSeat(null)
+    setOverviewRequests((n) => n + 1)
+  }
+
+  function hint(): string {
+    if (viewedSeat) return `${seatName(viewedSeat)}. Kéo để nhìn quanh.`
+    if (isFull)
+      return `Chỉ chọn được tối đa ${MAX_SELECTED_SEATS} ghế. Bỏ bớt một ghế để chọn ghế khác.`
+    if (hoveredSeat) return seatName(hoveredSeat)
+    return 'Bấm vào ghế để chọn. Kéo để xoay. Lăn chuột hoặc dùng hai ngón để phóng to và dời phòng.'
+  }
+
+  const sceneClass = isSeated ? ' is-seated' : hoveredSeat ? ' is-hovering' : ''
   return (
     <main className="venue">
       {canDraw3D ? (
-        <div className="venue-scene" role="img" aria-label={`Mô hình 3D của ${layout.name}`}>
+        <div
+          className={`venue-scene${sceneClass}`}
+          role="img"
+          aria-label={`Mô hình 3D của ${layout.name}`}
+        >
           <Suspense fallback={<p className="notice">Đang dựng phòng 3D…</p>}>
-            <VenueScene layout={layout} overviewRequests={overviewRequests} />
+            <VenueScene
+              layout={layout}
+              selectedSeats={selectedSeats}
+              hoveredSeat={hoveredSeat}
+              viewedSeat={viewedSeat}
+              overviewRequests={overviewRequests}
+              onHover={hover}
+              onToggle={toggle}
+            />
           </Suspense>
         </div>
       ) : (
@@ -71,10 +143,22 @@ export function VenuePage({ code }: { code: string }) {
       </header>
       {canDraw3D && (
         <footer className="venue-footer">
-          <p>Kéo để xoay. Lăn chuột hoặc chụm hai ngón để phóng to, thu nhỏ.</p>
-          <button type="button" onClick={() => setOverviewRequests((n) => n + 1)}>
-            Về góc ban đầu
-          </button>
+          <SelectedSeats
+            seats={selectedSeats}
+            viewedSeatId={viewedId}
+            onView={view}
+            onRemove={toggle}
+          />
+          <p role="status">{hint()}</p>
+          {isSeated ? (
+            <button type="button" onClick={() => setViewedId(null)}>
+              Về toàn cảnh (Esc)
+            </button>
+          ) : (
+            <button type="button" onClick={showOverview}>
+              Về góc ban đầu
+            </button>
+          )}
         </footer>
       )}
     </main>

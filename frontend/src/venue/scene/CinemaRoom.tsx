@@ -1,3 +1,4 @@
+import type { ThreeEvent } from '@react-three/fiber'
 import { BackSide } from 'three'
 import type { Tier, VenueLayout } from '../venueLayout'
 import { Screen } from './Screen'
@@ -94,11 +95,14 @@ function WallLights({ room }: { room: RoomSize }) {
   )
 }
 
+/** Sàn, bậc và màn hình chắn cú bấm, để không chọn trúng ghế bị khuất phía sau. */
+const block = (event: ThreeEvent<MouseEvent>) => event.stopPropagation()
+
 export function CinemaRoom({ layout, room }: { layout: VenueLayout; room: RoomSize }) {
   const { tiers } = layout
   const lastTier = tiers.at(-1)
   return (
-    <>
+    <group onPointerMove={block} onPointerDown={block} onClick={block}>
       <mesh position={[0, room.height / 2, (room.frontZ + room.backZ) / 2]}>
         <boxGeometry args={[room.halfWidth * 2, room.height, room.backZ - room.frontZ]} />
         {/* Chỉ vẽ mặt trong của vỏ phòng: đứng ngoài vẫn nhìn xuyên vào được. */}
@@ -121,6 +125,6 @@ export function CinemaRoom({ layout, room }: { layout: VenueLayout; room: RoomSi
       )}
       <WallLights room={room} />
       <Screen focus={layout.focus} />
-    </>
+    </group>
   )
 }

@@ -51,3 +51,19 @@
 **Vải và khung là hai phần riêng,** để T2 đổi màu ghế đang chọn mà chỉ đụng phần vải.
 
 **Không tải được model thì dùng lại ghế khối,** vì hình ghế không đáng để làm hỏng việc đặt vé.
+
+## 22/12/2026, T2
+
+**Bấm vào ghế chỉ chọn ghế, muốn ngồi thử thì bấm nút "Xem từ C7".** Nếu bấm là bay ngay thì chọn bốn ghế cho cả nhóm phải bay đi bay về bốn lần. Cái giá: thêm một lần bấm để xem góc nhìn.
+
+**Tối đa 8 ghế,** theo mục 5.4 của kế hoạch. Số này đang nằm ở `seatSelection.ts`. Từ T7, backend mới là nơi quyết định và giao diện phải lấy số từ đó.
+
+**Một camera, hai chế độ** (`CameraRig.tsx`): đứng ngoài thì xoay quanh phòng, ngồi vào ghế thì đứng yên và chỉ quay đầu. Quay lại thì về đúng chỗ đứng trước đó, không về góc ban đầu.
+
+**Mắt ở `(x, y + eyeHeight, z)` của ghế và nhìn vào tâm màn hình.** Góc nhìn của camera cố định cho mọi ghế (60 độ theo chiều dọc) để so sánh ghế này với ghế kia được. Màn hình điện thoại dựng dọc thì mở rộng để bề ngang đủ 50 độ. Đây là khung hình trên màn hình, không phải góc nhìn của mắt người.
+
+**Bậc, tường và màn hình cũng nhận cú bấm rồi bỏ đi,** để không chọn trúng ghế bị khuất phía sau chúng.
+
+**Ghế đang chọn vừa đổi màu vừa có nhãn mã ghế,** để không phải phân biệt chỉ bằng màu. Đổi màu bằng màu riêng của từng bản sao trong `InstancedMesh`, số lần vẽ không tăng.
+
+**Máy bật giảm chuyển động thì chuyển cảnh ngay,** không bay.

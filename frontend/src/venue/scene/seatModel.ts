@@ -16,7 +16,12 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
  * Quy ước, áp dụng cho cả model từ Blender: đơn vị mét, gốc toạ độ nằm trên sàn ngay
  * dưới tâm ghế, mặt ghế nhìn về phía Z âm, rộng không quá 0,6 m.
  */
-export type SeatModel = { geometry: BufferGeometry; material: Material }[]
+export type SeatModel = {
+  geometry: BufferGeometry
+  material: Material
+  /** Phần vải, đổi màu được theo trạng thái ghế. Trong Blender là chất liệu tên `fabric`. */
+  isFabric: boolean
+}[]
 
 type Vector = [x: number, y: number, z: number]
 
@@ -38,6 +43,7 @@ export const blockSeat: SeatModel = [
       cushion([0.36, 0.17, 0.11], [0, 1.08, 0.31], 0.16),
     ]),
     material: new MeshStandardMaterial({ color: '#c23349', roughness: 0.85 }),
+    isFabric: true,
   },
   {
     geometry: mergeGeometries([
@@ -48,6 +54,7 @@ export const blockSeat: SeatModel = [
       box([0.5, 0.05, 0.3], [0, 0.34, 0.06]),
     ]),
     material: new MeshStandardMaterial({ color: '#3b3e4d', roughness: 0.6 }),
+    isFabric: false,
   },
 ]
 
@@ -60,6 +67,7 @@ export function toSeatModel(scene: Object3D): SeatModel {
     parts.push({
       geometry: object.geometry.clone().applyMatrix4(object.matrixWorld),
       material: object.material,
+      isFabric: object.material.name === 'fabric',
     })
   })
   return parts
