@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: seatscape-backend
+  config:
+    # Đọc file .env ở thư mục gốc, dù lệnh được chạy từ backend/ hay từ thư mục gốc.
+    import:
+      - optional:file:../.env[.properties]
+      - optional:file:./.env[.properties]
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:127.0.0.1}:${DB_PORT:5433}/${DB_NAME}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+
+server:
+  # Mặc định chỉ máy này gọi được. Khi triển khai (T10) thì đặt BACKEND_ADDRESS=0.0.0.0.
+  address: ${BACKEND_ADDRESS:127.0.0.1}
+  port: ${BACKEND_PORT:8080}

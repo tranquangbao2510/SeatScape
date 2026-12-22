@@ -1,0 +1,97 @@
+# SeatScape
+
+Ứng dụng web đặt vé có chọn ghế 3D: nhìn khán phòng, bấm vào ghế để xem trước góc nhìn, rồi giữ ghế và mua vé.
+
+Tiến độ: [docs/STATUS.md](docs/STATUS.md) · Quyết định kỹ thuật: [docs/DECISIONS.md](docs/DECISIONS.md)
+
+## Cấu trúc
+
+| Thư mục | Nội dung |
+|---|---|
+| `frontend/` | Giao diện React, TypeScript, Vite |
+| `backend/` | API Spring Boot, migration database bằng Flyway |
+| `scripts/` | Bật, tắt database trên máy |
+| `docs/` | Tiến độ, quyết định kỹ thuật |
+
+## Cần cài sẵn
+
+| Phần mềm | Phiên bản | Kiểm tra bằng lệnh |
+|---|---|---|
+| [Node.js](https://nodejs.org) | 24.15 trở lên (bản 24) | `node -v` |
+| [JDK](https://adoptium.net) | 21 hoặc 25 | `java -version` |
+| [PostgreSQL](https://www.postgresql.org/download/windows/) | 17 | xem thư mục cài có `bin\initdb.exe` |
+| [Git](https://git-scm.com) | bất kỳ | `git --version` |
+| Google Chrome | bất kỳ | chỉ cần cho test trên trình duyệt |
+
+Không cần cài Maven hay Docker. `mvnw.cmd` tự tải Maven ở lần chạy đầu.
+
+## Chạy lần đầu trên Windows
+
+Các lệnh dưới đây dùng PowerShell. Gõ `npm.cmd` thay vì `npm` để không bị chính sách chạy script của PowerShell chặn. Ví dụ đặt dự án ở `D:\seatscape`.
+
+**1. Tạo file cấu hình.** Đứng ở `D:\seatscape`:
+
+```powershell
+Copy-Item .env.example .env
+notepad .env
+```
+
+Sửa hai dòng rồi lưu:
+
+- `PG_BIN`: thư mục `bin` của PostgreSQL 17 trên máy, dùng dấu `/`, ví dụ `C:/Program Files/PostgreSQL/17/bin`.
+- `DB_PASSWORD`: một mật khẩu mới, chỉ gồm chữ và số. Đây là mật khẩu riêng của dự án, không phải mật khẩu PostgreSQL có sẵn.
+
+**2. Cài thư viện giao diện.** Đứng ở `D:\seatscape\frontend`:
+
+```powershell
+npm.cmd ci
+```
+
+## Chạy hằng ngày
+
+**1. Bật database.** Đứng ở `D:\seatscape`:
+
+```powershell
+node scripts/db.mjs start
+```
+
+**2. Bật backend.** Cửa sổ terminal thứ nhất, đứng ở `D:\seatscape\backend`:
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+Chờ tới khi thấy dòng `Started SeatScapeApplication`.
+
+**3. Bật frontend.** Cửa sổ terminal thứ hai, đứng ở `D:\seatscape\frontend`:
+
+```powershell
+npm.cmd run dev
+```
+
+**4.** Mở <http://localhost:5173> (hoặc địa chỉ Vite in ra, nếu đã đổi `FRONTEND_PORT`). Phải thấy "✓ Backend và database đang chạy".
+
+Tắt: bấm `Ctrl+C` ở hai cửa sổ. Tắt database thì đứng ở `D:\seatscape` chạy `node scripts/db.mjs stop`.
+
+## Kiểm tra code
+
+| Việc | Đứng ở | Lệnh |
+|---|---|---|
+| Test và kiểm tra định dạng backend | `D:\seatscape\backend` | `.\mvnw.cmd verify` |
+| Tự sửa định dạng backend | `D:\seatscape\backend` | `.\mvnw.cmd spotless:apply` |
+| Test giao diện | `D:\seatscape\frontend` | `npm.cmd test` |
+| Lint giao diện | `D:\seatscape\frontend` | `npm.cmd run lint` |
+| Build giao diện | `D:\seatscape\frontend` | `npm.cmd run build` |
+| Test trên trình duyệt (app phải đang chạy) | `D:\seatscape\frontend` | `npm.cmd run test:e2e` |
+
+Test backend tự bật một PostgreSQL riêng rồi tắt, không đụng dữ liệu của app.
+
+## Khi gặp lỗi
+
+| Dấu hiệu | Cách xử lý |
+|---|---|
+| `Không thấy ...\pg_ctl.exe` | Sửa `PG_BIN` trong `.env` |
+| `Không bật được database` | Xem `.pgdata\server.log`. Thường do cổng 5433 đang bị dùng, đổi `DB_PORT` trong `.env` |
+| Backend báo `Connection refused` | Database chưa bật hoặc đã tắt, chạy lại `node scripts/db.mjs start` |
+| Trang báo "Không gọi được backend" | Backend chưa chạy hoặc chưa khởi động xong |
+| `Port 5173 is already in use` | Đổi `FRONTEND_PORT` trong `.env` |

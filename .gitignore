@@ -1,0 +1,26 @@
+# Bí mật và cấu hình riêng từng máy
+.env
+.env.*
+!.env.example
+
+# Dữ liệu database trên máy
+.pgdata/
+
+# Frontend
+node_modules/
+dist/
+test-results/
+playwright-report/
+
+# Backend
+target/
+
+# IDE và hệ điều hành
+.idea/
+.vscode/
+.settings/
+.classpath
+.project
+*.iml
+.DS_Store
+Thumbs.db

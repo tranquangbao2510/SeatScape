@@ -1,0 +1,3 @@
+-- Mốc đầu tiên của database. Bảng nghiệp vụ bắt đầu có từ T1.
+-- Không sửa file migration đã chạy: muốn đổi thì thêm file V2, V3...
+COMMENT ON SCHEMA public IS 'SeatScape schema, managed by Flyway';
