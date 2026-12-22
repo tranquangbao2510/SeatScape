@@ -36,6 +36,18 @@
 
 **Quy ước mã ghế:** hàng A gần màn hình nhất, ghế số 1 ở bên trái khi ngồi nhìn lên màn hình. `seats.y` là độ cao sàn, mắt người ngồi ở `y + eyeHeight`.
 
-**Hình ghế tách khỏi vị trí ghế.** `SeatModel` trong `frontend/src/venue/scene/seatModel.ts` chỉ gồm hình và chất liệu. Bản hiện tại ghép từ khối đơn giản. Đã chốt: sau T1 thay bằng model GLB làm từ Blender, không đụng tới bộ sinh ghế hay API. Quy ước cho model ghi ngay trong file đó.
+**Hình ghế tách khỏi vị trí ghế.** `SeatModel` trong `frontend/src/venue/scene/seatModel.ts` (tải ở `useSeatModel.ts`) chỉ gồm hình và chất liệu. Đổi hình ghế không đụng tới bộ sinh ghế hay API. Quy ước cho model ghi ngay trong file đó.
 
 **Vỏ phòng do frontend tự tính** từ vùng ghế và màn hình, vì tường và đèn chỉ để trang trí, không ảnh hưởng chấm điểm hay đặt vé.
+
+## 22/12/2026, model ghế
+
+**Ghế dựng bằng script Blender (`models/seat.py`), không nặn tay.** Muốn đổi thì sửa số rồi chạy lại, và Git thấy được đã sửa gì. Cái giá: khó làm các chi tiết tự do như vải nhăn.
+
+**Tối đa 800 tam giác một ghế,** có test giữ giới hạn này. Bản hiện tại có 652, ghế khối cũ có 960. Phòng 2.000 ghế là hơn 1,3 triệu tam giác, vẫn hai lần vẽ cho toàn bộ ghế.
+
+**Bóng ở khe kẽ được tính sẵn trong Blender và lưu vào màu của từng đỉnh,** nên lúc chạy web không tốn thêm phép tính hay ảnh nào. Cái giá: bóng này không đổi khi đèn trong phòng đổi.
+
+**Vải và khung là hai phần riêng,** để T2 đổi màu ghế đang chọn mà chỉ đụng phần vải.
+
+**Không tải được model thì dùng lại ghế khối,** vì hình ghế không đáng để làm hỏng việc đặt vé.

@@ -2,7 +2,13 @@
 
 **Task hiện tại:** T1 đã đạt nghiệm thu.
 
-**Task kế tiếp:** T2. Chọn ghế và xem góc nhìn. Việc thay ghế khối bằng model Blender làm riêng.
+**Task kế tiếp:** T2. Chọn ghế và xem góc nhìn.
+
+## Model ghế từ Blender, 22/12/2026
+
+Ghế khối đã được thay bằng model xuất từ Blender: 652 tam giác, file 22 KB. Vị trí ghế và API không đổi.
+
+**Chưa đo:** FPS với 2.000 ghế trên máy thật và điện thoại, sẽ đo ở T4.
 
 ## T1. Phòng chiếu 3D, 22/12/2026
 

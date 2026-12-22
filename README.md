@@ -10,6 +10,7 @@ Tiến độ: [docs/STATUS.md](docs/STATUS.md) · Quyết định kỹ thuật: 
 |---|---|
 | `frontend/` | Giao diện React, TypeScript, Vite |
 | `backend/` | API Spring Boot, migration database bằng Flyway |
+| `models/` | Script Blender dựng model 3D |
 | `scripts/` | Bật, tắt database trên máy |
 | `docs/` | Tiến độ, quyết định kỹ thuật |
 
@@ -76,6 +77,16 @@ Tắt: bấm `Ctrl+C` ở hai cửa sổ. Tắt database thì đứng ở `D:\se
 ## Đổi phòng chiếu
 
 Phòng được sinh ra từ file `backend/src/main/resources/venues/cinema-01.json`. Sửa số trong file, ví dụ `"rows": 10` thành `"rows": 14`, tắt rồi bật lại backend, sau đó tải lại trang. Backend tự thêm, bớt ghế trong database cho khớp. Gõ sai tên hoặc giá trị thì backend dừng và báo lỗi ở file nào, mục nào.
+
+## Đổi hình ghế
+
+Ghế được dựng bằng script `models/seat.py` chạy trong [Blender](https://www.blender.org/download/) 5.2 trở lên, xuất ra `frontend/src/venue/scene/seat.glb`. File này đã có sẵn trong repo, chỉ cần Blender khi muốn sửa ghế. Sửa số trong script rồi đứng ở `D:\seatscape` chạy (đổi đường dẫn cho đúng chỗ cài Blender):
+
+```powershell
+& "D:\Blender 5.2\blender.exe" --background --factory-startup --python-exit-code 1 --python models/seat.py
+```
+
+Tải lại trang để xem ghế mới. Đừng sửa tay file `.glb`, lần chạy script sau sẽ ghi đè.
 
 ## Kiểm tra code
 

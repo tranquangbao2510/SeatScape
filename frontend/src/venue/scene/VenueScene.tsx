@@ -5,8 +5,8 @@ import { MathUtils, PerspectiveCamera, Vector3 } from 'three'
 import type { Tier, VenueLayout } from '../venueLayout'
 import { CinemaRoom } from './CinemaRoom'
 import { lowestCameraAngle, roomSize, type RoomSize } from './roomSize'
-import { blockSeat } from './seatModel'
 import { Seats } from './Seats'
+import { useSeatModel } from './useSeatModel'
 
 /** Hướng nhìn ban đầu: từ phía sau, bên phải và trên cao, nhìn về màn hình. */
 const OVERVIEW_DIRECTION = new Vector3(0.5, 0.75, 1).normalize()
@@ -19,6 +19,7 @@ type Props = {
 
 export default function VenueScene({ layout, overviewRequests }: Props) {
   const room = useMemo(() => roomSize(layout), [layout])
+  const seatModel = useSeatModel()
   return (
     // demand: đứng yên thì không vẽ lại, đỡ nóng máy và tốn pin.
     <Canvas frameloop="demand" dpr={[1, 2]} camera={{ fov: 45, near: 0.1, far: 300 }}>
@@ -26,7 +27,7 @@ export default function VenueScene({ layout, overviewRequests }: Props) {
       <hemisphereLight args={['#d5daf7', '#6b5a68', 3.2]} />
       <directionalLight position={[4, 12, 14]} intensity={1.6} color="#ffe2c4" />
       <CinemaRoom layout={layout} room={room} />
-      <Seats seats={layout.seats} model={blockSeat} />
+      <Seats seats={layout.seats} model={seatModel} />
       <OverviewControls room={room} tiers={layout.tiers} requests={overviewRequests} />
       <RedrawAfterContextLoss />
     </Canvas>

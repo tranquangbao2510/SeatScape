@@ -1,4 +1,11 @@
-import { BoxGeometry, MeshStandardMaterial, type BufferGeometry, type Material } from 'three'
+import {
+  BoxGeometry,
+  Mesh,
+  MeshStandardMaterial,
+  type BufferGeometry,
+  type Material,
+  type Object3D,
+} from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
@@ -6,7 +13,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
  * Hình dạng một chiếc ghế, gồm một hoặc nhiều phần, mỗi phần một chất liệu. Số phần nên ít vì mỗi
  * phần là một lần vẽ cho cả phòng.
  *
- * Quy ước, áp dụng cho cả model làm từ Blender sau này: đơn vị mét, gốc toạ độ nằm trên sàn ngay
+ * Quy ước, áp dụng cho cả model từ Blender: đơn vị mét, gốc toạ độ nằm trên sàn ngay
  * dưới tâm ghế, mặt ghế nhìn về phía Z âm, rộng không quá 0,6 m.
  */
 export type SeatModel = { geometry: BufferGeometry; material: Material }[]
@@ -22,7 +29,7 @@ function cushion(size: Vector, position: Vector, tilt = 0): BufferGeometry {
   return new RoundedBoxGeometry(...size, 2, 0.045).rotateX(tilt).translate(...position)
 }
 
-/** Ghế ghép từ khối đơn giản, dùng tạm tới khi có model từ Blender. */
+/** Ghế ghép từ khối đơn giản, dùng khi không tải được model. */
 export const blockSeat: SeatModel = [
   {
     geometry: mergeGeometries([
@@ -43,3 +50,17 @@ export const blockSeat: SeatModel = [
     material: new MeshStandardMaterial({ color: '#3b3e4d', roughness: 0.6 }),
   },
 ]
+
+/** Mỗi mesh trong file là một phần của ghế. Model làm từ `models/seat.py`. */
+export function toSeatModel(scene: Object3D): SeatModel {
+  const parts: SeatModel = []
+  scene.updateMatrixWorld()
+  scene.traverse((object) => {
+    if (!(object instanceof Mesh)) return
+    parts.push({
+      geometry: object.geometry.clone().applyMatrix4(object.matrixWorld),
+      material: object.material,
+    })
+  })
+  return parts
+}
