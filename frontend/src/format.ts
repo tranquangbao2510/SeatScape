@@ -1,0 +1,25 @@
+const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
+
+// Khán phòng ở Việt Nam, nên giờ diễn luôn là giờ Việt Nam dù máy người xem đặt múi giờ khác.
+const timeZone = 'Asia/Ho_Chi_Minh'
+const time = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone })
+const day = new Intl.DateTimeFormat('vi-VN', {
+  weekday: 'long',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  timeZone,
+})
+
+/** Ví dụ "115.000 ₫". */
+export const formatMoney = (dong: number) => money.format(dong)
+
+/** Ví dụ "90.000 ₫ đến 115.000 ₫", hoặc một số nếu hai đầu bằng nhau. */
+export const formatPriceRange = (min: number, max: number) =>
+  min === max ? formatMoney(min) : `${formatMoney(min)} đến ${formatMoney(max)}`
+
+/** Ví dụ "19:30". Nhận thời điểm dạng ISO từ backend. */
+export const formatTime = (iso: string) => time.format(new Date(iso))
+
+/** Ví dụ "Thứ Bảy, 26/12/2026". */
+export const formatDay = (iso: string) => day.format(new Date(iso))

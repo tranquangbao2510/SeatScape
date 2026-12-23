@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { formatMoney } from '../format'
 import { seatCode, seatName } from './seatSelection'
 import { bandOf, distanceText, reasons, summarize } from './seatView'
 import type { Seat } from './venueLayout'
@@ -8,12 +9,14 @@ const ROOMY_SCREEN = { width: 640, height: 600 }
 
 type Props = {
   seat: Seat
+  /** Đồng. Bỏ trống khi chỉ xem phòng. */
+  price?: number
   /** Đang ngồi thử thì gập phần chi tiết, để thấy trọn màn hình. */
   isSeated: boolean
 }
 
 /** Điểm của một ghế và lý do. */
-export function SeatScore({ seat, isSeated }: Props) {
+export function SeatScore({ seat, price, isSeated }: Props) {
   const [isRoomy] = useState(
     () => window.innerWidth >= ROOMY_SCREEN.width && window.innerHeight >= ROOMY_SCREEN.height,
   )
@@ -31,6 +34,7 @@ export function SeatScore({ seat, isSeated }: Props) {
           {view.score} điểm
         </span>
       </h2>
+      {price !== undefined && <p>Giá vé: {formatMoney(price)}</p>}
       <p>Lý do: {summarize(view)}.</p>
       <details key={String(isSeated)} open={isRoomy && !isSeated}>
         <summary>Chi tiết điểm</summary>

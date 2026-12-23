@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('trang chủ dựng phòng chiếu, xoay được và về lại góc ban đầu', async ({ page }) => {
+test('dựng phòng chiếu, xoay được và về lại góc ban đầu', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   // Gồm cả lỗi tải model ghế, vì khi đó trang vẫn chạy với ghế khối.
@@ -8,7 +8,7 @@ test('trang chủ dựng phòng chiếu, xoay được và về lại góc ban �
     if (message.type() === 'error') errors.push(message.text())
   })
   await page.setViewportSize({ width: 1280, height: 720 })
-  await page.goto('/')
+  await page.goto('/venues/cinema-01')
   await expect(page.getByText('150 ghế, 10 hàng từ A đến J')).toBeVisible()
   await expect(page.locator('canvas')).toBeVisible()
 

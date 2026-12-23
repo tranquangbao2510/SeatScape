@@ -1,0 +1,41 @@
+import { useState } from 'react'
+import { Link } from 'react-router'
+import { usePageTitle } from '../usePageTitle'
+import { logOut, useAccount } from './account'
+
+export function AccountPage() {
+  const { account, setAccount } = useAccount()
+  const [isLeaving, setIsLeaving] = useState(false)
+  const [hasFailed, setHasFailed] = useState(false)
+  usePageTitle('Tài khoản')
+
+  async function leave() {
+    setHasFailed(false)
+    setIsLeaving(true)
+    try {
+      await logOut()
+    } catch {
+      setHasFailed(true)
+      setIsLeaving(false)
+      return
+    }
+    // RequireAccount thấy không còn ai đăng nhập thì tự đưa về trang đăng nhập.
+    setAccount(null)
+  }
+
+  return (
+    <main className="page narrow">
+      <h1>Tài khoản</h1>
+      <p>Đang đăng nhập bằng {account?.email}.</p>
+      {account?.role === 'ADMIN' && (
+        <p>
+          <Link to="/admin">Trang quản trị</Link>
+        </p>
+      )}
+      {hasFailed && <p role="alert">Chưa đăng xuất được. Hãy thử lại.</p>}
+      <button type="button" disabled={isLeaving} onClick={leave}>
+        Đăng xuất
+      </button>
+    </main>
+  )
+}

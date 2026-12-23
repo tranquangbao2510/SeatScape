@@ -1,0 +1,19 @@
+{
+  "title": "Thành Phố Không Ngủ",
+  "type": "CONCERT",
+  "description": "Đêm nhạc điện tử và jazz của nhóm Phố Đèn Vàng, với màn hình LED kể chuyện một đêm lang thang qua sáu góc phố.",
+  "durationMinutes": 120,
+  "schedules": [
+    {
+      "venue": "concert-01",
+      "days": ["SUNDAY"],
+      "times": ["19:30"],
+      "daysAhead": 28,
+      "prices": [
+        { "section": "Sàn", "price": 900000 },
+        { "section": "Tầng 1", "price": 650000 },
+        { "section": "Tầng 2", "price": 350000 }
+      ]
+    }
+  ]
+}

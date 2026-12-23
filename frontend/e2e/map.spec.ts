@@ -9,7 +9,7 @@ test.use({ viewport: VIEWPORT, contextOptions: { reducedMotion: 'reduce' } })
 async function openMap(page: Page, code: string): Promise<VenueLayout> {
   const response = await page.request.get(`/api/venues/${code}/layout`)
   const layout = (await response.json()) as VenueLayout
-  await page.goto(`/?venue=${code}`)
+  await page.goto(`/venues/${code}`)
   await page.getByRole('button', { name: 'Sơ đồ 2D' }).click()
   await expect(page.getByRole('grid')).toBeVisible()
   return layout
@@ -94,7 +94,7 @@ test('phóng to ở góc phòng thì ghế ở góc vẫn nằm dưới con tr�
 
 test('mở sơ đồ trên cửa sổ thấp rồi quay lại thì 3D vẫn ở góc đang xem', async ({ page }) => {
   await page.setViewportSize({ width: 480, height: 400 })
-  await page.goto('/')
+  await page.goto('/venues/cinema-01')
   await expect(page.locator('canvas')).toBeVisible()
   const takeCanvas = () =>
     page.screenshot({ clip: { x: 100, y: 110, width: 280, height: 100 }, scale: 'css' })

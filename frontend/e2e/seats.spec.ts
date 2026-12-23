@@ -9,7 +9,7 @@ test.use({ viewport: VIEWPORT, contextOptions: { reducedMotion: 'reduce' } })
 async function openVenue(page: Page): Promise<VenueLayout> {
   const response = await page.request.get('/api/venues/cinema-01/layout')
   const layout = (await response.json()) as VenueLayout
-  await page.goto('/')
+  await page.goto('/venues/cinema-01')
   // Chỉ khi model ghế đã tải xong thì cảnh 3D mới hiện.
   await expect(page.locator('canvas')).toBeVisible()
   await waitUntilStill(page)

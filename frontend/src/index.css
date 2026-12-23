@@ -19,14 +19,34 @@ button {
   cursor: pointer;
 }
 
-button:hover {
+a {
+  color: #9fd8ff;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+button.primary {
+  color: #06231f;
+  background: #35e0c8;
+}
+
+button:hover:not(:disabled) {
   background: #3a3e58;
+}
+
+button.primary:hover:not(:disabled) {
+  background: #7bf0df;
 }
 
 button:focus-visible,
 summary:focus-visible,
 .seat-score:focus-visible,
-.venue-nav a:focus-visible {
+a:focus-visible,
+input:focus-visible,
+.table-scroller:focus-visible {
   outline: 2px solid #ffc98a;
   outline-offset: 2px;
 }
@@ -35,6 +55,176 @@ summary:focus-visible,
   max-width: 32rem;
   margin: 0 auto;
   padding: 30vh 1.5rem 0;
+}
+
+/* Các trang có chữ: danh sách, chi tiết, tài khoản, quản trị. */
+.page {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 4rem 1.25rem 3rem;
+}
+
+.page.wide {
+  max-width: 76rem;
+}
+
+.page.narrow {
+  max-width: 24rem;
+}
+
+/* Trang cuộn được thì hai link trôi theo, không nằm đè lên chữ. */
+body:has(.page) .site-nav {
+  position: absolute;
+}
+
+.page p {
+  overflow-wrap: anywhere;
+  color: #c3c4d4;
+}
+
+.page p[role='alert'] {
+  color: #ffb3ab;
+}
+
+.event-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-card {
+  position: relative;
+}
+
+.event-card h2 {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 1.15rem;
+}
+
+.event-card h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Bấm chỗ nào của thẻ cũng được, mà trình đọc màn hình chỉ thấy một link có tên sự kiện. */
+.event-card h2 a::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.event-card:hover h2 a {
+  text-decoration: underline;
+}
+
+.event-card p {
+  margin: 0.15rem 0;
+}
+
+.poster {
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 4 / 5;
+  padding: 1.25rem;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.15;
+  border-radius: 0.75rem;
+}
+
+.event-intro {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+.event-intro .poster {
+  flex: none;
+  width: 13rem;
+}
+
+.event-intro > div:last-child {
+  min-width: 0;
+  flex: 1 1 18rem;
+}
+
+.event-intro h1 {
+  margin-top: 0;
+}
+
+.session-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.session-list a {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.75rem 1rem;
+  color: #c3c4d4;
+  text-decoration: none;
+  background: #1b1d2b;
+  border: 1px solid #3a3d55;
+  border-radius: 0.5rem;
+}
+
+.session-list a:hover {
+  background: #2b2e42;
+}
+
+.session-list strong {
+  font-size: 1.2rem;
+  color: #f2f1f5;
+}
+
+.account-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.account-form p {
+  margin: 0;
+}
+
+.account-form label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.account-form input {
+  padding: 0.6rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: #1b1d2b;
+  border: 1px solid #7d82a6;
+  border-radius: 0.5rem;
+}
+
+.table-scroller {
+  overflow-x: auto;
+}
+
+.table-scroller table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table-scroller th,
+.table-scroller td {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid #3a3d55;
 }
 
 /* Tiêu đề ở trên, các nút ở dưới. Thiếu chỗ thì bảng điểm co lại và cuộn, không đè lên nút. */
@@ -95,6 +285,8 @@ summary:focus-visible,
 
 .venue-header h1 {
   margin: 0.15rem 0;
+  /* Chừa chỗ cho hai link ở góc phải. */
+  padding-right: 12rem;
   font-size: 1.4rem;
 }
 
@@ -183,6 +375,11 @@ summary:focus-visible,
 /* Trang sơ đồ có thể cao hơn màn hình. Cảnh 3D đang ẩn phải giữ cỡ cũ, không thì camera bị đặt lại. */
 .is-map .venue-scene {
   position: fixed;
+}
+
+/* Ở đây tiêu đề có cột riêng, hai link nằm ở cột kia. */
+.is-map .venue-header h1 {
+  padding-right: 0;
 }
 
 .is-map .venue-footer {
@@ -451,7 +648,7 @@ summary:focus-visible,
   background: #35e0c8;
 }
 
-.venue-nav {
+.site-nav {
   position: fixed;
   z-index: 1;
   top: 1rem;
@@ -460,7 +657,7 @@ summary:focus-visible,
   gap: 0.25rem;
 }
 
-.venue-nav a {
+.site-nav a {
   padding: 0.4rem 0.7rem;
   color: inherit;
   text-decoration: none;
@@ -469,11 +666,11 @@ summary:focus-visible,
   border-radius: 0.5rem;
 }
 
-.venue-nav a:hover {
+.site-nav a:hover {
   background: #3a3e58;
 }
 
-.venue-nav a[aria-current] {
+.site-nav a[aria-current] {
   color: #06231f;
   background: #35e0c8;
 }
@@ -500,6 +697,10 @@ summary:focus-visible,
     overflow: visible;
   }
 
+  .is-map .venue-header h1 {
+    padding-right: 12rem;
+  }
+
   .is-map .venue-map {
     flex: none;
     height: max(60dvh, 17rem);
@@ -514,7 +715,7 @@ summary:focus-visible,
   }
 
   /* Trang cuộn được, nên hai nút này phải trôi theo, không thì đè lên nút phóng to. */
-  body:has(.is-map) .venue-nav {
+  body:has(.is-map) .site-nav {
     position: absolute;
   }
 
@@ -532,11 +733,17 @@ summary:focus-visible,
 
 /* Màn hình hẹp thì thu nhỏ cho vừa dòng đầu, không đè lên tên phòng. */
 @media (max-width: 640px) {
-  .venue-nav {
+  .site-nav {
     top: 0.5rem;
   }
 
-  .venue-nav a {
+  /* Hai link nằm gọn ở dòng tên app, phía trên tiêu đề. */
+  .venue-header h1,
+  .is-map .venue-header h1 {
+    padding-right: 0;
+  }
+
+  .site-nav a {
     padding: 0.3rem 0.5rem;
     font-size: 0.8rem;
   }
@@ -546,6 +753,12 @@ summary:focus-visible,
 @media (max-height: 500px) {
   .venue-header > p:first-child {
     display: none;
+  }
+
+  .venue-header h1,
+  .is-map .venue-header h1 {
+    padding-right: 12rem;
+    font-size: 1.1rem;
   }
 
   .venue-footer {

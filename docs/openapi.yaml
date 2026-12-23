@@ -1,0 +1,264 @@
+openapi: 3.1.0
+info:
+  title: SeatScape API
+  version: 0.6.0
+  description: |
+    Thời điểm là chuỗi ISO 8601 theo giờ UTC. Tiền là số nguyên đồng Việt Nam.
+
+    Phiên đăng nhập nằm trong cookie `SESSION`. Mọi yêu cầu không phải GET phải gửi kèm header
+    `X-XSRF-TOKEN` có giá trị chép từ cookie `XSRF-TOKEN`, thiếu thì nhận 403. Cookie này có sẵn sau
+    khi gọi `GET /api/auth/me`. Đăng nhập xong thì nhận mã mới ngay. Đăng xuất thì cookie bị xoá, phải
+    gọi lại `GET /api/auth/me` trước khi gửi yêu cầu tiếp theo.
+security: []
+paths:
+  /api/auth/register:
+    post:
+      summary: Tạo tài khoản, chưa đăng nhập
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, minLength: 8, description: Tối đa 72 byte UTF-8 }
+      responses:
+        '201': { description: Đã tạo }
+        '400': { $ref: '#/components/responses/Problem' }
+        '409': { description: Email đã có tài khoản }
+  /api/auth/login:
+    post:
+      summary: Đăng nhập
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        '200':
+          description: Đã đăng nhập, kèm cookie SESSION
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+        '401': { description: 'Sai email hoặc mật khẩu, không nói rõ sai cái nào' }
+  /api/auth/logout:
+    post:
+      summary: Đăng xuất
+      responses:
+        '204': { description: Đã đăng xuất }
+  /api/auth/me:
+    get:
+      summary: Ai đang đăng nhập
+      responses:
+        '200':
+          description: '`user` là null khi chưa đăng nhập'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user:
+                    oneOf:
+                      - { $ref: '#/components/schemas/Account' }
+                      - { type: 'null' }
+  /api/events:
+    get:
+      summary: Các sự kiện còn suất mở bán, suất gần nhất lên trước
+      responses:
+        '200':
+          description: Danh sách
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - { $ref: '#/components/schemas/EventInfo' }
+                    - type: object
+                      required: [nextStartsAt, sessionCount, minPrice]
+                      properties:
+                        nextStartsAt: { type: string, format: date-time }
+                        sessionCount: { type: integer }
+                        minPrice: { type: integer }
+  /api/events/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      summary: Một sự kiện và các suất còn mở bán
+      responses:
+        '200':
+          description: Sự kiện
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/EventInfo' }
+                  - type: object
+                    required: [sessions]
+                    properties:
+                      sessions:
+                        type: array
+                        items:
+                          type: object
+                          required: [id, startsAt, venueName, minPrice, maxPrice, availableSeats]
+                          properties:
+                            id: { type: integer }
+                            startsAt: { type: string, format: date-time }
+                            venueName: { type: string }
+                            minPrice: { type: integer }
+                            maxPrice: { type: integer }
+                            availableSeats: { type: integer }
+        '404': { description: Không có sự kiện này }
+  /api/sessions/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      summary: Một suất diễn, kể cả suất đã diễn hoặc đã huỷ
+      responses:
+        '200':
+          description: Suất diễn
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, eventId, title, type, venueName, startsAt, onSale]
+                properties:
+                  id: { type: integer }
+                  eventId: { type: integer }
+                  title: { type: string }
+                  type: { $ref: '#/components/schemas/EventType' }
+                  venueName: { type: string }
+                  startsAt: { type: string, format: date-time }
+                  onSale: { type: boolean, description: false khi suất đã bắt đầu hoặc bị huỷ }
+        '404': { description: Không có suất này }
+  /api/sessions/{id}/layout:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      summary: Hình phòng, vị trí và điểm của ghế. Ít đổi, chỉ cần tải một lần
+      responses:
+        '200': { description: 'Giống hệt `/api/venues/{code}/layout`, xem `VenueLayoutResponse.java`' }
+        '404': { description: Không có suất này }
+  /api/sessions/{id}/availability:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      summary: Giá và trạng thái mới nhất của mọi ghế trong suất
+      responses:
+        '200':
+          description: Theo thứ tự seatId
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [seatId, price, status]
+                  properties:
+                    seatId: { type: integer }
+                    price: { type: integer }
+                    status: { type: string, enum: [AVAILABLE, HELD, SOLD] }
+        '404': { description: Không có suất này }
+  /api/orders/me:
+    get:
+      summary: Đơn của mình, mới nhất lên trước
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Orders' }
+        '401': { description: Chưa đăng nhập }
+  /api/orders/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      summary: Một đơn của mình
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Đơn
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '401': { description: Chưa đăng nhập }
+        '404': { description: Không có đơn này, hoặc là đơn của người khác }
+  /api/admin/sessions:
+    get:
+      summary: Các suất sắp tới và trong bảy ngày qua, kèm số ghế và doanh thu
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Theo giờ diễn
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: integer }
+                    title: { type: string }
+                    venueName: { type: string }
+                    startsAt: { type: string, format: date-time }
+                    status: { type: string, enum: [ON_SALE, CANCELLED] }
+                    availableSeats: { type: integer }
+                    heldSeats: { type: integer }
+                    soldSeats: { type: integer }
+                    revenue: { type: integer }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+  /api/admin/orders:
+    get:
+      summary: 200 đơn mới nhất của mọi người
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Orders' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: SESSION }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: integer } }
+  responses:
+    Problem:
+      description: Dữ liệu gửi lên không hợp lệ
+      content:
+        application/problem+json: { schema: { type: object } }
+    Orders:
+      description: Danh sách đơn
+      content:
+        application/json:
+          schema:
+            type: array
+            items: { $ref: '#/components/schemas/Order' }
+  schemas:
+    Account:
+      type: object
+      required: [email, role]
+      properties:
+        email: { type: string }
+        role: { type: string, enum: [USER, ADMIN] }
+    EventType: { type: string, enum: [MOVIE, CONCERT] }
+    EventInfo:
+      type: object
+      required: [id, title, type, description, durationMinutes]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        type: { $ref: '#/components/schemas/EventType' }
+        description: { type: string }
+        durationMinutes: { type: integer }
+    Order:
+      type: object
+      required: [id, email, title, venueName, startsAt, status, total, createdAt]
+      properties:
+        id: { type: integer }
+        email: { type: string }
+        title: { type: string }
+        venueName: { type: string }
+        startsAt: { type: string, format: date-time }
+        status: { type: string, enum: [PENDING, PAID, FAILED, EXPIRED] }
+        total: { type: integer }
+        createdAt: { type: string, format: date-time }

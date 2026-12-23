@@ -1,11 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { beforeEach, expect, test, vi } from 'vitest'
+import { openPage } from '../openPage'
 import { hasWebGL } from './hasWebGL'
 import type VenueScene from './scene/VenueScene'
 import { seatCode } from './seatSelection'
 import { cinemaLayout, concertLayout } from './testLayout'
-import { VenuePage } from './VenuePage'
 
 vi.mock('./hasWebGL')
 // jsdom không có WebGL. Hình 3D thật được kiểm tra ở e2e/venue.spec.ts.
@@ -33,7 +33,7 @@ vi.mock('./scene/VenueScene', () => ({
 
 async function openVenue(rows: number) {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(cinemaLayout(rows))))
-  render(<VenuePage code="test" />)
+  openPage('/venues/test')
   await screen.findByText('cảnh 3D')
 }
 
@@ -60,7 +60,7 @@ test('tải lỗi thì báo, bấm tải lại thì hiện phòng', async () => 
       backendIsUp ? Response.json(cinemaLayout(3)) : new Response(null, { status: 502 }),
     ),
   )
-  render(<VenuePage code="test" />)
+  openPage('/venues/test')
   expect(await screen.findByText(/Không gọi được backend/)).toBeInTheDocument()
 
   backendIsUp = true
@@ -72,7 +72,7 @@ test('tải lỗi thì báo, bấm tải lại thì hiện phòng', async () => 
 test('trình duyệt không có WebGL thì chỉ có sơ đồ, vẫn chọn ghế được', async () => {
   vi.mocked(hasWebGL).mockReturnValue(false)
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(cinemaLayout(3))))
-  render(<VenuePage code="test" />)
+  openPage('/venues/test')
 
   expect(await screen.findByText(/không vẽ được 3D/)).toBeInTheDocument()
   expect(screen.queryByText('cảnh 3D')).not.toBeInTheDocument()
@@ -155,7 +155,7 @@ test('ngồi thử từ sơ đồ rồi đứng dậy thì về lại sơ đồ'
 test('lần sau mở lại vẫn là sơ đồ và chưa tải 3D, tới lúc ngồi thử mới tải', async () => {
   localStorage.setItem('seatscape.viewMode', '2d')
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(cinemaLayout(3))))
-  render(<VenuePage code="test" />)
+  openPage('/venues/test')
   expect(await screen.findByRole('grid')).toBeInTheDocument()
   expect(screen.queryByText('cảnh 3D')).not.toBeInTheDocument()
 
@@ -255,7 +255,7 @@ test('bật tô màu theo điểm thì có chú thích, ngồi vào ghế thì t
 
 test('phòng nhiều khu thì đếm ghế từng khu và gọi tên ghế kèm khu', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(concertLayout())))
-  render(<VenuePage code="test" />)
+  openPage('/venues/test')
   expect(await screen.findByText('4 ghế: Tầng 1 2, Tầng 2 2')).toBeInTheDocument()
 
   click('Tầng 2 A1')

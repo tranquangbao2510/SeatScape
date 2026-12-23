@@ -2,7 +2,7 @@
 
 Ứng dụng web đặt vé có chọn ghế 3D: nhìn khán phòng, bấm vào ghế để xem trước góc nhìn, rồi giữ ghế và mua vé.
 
-Tiến độ: [docs/STATUS.md](docs/STATUS.md) · Quyết định kỹ thuật: [docs/DECISIONS.md](docs/DECISIONS.md)
+Tiến độ: [docs/STATUS.md](docs/STATUS.md) · Quyết định kỹ thuật: [docs/DECISIONS.md](docs/DECISIONS.md) · API: [docs/openapi.yaml](docs/openapi.yaml)
 
 ## Cấu trúc
 
@@ -37,10 +37,12 @@ Copy-Item .env.example .env
 notepad .env
 ```
 
-Sửa hai dòng rồi lưu:
+Sửa các dòng này rồi lưu:
 
 - `PG_BIN`: thư mục `bin` của PostgreSQL 17 trên máy, dùng dấu `/`, ví dụ `C:/Program Files/PostgreSQL/17/bin`.
 - `DB_PASSWORD`: một mật khẩu mới, chỉ gồm chữ và số. Đây là mật khẩu riêng của dự án, không phải mật khẩu PostgreSQL có sẵn.
+
+- `ADMIN_EMAIL`, `ADMIN_PASSWORD`: nếu muốn vào trang quản trị thì tự đặt một email và mật khẩu từ 8 ký tự. Bỏ trống thì không có tài khoản quản trị nào.
 
 **2. Cài thư viện giao diện.** Đứng ở `D:\seatscape\frontend`:
 
@@ -70,7 +72,11 @@ Chờ tới khi thấy dòng `Started SeatScapeApplication`.
 npm.cmd run dev
 ```
 
-**4.** Mở <http://localhost:5173> (hoặc địa chỉ Vite in ra, nếu đã đổi `FRONTEND_PORT`). Phải thấy phòng chiếu 3D với 150 ghế. Bấm "Concert" ở góc phải trên để qua khán phòng khoảng 2.000 ghế. Bấm vào ghế để chọn, bấm "Xem từ ..." để ngồi thử, bấm Esc để quay lại. Bấm "Tô màu theo điểm" để xem chỗ nào ngồi đẹp. Bấm "Sơ đồ 2D" để xem phòng từ trên xuống: lăn chuột để phóng to, kéo để dời, hoặc dùng phím mũi tên và phím cách. Trình duyệt nhớ lựa chọn này cho lần mở sau.
+**4.** Mở <http://localhost:5173> (hoặc địa chỉ Vite in ra, nếu đã đổi `FRONTEND_PORT`). Phải thấy danh sách sự kiện. Chọn một sự kiện, chọn suất, rồi chọn ghế: bấm vào ghế để chọn, bấm "Xem từ ..." để ngồi thử, bấm Esc để quay lại. Bấm "Tô màu theo điểm" để xem chỗ nào ngồi đẹp. Bấm "Sơ đồ 2D" để xem phòng từ trên xuống: lăn chuột để phóng to, kéo để dời, hoặc dùng phím mũi tên và phím cách. Trình duyệt nhớ lựa chọn này cho lần mở sau.
+
+Đăng nhập bằng tài khoản quản trị rồi vào "Tài khoản", "Trang quản trị" để xem các suất và đơn.
+
+Muốn xem một khán phòng mà không cần suất nào thì mở `/venues/cinema-01` hoặc `/venues/concert-01`.
 
 Tắt: bấm `Ctrl+C` ở hai cửa sổ. Tắt database thì đứng ở `D:\seatscape` chạy `node scripts/db.mjs stop`.
 
@@ -78,10 +84,22 @@ Tắt: bấm `Ctrl+C` ở hai cửa sổ. Tắt database thì đứng ở `D:\se
 
 Mỗi phòng được sinh ra từ một file trong `backend/src/main/resources/venues`: `cinema-01.json` là rạp phim, `concert-01.json` là phòng concert. Sửa số trong file, ví dụ `"rows": 10` thành `"rows": 14`, tắt rồi bật lại backend, sau đó tải lại trang. Backend tự thêm, bớt ghế trong database cho khớp. Gõ sai tên hoặc giá trị, hay đặt hai khu ghế chồng lên nhau, thì backend dừng và báo lỗi ở file nào, mục nào.
 
+Bỏ bớt ghế thì các suất cũng mất ghế đó. Nếu có ghế đã bán hoặc đang có người giữ thì backend dừng và báo lỗi. Thêm hàng hay đổi tên khu thì sửa cả bảng giá, xem mục dưới.
+
 Có hai kiểu khu ghế:
 
 - `"shape": "STRAIGHT"`: các hàng thẳng, mỗi hàng `seatsPerRow` ghế.
 - `"shape": "ARC"`: các hàng cong quanh giữa mép trước sân khấu. `firstRowRadius` là khoảng cách tới hàng đầu, `sweepDegrees` là khán đài ôm bao nhiêu độ, `blocks` là lối đi chia khán đài thành mấy múi. Số ghế mỗi hàng do backend tự tính theo chiều dài hàng.
+
+## Đổi sự kiện, suất và giá
+
+Mỗi sự kiện là một file trong `backend/src/main/resources/events`. Mỗi lần khởi động, backend mở sẵn các suất sắp tới theo lịch trong file, nên để app chạy nhiều ngày thì khởi động lại để có thêm suất.
+
+- `days`: những thứ có suất, ví dụ `["SATURDAY"]`. Bỏ trống là ngày nào cũng có.
+- `times`: giờ Việt Nam. `daysAhead`: mở bán trước tới bao nhiêu ngày.
+- `prices`: giá từng khu, tính bằng đồng. Thêm `rows` để đặt giá riêng cho vài hàng, giá này thắng giá chung của khu. Hàng nào cũng phải có giá.
+
+Đổi giá thì chỉ ghế còn trống của các suất sắp tới đổi theo. Đổi giờ thì suất cũ được thay bằng suất mới, trừ suất đã có người giữ ghế hoặc đặt vé. Hai suất chồng giờ trong cùng một phòng thì backend dừng và báo lỗi. Xoá cả file thì các suất đã mở vẫn còn.
 
 ## Đổi công thức chấm điểm
 
@@ -109,7 +127,7 @@ Tải lại trang để xem ghế mới. Đừng sửa tay file `.glb`, lần ch
 | Test trên trình duyệt (app phải đang chạy) | `D:\seatscape\frontend` | `npm.cmd run test:e2e` |
 | Đo FPS (app phải đang chạy) | `D:\seatscape\frontend` | `node perf/fps.mjs concert-01 1920x1080 1` |
 
-Test backend tự bật một PostgreSQL riêng rồi tắt, không đụng dữ liệu của app.
+Test backend tự bật một PostgreSQL riêng rồi tắt, không đụng dữ liệu của app. Test trên trình duyệt thì dùng app đang chạy, mỗi lần chạy để lại một tài khoản `e2e-...@example.com`.
 
 ## Khi gặp lỗi
 
@@ -119,6 +137,8 @@ Test backend tự bật một PostgreSQL riêng rồi tắt, không đụng dữ
 | `Không bật được database` | Xem `.pgdata\server.log`. Thường do cổng 5433 đang bị dùng, đổi `DB_PORT` trong `.env` |
 | Backend báo `Connection refused` | Database chưa bật hoặc đã tắt, chạy lại `node scripts/db.mjs start` |
 | Trang báo "Không gọi được backend" | Backend chưa chạy hoặc chưa khởi động xong, đợi rồi bấm "Tải lại" |
-| Backend dừng với lỗi có tên file `.json` | Sửa mục được nêu trong file ở `backend/src/main/resources/venues` |
+| Backend dừng với lỗi có tên file `.json` | Sửa mục được nêu trong file đó, ở `backend/src/main/resources/venues` hoặc `events` |
+| Backend dừng với lỗi `Cần đủ ADMIN_EMAIL và ADMIN_PASSWORD` | Điền cả hai trong `.env`, hoặc bỏ trống cả hai |
+| Trang trắng hoặc báo không tìm thấy `react-router` | Thiếu thư viện mới, đứng ở `D:\seatscape\frontend` chạy lại `npm.cmd ci` |
 | Trang báo không vẽ được 3D | Bật tăng tốc phần cứng trong cài đặt trình duyệt |
 | `Port 5173 is already in use` | Đổi `FRONTEND_PORT` trong `.env` |

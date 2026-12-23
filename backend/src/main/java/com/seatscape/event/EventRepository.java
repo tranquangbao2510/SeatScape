@@ -1,0 +1,445 @@
+package com.seatscape.event;
+
+import com.seatscape.event.EventFile.Schedule;
+import com.seatscape.event.RowPrices.RowPrice;
+import com.seatscape.event.RowPrices.SeatRow;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Tiền là số nguyên đồng Việt Nam. */
+@Repository
+class EventRepository {
+
+  /** Suất còn mở bán. Dùng chung để mọi nơi hiểu "còn bán" giống nhau. */
+  private static final String ON_SALE = "(s.status = 'ON_SALE' AND s.starts_at > now())";
+
+  private final JdbcClient jdbc;
+
+  EventRepository(JdbcClient jdbc) {
+    this.jdbc = jdbc;
+  }
+
+  /** Một sự kiện vừa đọc từ file. */
+  record NamedEvent(String code, EventFile content) {}
+
+  record EventSummary(
+      long id,
+      String title,
+      EventType type,
+      String description,
+      int durationMinutes,
+      Instant nextStartsAt,
+      int sessionCount,
+      long minPrice) {}
+
+  record EventDetail(
+      long id,
+      String title,
+      EventType type,
+      String description,
+      int durationMinutes,
+      List<SessionSummary> sessions) {}
+
+  record SessionSummary(
+      long id,
+      Instant startsAt,
+      String venueName,
+      long minPrice,
+      long maxPrice,
+      int availableSeats) {}
+
+  record SessionDetail(
+      long id,
+      long eventId,
+      String title,
+      EventType type,
+      String venueName,
+      Instant startsAt,
+      boolean onSale) {}
+
+  enum SeatStatus {
+    AVAILABLE,
+    HELD,
+    SOLD
+  }
+
+  record SeatOffer(long seatId, long price, SeatStatus status) {}
+
+  record AdminSession(
+      long id,
+      String title,
+      String venueName,
+      Instant startsAt,
+      String status,
+      int availableSeats,
+      int heldSeats,
+      int soldSeats,
+      long revenue) {}
+
+  /** Các sự kiện còn suất mở bán, suất gần nhất lên trước. */
+  List<EventSummary> findOnSale() {
+    return jdbc.sql(
+            """
+            SELECT e.id, e.title, e.type, e.description, e.duration_minutes,
+                   min(s.starts_at) AS next_starts_at,
+                   count(DISTINCT s.id) AS session_count,
+                   min(seat.price) AS min_price
+            FROM events e
+            JOIN event_sessions s ON s.event_id = e.id
+            JOIN session_seats seat ON seat.session_id = s.id
+            WHERE %s
+            GROUP BY e.id
+            ORDER BY next_starts_at, e.id
+            """
+                .formatted(ON_SALE))
+        .query((rs, rowNum) ->
+            new EventSummary(
+                rs.getLong("id"),
+                rs.getString("title"),
+                EventType.valueOf(rs.getString("type")),
+                rs.getString("description"),
+                rs.getInt("duration_minutes"),
+                instant(rs, "next_starts_at"),
+                rs.getInt("session_count"),
+                rs.getLong("min_price")))
+        .list();
+  }
+
+  /**
+   * Sự kiện cùng các suất còn mở bán. Trong một giao dịch thì hai câu truy vấn dùng chung một kết
+   * nối. Không thì mỗi yêu cầu chiếm hai kết nối, đông người là chờ nhau tới kẹt.
+   */
+  @Transactional(readOnly = true)
+  Optional<EventDetail> findById(long id) {
+    return jdbc.sql("SELECT * FROM events WHERE id = :id")
+        .param("id", id)
+        .query((rs, rowNum) ->
+            new EventDetail(
+                rs.getLong("id"),
+                rs.getString("title"),
+                EventType.valueOf(rs.getString("type")),
+                rs.getString("description"),
+                rs.getInt("duration_minutes"),
+                findSessionsOnSale(id)))
+        .optional();
+  }
+
+  private List<SessionSummary> findSessionsOnSale(long eventId) {
+    return jdbc.sql(
+            """
+            SELECT s.id, s.starts_at, v.name AS venue_name,
+                   min(seat.price) AS min_price,
+                   max(seat.price) AS max_price,
+                   count(*) FILTER (WHERE seat.status = 'AVAILABLE') AS available_seats
+            FROM event_sessions s
+            JOIN venues v ON v.id = s.venue_id
+            JOIN session_seat_states seat ON seat.session_id = s.id
+            WHERE s.event_id = :eventId AND %s
+            GROUP BY s.id, v.name
+            ORDER BY s.starts_at, s.id
+            """
+                .formatted(ON_SALE))
+        .param("eventId", eventId)
+        .query((rs, rowNum) ->
+            new SessionSummary(
+                rs.getLong("id"),
+                instant(rs, "starts_at"),
+                rs.getString("venue_name"),
+                rs.getLong("min_price"),
+                rs.getLong("max_price"),
+                rs.getInt("available_seats")))
+        .list();
+  }
+
+  /** Cả suất đã diễn hoặc đã huỷ, để người có vé vẫn xem lại được. */
+  Optional<SessionDetail> findSession(long id) {
+    return jdbc.sql(
+            """
+            SELECT s.id, s.event_id, e.title, e.type, v.name AS venue_name, s.starts_at,
+                   %s AS on_sale
+            FROM event_sessions s
+            JOIN events e ON e.id = s.event_id
+            JOIN venues v ON v.id = s.venue_id
+            WHERE s.id = :id
+            """
+                .formatted(ON_SALE))
+        .param("id", id)
+        .query((rs, rowNum) ->
+            new SessionDetail(
+                rs.getLong("id"),
+                rs.getLong("event_id"),
+                rs.getString("title"),
+                EventType.valueOf(rs.getString("type")),
+                rs.getString("venue_name"),
+                instant(rs, "starts_at"),
+                rs.getBoolean("on_sale")))
+        .optional();
+  }
+
+  Optional<String> findVenueCode(long sessionId) {
+    return jdbc.sql(
+            """
+            SELECT v.code
+            FROM event_sessions s JOIN venues v ON v.id = s.venue_id
+            WHERE s.id = :id
+            """)
+        .param("id", sessionId)
+        .query(String.class)
+        .optional();
+  }
+
+  /** Rỗng nếu không có suất này. */
+  List<SeatOffer> findOffers(long sessionId) {
+    return jdbc.sql(
+            """
+            SELECT seat_id, price, status FROM session_seat_states
+            WHERE session_id = :id ORDER BY seat_id
+            """)
+        .param("id", sessionId)
+        .query((rs, rowNum) ->
+            new SeatOffer(
+                rs.getLong("seat_id"),
+                rs.getLong("price"),
+                SeatStatus.valueOf(rs.getString("status"))))
+        .list();
+  }
+
+  /** Các suất sắp diễn và vừa diễn trong bảy ngày qua. */
+  List<AdminSession> findForAdmin() {
+    return jdbc.sql(
+            """
+            SELECT s.id, e.title, v.name AS venue_name, s.starts_at, s.status,
+                   count(*) FILTER (WHERE seat.status = 'AVAILABLE') AS available_seats,
+                   count(*) FILTER (WHERE seat.status = 'HELD') AS held_seats,
+                   count(*) FILTER (WHERE seat.status = 'SOLD') AS sold_seats,
+                   coalesce(sum(seat.price) FILTER (WHERE seat.status = 'SOLD'), 0) AS revenue
+            FROM event_sessions s
+            JOIN events e ON e.id = s.event_id
+            JOIN venues v ON v.id = s.venue_id
+            JOIN session_seat_states seat ON seat.session_id = s.id
+            WHERE s.starts_at > now() - interval '7 days'
+            GROUP BY s.id, e.title, v.name
+            ORDER BY s.starts_at, s.id
+            """)
+        .query((rs, rowNum) ->
+            new AdminSession(
+                rs.getLong("id"),
+                rs.getString("title"),
+                rs.getString("venue_name"),
+                instant(rs, "starts_at"),
+                rs.getString("status"),
+                rs.getInt("available_seats"),
+                rs.getInt("held_seats"),
+                rs.getInt("sold_seats"),
+                rs.getLong("revenue")))
+        .list();
+  }
+
+  /**
+   * Lưu được hết các sự kiện, hoặc không sự kiện nào. Suất sắp tới không còn trong lịch thì bị bỏ,
+   * trừ khi đã có người giữ ghế hoặc đặt vé.
+   */
+  @Transactional
+  void saveAll(List<NamedEvent> events, Instant now) {
+    for (NamedEvent event : events) {
+      try {
+        save(event, now);
+      } catch (IllegalArgumentException e) {
+        throw new IllegalStateException(event.code() + ".json: " + e.getMessage(), e);
+      }
+    }
+    requireNoOverlap(now);
+  }
+
+  private void requireNoOverlap(Instant now) {
+    jdbc.sql(
+            """
+            WITH upcoming AS (
+              SELECT s.id, s.venue_id, e.title, s.starts_at,
+                     s.starts_at + e.duration_minutes * interval '1 minute' AS ends_at
+              FROM event_sessions s JOIN events e ON e.id = s.event_id
+              WHERE s.status = 'ON_SALE' AND s.starts_at > :now)
+            SELECT format('%s lúc %s và %s lúc %s bị chồng giờ trong cùng một phòng',
+                          a.title, to_char(a.starts_at AT TIME ZONE :zone, 'HH24:MI DD/MM/YYYY'),
+                          b.title, to_char(b.starts_at AT TIME ZONE :zone, 'HH24:MI DD/MM/YYYY'))
+            FROM upcoming a
+            JOIN upcoming b
+              ON b.venue_id = a.venue_id AND b.id <> a.id
+             AND b.starts_at >= a.starts_at AND b.starts_at < a.ends_at
+            ORDER BY a.starts_at
+            LIMIT 1
+            """)
+        .param("now", now.atOffset(ZoneOffset.UTC))
+        .param("zone", EventFile.VIETNAM.getId())
+        .query(String.class)
+        .optional()
+        .ifPresent(overlap -> {
+          throw new IllegalStateException(overlap);
+        });
+  }
+
+  private void save(NamedEvent event, Instant now) {
+    EventFile content = event.content();
+    long eventId =
+        jdbc.sql(
+                """
+                INSERT INTO events (code, title, type, description, duration_minutes)
+                VALUES (:code, :title, :type, :description, :duration)
+                ON CONFLICT (code) DO UPDATE
+                SET title = excluded.title,
+                    type = excluded.type,
+                    description = excluded.description,
+                    duration_minutes = excluded.duration_minutes
+                RETURNING id
+                """)
+            .param("code", event.code())
+            .param("title", content.title())
+            .param("type", content.type().name())
+            .param("description", content.description())
+            .param("duration", content.durationMinutes())
+            .query(Long.class)
+            .single();
+    dropUnscheduled(eventId, content.schedules(), now);
+    for (Schedule schedule : content.schedules()) {
+      save(eventId, schedule, now);
+    }
+  }
+
+  private void dropUnscheduled(long eventId, List<Schedule> schedules, Instant now) {
+    List<String> venues = new ArrayList<>();
+    List<String> starts = new ArrayList<>();
+    for (Schedule schedule : schedules) {
+      for (Instant start : schedule.startsAfter(now)) {
+        venues.add(schedule.venue());
+        starts.add(start.toString());
+      }
+    }
+    Long[] dropped =
+        jdbc.sql(
+                """
+                SELECT s.id
+                FROM event_sessions s JOIN venues v ON v.id = s.venue_id
+                WHERE s.event_id = :eventId AND s.starts_at > :now
+                  AND (v.code, s.starts_at) NOT IN (
+                    SELECT * FROM unnest(:venues::text[], :starts::text[]::timestamptz[]))
+                  AND NOT EXISTS (SELECT FROM orders WHERE session_id = s.id)
+                  AND NOT EXISTS (
+                    SELECT FROM session_seat_states
+                    WHERE session_id = s.id AND status <> 'AVAILABLE')
+                """)
+            .param("eventId", eventId)
+            .param("now", now.atOffset(ZoneOffset.UTC))
+            .param("venues", venues.toArray(String[]::new))
+            .param("starts", starts.toArray(String[]::new))
+            .query(Long.class)
+            .list()
+            .toArray(Long[]::new);
+    jdbc.sql("DELETE FROM session_seats WHERE session_id = ANY(:ids)")
+        .param("ids", dropped)
+        .update();
+    jdbc.sql("DELETE FROM event_sessions WHERE id = ANY(:ids)").param("ids", dropped).update();
+  }
+
+  private void save(long eventId, Schedule schedule, Instant now) {
+    long venueId =
+        jdbc.sql("SELECT id FROM venues WHERE code = :code")
+            .param("code", schedule.venue())
+            .query(Long.class)
+            .optional()
+            .orElseThrow(() -> new IllegalArgumentException("không có phòng " + schedule.venue()));
+    List<SeatRow> rows =
+        jdbc.sql("SELECT DISTINCT section, row_label FROM seats WHERE venue_id = :venueId")
+            .param("venueId", venueId)
+            .query((rs, rowNum) -> new SeatRow(rs.getString("section"), rs.getString("row_label")))
+            .list();
+    List<RowPrice> prices = RowPrices.resolve(rows, schedule.prices());
+    for (Instant startsAt : schedule.startsAfter(now)) {
+      savePrices(findOrCreateSession(eventId, venueId, startsAt), venueId, prices);
+    }
+  }
+
+  private long findOrCreateSession(long eventId, long venueId, Instant startsAt) {
+    OffsetDateTime time = startsAt.atOffset(ZoneOffset.UTC);
+    Optional<Long> existing =
+        jdbc.sql(
+                """
+                SELECT id FROM event_sessions
+                WHERE event_id = :eventId AND venue_id = :venueId AND starts_at = :startsAt
+                """)
+            .param("eventId", eventId)
+            .param("venueId", venueId)
+            .param("startsAt", time)
+            .query(Long.class)
+            .optional();
+    if (existing.isPresent()) return existing.get();
+    try {
+      return jdbc.sql(
+              """
+              INSERT INTO event_sessions (event_id, venue_id, starts_at)
+              VALUES (:eventId, :venueId, :startsAt)
+              RETURNING id
+              """)
+          .param("eventId", eventId)
+          .param("venueId", venueId)
+          .param("startsAt", time)
+          .query(Long.class)
+          .single();
+    } catch (DuplicateKeyException e) {
+      throw new IllegalArgumentException("phòng đã có sự kiện khác lúc " + startsAt, e);
+    }
+  }
+
+  /** Thêm ghế còn thiếu và cập nhật giá. Ghế đang có người giữ hoặc đã bán thì không đổi giá. */
+  private void savePrices(long sessionId, long venueId, List<RowPrice> prices) {
+    String priceOfSeats =
+        """
+        unnest(:sections::text[], :rows::text[], :prices::bigint[])
+          AS prices (section, row_label, price)
+        JOIN seats USING (section, row_label)
+        """;
+    // Hai câu riêng, không gộp bằng DO UPDATE: DO UPDATE khoá mọi ghế kể cả ghế không đổi gì, làm
+    // người đang đặt vé phải chờ.
+    for (String sql :
+        List.of(
+            """
+            INSERT INTO session_seats (session_id, seat_id, price)
+            SELECT :sessionId, seats.id, prices.price
+            FROM %s
+            WHERE seats.venue_id = :venueId
+            ON CONFLICT (session_id, seat_id) DO NOTHING
+            """,
+            """
+            UPDATE session_seats
+            SET price = prices.price
+            FROM %s
+            WHERE seats.venue_id = :venueId
+              AND session_seats.session_id = :sessionId
+              AND session_seats.seat_id = seats.id
+              AND session_seats.price <> prices.price
+              AND (session_seats.status = 'AVAILABLE'
+                   OR (session_seats.status = 'HELD' AND session_seats.hold_expires_at <= now()))
+            """)) {
+      jdbc.sql(sql.formatted(priceOfSeats))
+          .param("sessionId", sessionId)
+          .param("venueId", venueId)
+          .param("sections", prices.stream().map(RowPrice::section).toArray(String[]::new))
+          .param("rows", prices.stream().map(RowPrice::row).toArray(String[]::new))
+          .param("prices", prices.stream().map(RowPrice::price).toArray(Long[]::new))
+          .update();
+    }
+  }
+
+  private static Instant instant(ResultSet rs, String column) throws SQLException {
+    return rs.getObject(column, OffsetDateTime.class).toInstant();
+  }
+}

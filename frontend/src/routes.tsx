@@ -1,0 +1,44 @@
+import type { RouteObject } from 'react-router'
+import { AccountForm } from './account/AccountForm'
+import { AccountPage } from './account/AccountPage'
+import { RequireAccount } from './account/RequireAccount'
+import { AdminPage } from './admin/AdminPage'
+import { EventListPage } from './event/EventListPage'
+import { EventPage } from './event/EventPage'
+import { SessionPage } from './event/SessionPage'
+import { NotFoundPage } from './NotFoundPage'
+import { SiteLayout } from './SiteLayout'
+import { VenuePage } from './venue/VenuePage'
+
+export const routes: RouteObject[] = [
+  {
+    element: <SiteLayout />,
+    children: [
+      { path: '/', element: <EventListPage /> },
+      { path: '/events/:id', element: <EventPage /> },
+      { path: '/sessions/:id', element: <SessionPage /> },
+      // Xem phòng mà không cần có suất nào, để thử cấu hình phòng, chạy test và đo FPS.
+      { path: '/venues/:code', element: <VenuePage /> },
+      // key: đổi giữa hai trang thì bỏ lỗi và chữ đã gõ của trang kia.
+      { path: '/login', element: <AccountForm key="login" mode="login" /> },
+      { path: '/register', element: <AccountForm key="register" mode="register" /> },
+      {
+        path: '/account',
+        element: (
+          <RequireAccount>
+            <AccountPage />
+          </RequireAccount>
+        ),
+      },
+      {
+        path: '/admin',
+        element: (
+          <RequireAccount role="ADMIN">
+            <AdminPage />
+          </RequireAccount>
+        ),
+      },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+]

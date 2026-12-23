@@ -149,3 +149,37 @@ Các mốc C-value này viết cho sân vận động và mới có nguồn th�
 **Nhớ người dùng đang xem kiểu nào** trong `localStorage`. Máy yếu đã chọn sơ đồ thì lần sau không phải tải 3D nữa, tới lúc ngồi thử mới tải.
 
 **Trên màn hình cảm ứng, ghế còn quá nhỏ thì chạm lần đầu chỉ phóng to.** Ghế concert trên điện thoại chỉ rộng vài pixel, chọn luôn thì gần như chắc chắn nhầm. Cái giá: thêm một lần chạm.
+
+## 23/12/2026, T6
+
+**Đăng nhập bằng phiên lưu ở server, trình duyệt giữ cookie, không dùng JWT.** Đăng xuất là phiên mất hiệu lực ngay, và cookie `HttpOnly` thì mã JavaScript chạy lén trong trang không đọc được. JWT đỡ được một lần hỏi database, nhưng muốn huỷ giữa chừng thì lại phải lưu danh sách huỷ. Cái giá: phải chống CSRF, và mỗi yêu cầu có đăng nhập tốn thêm một lần đọc phiên.
+
+**Phiên nằm trong PostgreSQL (Spring Session JDBC),** nên khởi động lại backend không làm mọi người bị đăng xuất. Hai bảng `spring_session` do Flyway tạo. Không dùng phiên trong 7 ngày thì hết hạn. Nâng Spring Security lên bản lớn hơn có thể không đọc được phiên cũ: khi đó xoá dữ liệu bảng `spring_session`, ai cũng phải đăng nhập lại.
+
+**Dùng phần đăng nhập, đăng xuất, CSRF có sẵn của Spring Security** (`formLogin`, `csrf.spa`), không tự viết. Vì vậy `/api/auth/login` nhận dạng form chứ không phải JSON.
+
+**Mật khẩu băm bằng bcrypt,** từ 8 ký tự tới 72 byte vì bcrypt bỏ qua phần sau byte thứ 72. Không bắt phải có chữ hoa hay ký tự lạ, theo [hướng dẫn của NIST](https://pages.nist.gov/800-63-4/sp800-63b/passwords).
+
+**API mới mà quên khai quyền thì mặc định phải đăng nhập.** Danh sách ai gọi được gì nằm một chỗ, ở `SecurityConfig.java`.
+
+**Tài khoản quản trị lấy từ `.env`,** không có API nào nâng quyền. Mỗi lần khởi động, database được làm khớp theo: đổi email hay bỏ trống thì người cũ mất quyền và bị đăng xuất, ai đăng ký trước bằng email đó cũng không giữ được tài khoản.
+
+**Đơn của người khác trả 404, không phải 403,** để không lộ là đơn đó có thật. Câu truy vấn luôn kèm `user_id` thay vì lấy đơn ra rồi mới so.
+
+**Suất mẫu sinh theo lịch lặp lại,** không ghi ngày cố định, để mở app lúc nào cũng có suất sắp diễn. Đổi lịch thì suất cũ bị thay, trừ suất đã có người giữ ghế hoặc đặt vé. Hai suất chồng giờ trong một phòng thì backend không khởi động.
+
+**Mỗi suất có sẵn một dòng `session_seats` cho từng ghế.** T7 chỉ cần khoá và sửa các dòng này. Nếu chỉ thêm dòng khi có người giữ thì ghế trống không có gì để khoá. Cái giá: mỗi suất concert là 2.059 dòng. Ràng buộc CHECK không cho có ghế "đang giữ" mà thiếu người giữ hay hạn giữ, hoặc "đã bán" mà thiếu đơn.
+
+**"Còn trống" được định nghĩa một lần, ở view `session_seat_states`:** giữ quá hạn tính là còn trống. Mọi chỗ đếm hay hiện trạng thái đều đọc qua view này.
+
+**Bỏ bớt ghế trong cấu hình phòng thì ghế còn trống được rút khỏi các suất,** ghế đã bán hoặc đang giữ thì database chặn và backend không khởi động. Khoá ngoại không dùng `ON DELETE CASCADE`.
+
+**Các file phòng được lưu trong một giao dịch,** các file sự kiện trong một giao dịch khác. Một file phòng lỗi thì không phòng nào đổi. File phòng đúng mà file sự kiện lỗi thì phòng đã đổi rồi, sửa file sự kiện và chạy lại là xong.
+
+**`layout` và `availability` là hai API riêng.** Vị trí ghế gần như không đổi nên tải một lần, còn giá và trạng thái thì T7 sẽ hỏi lại vài giây một lần.
+
+**Giờ diễn luôn hiện theo giờ Việt Nam,** dù máy người xem đặt múi giờ khác, vì khán phòng ở Việt Nam.
+
+**Dùng React Router** cho các địa chỉ trang. Hai nút tạm "Rạp phim" và "Concert" đã bỏ. Còn `/venues/{mã phòng}` để xem phòng không gắn với suất, dùng cho thử cấu hình, test và đo FPS.
+
+**Trang quản trị chỉ xem,** đúng mức tối thiểu của bản 1.

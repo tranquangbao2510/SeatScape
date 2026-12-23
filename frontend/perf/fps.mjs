@@ -46,7 +46,7 @@ try {
     }
     window.addEventListener('pointerdown', (event) => (window.pointer_ = event.pointerId), true)
   }, layout.seats.length)
-  await page.goto(`${url}/?venue=${venue}`)
+  await page.goto(`${url}/venues/${venue}`)
   await page.locator('canvas').waitFor()
   await page.waitForTimeout(3000)
 

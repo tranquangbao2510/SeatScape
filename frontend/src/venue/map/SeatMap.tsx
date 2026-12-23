@@ -9,6 +9,8 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from 'react'
+import type { SeatOffer } from '../../event/events'
+import { formatMoney } from '../../format'
 import { seatName } from '../seatSelection'
 import { bandOf } from '../seatView'
 import type { Seat, VenueLayout } from '../venueLayout'
@@ -35,6 +37,8 @@ const MAX_CLICK_TRAVEL = 8
 
 type Props = {
   layout: VenueLayout
+  /** Bỏ trống khi chỉ xem phòng. */
+  offers?: ReadonlyMap<number, SeatOffer>
   selectedIds: readonly number[]
   showsScores: boolean
   /** Ghế đang được chỉ tới, bằng chuột hoặc bằng bàn phím. */
@@ -54,7 +58,7 @@ type Anchor = {
   isPending: boolean
 }
 
-export function SeatMap({ layout, selectedIds, showsScores, onHover, onToggle }: Props) {
+export function SeatMap({ layout, offers, selectedIds, showsScores, onHover, onToggle }: Props) {
   const { rows, labels, sections, bounds, front, seatsById } = useMemo(() => {
     const rows = mapRows(layout)
     const labels = rowLabels(rows)
@@ -300,6 +304,7 @@ export function SeatMap({ layout, selectedIds, showsScores, onHover, onToggle }:
                   <MapSeat
                     key={seat.id}
                     seat={seat}
+                    price={offers?.get(seat.id)?.price}
                     isSelected={selectedIds.includes(seat.id)}
                     isCurrent={seat.id === currentId}
                     showsScores={showsScores}
@@ -329,6 +334,7 @@ export function SeatMap({ layout, selectedIds, showsScores, onHover, onToggle }:
 
 type SeatProps = {
   seat: Seat
+  price?: number
   isSelected: boolean
   isCurrent: boolean
   showsScores: boolean
@@ -338,12 +344,15 @@ type SeatProps = {
 /** memo: phòng có hai nghìn ghế, rê chuột hay chọn một ghế thì chỉ ghế đó phải vẽ lại. */
 const MapSeat = memo(function MapSeat({
   seat,
+  price,
   isSelected,
   isCurrent,
   showsScores,
   showsText,
 }: SeatProps) {
   const { width, height, radius } = SEAT
+  const name = `${seatName(seat)}, ${seat.view.score} điểm`
+  const label = price === undefined ? name : `${name}, ${formatMoney(price)}`
   return (
     <g
       role="gridcell"
@@ -351,7 +360,7 @@ const MapSeat = memo(function MapSeat({
       data-seat={seat.id}
       tabIndex={isCurrent ? 0 : -1}
       aria-selected={isSelected}
-      aria-label={`${seatName(seat)}, ${seat.view.score} điểm`}
+      aria-label={label}
       transform={`translate(${seat.x} ${seat.z}) rotate(${-seat.yaw})`}
     >
       <rect

@@ -1,0 +1,26 @@
+{
+  "title": "Tiệm Đồng Hồ Ngược",
+  "type": "MOVIE",
+  "description": "Hai chị em thừa kế một tiệm sửa đồng hồ ở Cần Thơ, nơi mỗi chiếc đồng hồ sửa xong sẽ trả lại cho chủ nó đúng một giờ đã mất.",
+  "durationMinutes": 102,
+  "schedules": [
+    {
+      "venue": "cinema-01",
+      "times": ["10:00"],
+      "daysAhead": 7,
+      "prices": [
+        { "section": "MAIN", "price": 55000 },
+        { "section": "MAIN", "rows": ["E", "F", "G", "H"], "price": 70000 }
+      ]
+    },
+    {
+      "venue": "cinema-01",
+      "times": ["17:00", "22:00"],
+      "daysAhead": 7,
+      "prices": [
+        { "section": "MAIN", "price": 80000 },
+        { "section": "MAIN", "rows": ["E", "F", "G", "H"], "price": 100000 }
+      ]
+    }
+  ]
+}

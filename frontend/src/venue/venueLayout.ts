@@ -1,3 +1,5 @@
+import { getJson } from '../api'
+
 /** Toạ độ tính bằng mét. Trục Y hướng lên, khán giả ở phía Z dương và nhìn về phía Z âm. */
 export type Focus = { x: number; y: number; z: number; width: number; height: number }
 
@@ -87,8 +89,5 @@ export type VenueLayout = {
   seats: Seat[]
 }
 
-export async function fetchVenueLayout(code: string, signal?: AbortSignal): Promise<VenueLayout> {
-  const response = await fetch(`/api/venues/${encodeURIComponent(code)}/layout`, { signal })
-  if (!response.ok) throw new Error(`Venue layout failed with HTTP ${response.status}`)
-  return (await response.json()) as VenueLayout
-}
+export const fetchVenueLayout = (code: string, signal?: AbortSignal) =>
+  getJson<VenueLayout>(`/api/venues/${encodeURIComponent(code)}/layout`, signal)

@@ -1,0 +1,20 @@
+import type { ReactNode } from 'react'
+import { Navigate, useLocation } from 'react-router'
+import { NoPermission } from '../NoPermission'
+import { useAccount, type Account } from './account'
+
+type Props = { role?: Account['role']; children: ReactNode }
+
+/**
+ * Chưa đăng nhập thì đưa tới trang đăng nhập rồi quay lại. Chỉ để dẫn đường cho người dùng: chặn thật
+ * sự là việc của backend.
+ */
+export function RequireAccount({ role, children }: Props) {
+  const { account } = useAccount()
+  const { pathname } = useLocation()
+
+  if (account === undefined) return <main className="notice">Đang tải…</main>
+  if (account === null) return <Navigate to="/login" state={{ from: pathname }} replace />
+  if (role && account.role !== role) return <NoPermission />
+  return children
+}

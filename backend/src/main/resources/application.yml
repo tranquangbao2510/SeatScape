@@ -10,8 +10,30 @@ spring:
     url: jdbc:postgresql://${DB_HOST:127.0.0.1}:${DB_PORT:5433}/${DB_NAME}
     username: ${DB_USER}
     password: ${DB_PASSWORD}
+  mvc:
+    # Trả lỗi theo một dạng JSON chung (RFC 9457).
+    problemdetails:
+      enabled: true
+  session:
+    # Không dùng gì trong 7 ngày thì phải đăng nhập lại.
+    timeout: 7d
+    jdbc:
+      # Hai bảng này do Flyway tạo.
+      initialize-schema: never
 
 server:
   # Mặc định chỉ máy này gọi được. Khi triển khai (T10) thì đặt BACKEND_ADDRESS=0.0.0.0.
   address: ${BACKEND_ADDRESS:127.0.0.1}
   port: ${BACKEND_PORT:8080}
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+        # Đóng trình duyệt rồi mở lại vẫn còn đăng nhập.
+        max-age: 7d
+
+seatscape:
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}

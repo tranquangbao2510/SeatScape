@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -35,6 +36,9 @@ class VenueRepository {
    */
   record Venue(
       String code, String name, LayoutConfig layout, String formulaVersion, List<Seat> seats) {}
+
+  /** Một phòng vừa đọc từ file. */
+  record NamedVenue(String code, String name, LayoutConfig layout) {}
 
   private record VenueRow(long id, String code, String name, LayoutConfig layout) {}
 
@@ -127,12 +131,18 @@ class VenueRepository {
         rs.getInt("score"));
   }
 
+  /** Lưu được hết các phòng, hoặc không phòng nào. */
+  @Transactional
+  void saveAll(List<NamedVenue> loaded) {
+    loaded.forEach(this::save);
+  }
+
   /**
    * Lưu khán phòng và làm cho bảng ghế khớp với cấu hình. Ghế còn trong cấu hình thì giữ nguyên id,
    * ghế không còn thì bị xoá. Điểm nhìn được chấm lại từ đầu.
    */
-  @Transactional
-  void save(String code, String name, LayoutConfig layout) {
+  private void save(NamedVenue venue) {
+    LayoutConfig layout = venue.layout();
     long venueId =
         jdbc.sql(
                 """
@@ -144,32 +154,52 @@ class VenueRepository {
                     layout_config = excluded.layout_config
                 RETURNING id
                 """)
-            .param("code", code)
-            .param("name", name)
+            .param("code", venue.code())
+            .param("name", venue.name())
             .param("type", layout.type().name())
             .param("layout", json.writeValueAsString(layout))
             .query(Long.class)
             .single();
 
     List<SeatPosition> seats = LayoutGenerator.seats(layout);
-    deleteSeatsNotIn(venueId, seats);
+    deleteSeatsNotIn(venue.code(), venueId, seats);
     upsertSeats(venueId, seats);
     replaceViews(venueId, layout, seats);
   }
 
-  private void deleteSeatsNotIn(long venueId, List<SeatPosition> seats) {
+  private void deleteSeatsNotIn(String code, long venueId, List<SeatPosition> seats) {
+    List<Long> removed =
+        jdbc.sql(
+                """
+                SELECT id FROM seats
+                WHERE venue_id = :venueId
+                  AND (section, row_label, seat_number) NOT IN (
+                    SELECT * FROM unnest(:sections::text[], :rows::text[], :numbers::integer[]))
+                """)
+            .param("venueId", venueId)
+            .param("sections", seats.stream().map(SeatPosition::section).toArray(String[]::new))
+            .param("rows", seats.stream().map(SeatPosition::row).toArray(String[]::new))
+            .param("numbers", seats.stream().map(SeatPosition::number).toArray(Integer[]::new))
+            .query(Long.class)
+            .list();
+    if (removed.isEmpty()) return;
+
+    Long[] ids = removed.toArray(Long[]::new);
+    // Chưa ai mua hay giữ thì ghế rút khỏi các suất được. Đã có người mua thì phải giữ lại ghế.
     jdbc.sql(
             """
-            DELETE FROM seats
-            WHERE venue_id = :venueId
-              AND (section, row_label, seat_number) NOT IN (
-                SELECT * FROM unnest(:sections::text[], :rows::text[], :numbers::integer[]))
+            DELETE FROM session_seats
+            WHERE seat_id = ANY(:ids)
+              AND (status = 'AVAILABLE' OR (status = 'HELD' AND hold_expires_at <= now()))
             """)
-        .param("venueId", venueId)
-        .param("sections", seats.stream().map(SeatPosition::section).toArray(String[]::new))
-        .param("rows", seats.stream().map(SeatPosition::row).toArray(String[]::new))
-        .param("numbers", seats.stream().map(SeatPosition::number).toArray(Integer[]::new))
+        .param("ids", ids)
         .update();
+    try {
+      jdbc.sql("DELETE FROM seats WHERE id = ANY(:ids)").param("ids", ids).update();
+    } catch (DataIntegrityViolationException e) {
+      throw new IllegalStateException(
+          code + ".json: không bỏ bớt ghế được, vì có ghế đã bán hoặc đang có người giữ", e);
+    }
   }
 
   private void upsertSeats(long venueId, List<SeatPosition> seats) {

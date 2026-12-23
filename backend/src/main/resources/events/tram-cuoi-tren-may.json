@@ -1,0 +1,26 @@
+{
+  "title": "Trạm Cuối Trên Mây",
+  "type": "MOVIE",
+  "description": "Một trạm khí tượng trên núi sắp đóng cửa. Đêm trực cuối cùng, người gác trạm nhận được tín hiệu từ một chuyến bay đã mất tích hai mươi năm trước.",
+  "durationMinutes": 118,
+  "schedules": [
+    {
+      "venue": "cinema-01",
+      "times": ["14:00"],
+      "daysAhead": 7,
+      "prices": [
+        { "section": "MAIN", "price": 65000 },
+        { "section": "MAIN", "rows": ["E", "F", "G", "H"], "price": 80000 }
+      ]
+    },
+    {
+      "venue": "cinema-01",
+      "times": ["19:30"],
+      "daysAhead": 7,
+      "prices": [
+        { "section": "MAIN", "price": 90000 },
+        { "section": "MAIN", "rows": ["E", "F", "G", "H"], "price": 115000 }
+      ]
+    }
+  ]
+}

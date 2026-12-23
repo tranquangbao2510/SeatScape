@@ -1,0 +1,31 @@
+import { createContext, useContext } from 'react'
+import { getJson, post } from '../api'
+
+export type Account = { email: string; role: 'USER' | 'ADMIN' }
+
+export const fetchAccount = async () =>
+  (await getJson<{ user: Account | null }>('/api/auth/me')).user
+
+export async function logIn(email: string, password: string): Promise<Account> {
+  const response = await post('/api/auth/login', new URLSearchParams({ email, password }))
+  return (await response.json()) as Account
+}
+
+export const register = (email: string, password: string) =>
+  post('/api/auth/register', { email, password })
+
+export const logOut = () => post('/api/auth/logout')
+
+type AccountState = {
+  /** `null` là chưa đăng nhập, `undefined` là chưa hỏi xong backend. */
+  account: Account | null | undefined
+  setAccount: (account: Account | null) => void
+}
+
+export const AccountContext = createContext<AccountState | null>(null)
+
+export function useAccount(): AccountState {
+  const state = useContext(AccountContext)
+  if (!state) throw new Error('useAccount needs an AccountProvider')
+  return state
+}

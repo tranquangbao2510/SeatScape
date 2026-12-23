@@ -8,7 +8,7 @@ test.use({ viewport: VIEWPORT, contextOptions: { reducedMotion: 'reduce' } })
 async function openConcert(page: Page): Promise<VenueLayout> {
   const response = await page.request.get('/api/venues/concert-01/layout')
   const layout = (await response.json()) as VenueLayout
-  await page.goto('/?venue=concert-01')
+  await page.goto('/venues/concert-01')
   await expect(page.locator('canvas')).toBeVisible()
   await waitUntilStill(page)
   return layout
@@ -17,7 +17,7 @@ async function openConcert(page: Page): Promise<VenueLayout> {
 const seatsOf = (layout: VenueLayout, section: string) =>
   layout.seats.filter((seat) => seat.section === section)
 
-test('mở phòng concert không có lỗi, chuyển qua lại với rạp phim được', async ({ page }) => {
+test('mở phòng concert không có lỗi', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => {
@@ -27,8 +27,6 @@ test('mở phòng concert không có lỗi, chuyển qua lại với rạp phim 
   expect(layout.seats.length).toBeGreaterThan(1900)
   await expect(page.getByRole('heading', { name: layout.name })).toBeVisible()
 
-  await page.getByRole('link', { name: 'Rạp phim' }).click()
-  await expect(page.getByText('150 ghế, 10 hàng từ A đến J')).toBeVisible()
   expect(errors).toEqual([])
 })
 

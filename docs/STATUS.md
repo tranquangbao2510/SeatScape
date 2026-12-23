@@ -1,8 +1,40 @@
 # Tiến độ
 
-**Task hiện tại:** T5 đã đạt nghiệm thu.
+**Task hiện tại:** T6 đã đạt nghiệm thu.
 
-**Task kế tiếp:** T6. Tài khoản, sự kiện và suất diễn.
+**Task kế tiếp:** T7. Giữ ghế.
+
+## T6. Tài khoản, sự kiện và suất diễn, 23/12/2026
+
+| Điều kiện nghiệm thu | Bằng chứng |
+|---|---|
+| Khách không vào được API quản trị | Test: khách nhận 401, người dùng thường nhận 403, chỉ quản trị vào được. Đăng ký kèm `"role": "ADMIN"` vẫn chỉ ra người dùng thường |
+| Người dùng không xem được đơn của người khác | Test hai người, mỗi người một đơn: danh sách chỉ có đơn của mình, hỏi thẳng mã đơn của người kia thì nhận 404 |
+| Mật khẩu được băm | Test đọc thẳng database: chỉ có mã băm bcrypt, hai người trùng mật khẩu ra hai mã khác nhau, và phiên đăng nhập không chứa mã băm |
+
+Dữ liệu mẫu: hai phim, hai đêm nhạc, giá khác nhau theo suất và theo hàng ghế. API mô tả ở [openapi.yaml](openapi.yaml).
+
+Test: 97 test backend, 65 test giao diện, 23 test trên trình duyệt, chạy qua trên máy Windows với backend thật.
+
+**Rà soát chéo:**
+- ChatGPT soi backend. Đã sửa: trang chi tiết sự kiện chiếm hai kết nối database cùng lúc nên đông người là kẹt, đổi quản trị trong `.env` mà người cũ vẫn còn quyền và còn đăng nhập, đổi giờ diễn thì suất cũ vẫn còn bán và chồng giờ với suất mới, ghế giữ quá hạn không được cập nhật giá, ghế gắn được vào đơn của suất khác, nạp dữ liệu khoá cả những ghế không đổi gì.
+- Gemini soi giao diện. Đã sửa: hết phiên mà app vẫn tưởng còn đăng nhập, đăng nhập xong không quay lại trang đang xem, chữ trên nút chính khó đọc khi rê chuột, tiêu đề đè lên hai link ở góc khi cửa sổ thấp, chữ khó đọc trên vài màu áp phích, bấm đăng xuất hai lần.
+
+**Đã xử lý từ các task trước:** nhiều file phòng được lưu trong một giao dịch, hai nút tạm "Rạp phim" và "Concert" đã thay bằng danh sách sự kiện.
+
+**Để lại cho T7:**
+- Chưa chặn chọn ghế đã bán, đang giữ, hay ghế của suất đã ngừng bán. Hiện chưa có cách nào tạo ra ghế đã bán hay đang giữ.
+- Khách chọn ghế rồi mới đăng nhập thì mất các ghế đang chọn.
+- `/availability` của phòng 2.059 ghế nặng khoảng 105 KB, chưa nén. Hỏi lại vài giây một lần thì nên giảm.
+- Viết theo mục 5.4: khoá dòng `session_seats` theo `seat_id` tăng dần.
+
+**Để lại cho T8:** CHECK của `session_seats` chỉ cho ghế `SOLD` gắn với đơn. Nếu đơn chờ thanh toán cần nhớ ghế của nó thì phải thêm bảng, hoặc sửa CHECK.
+
+**Biết trước, chưa xử lý:**
+- Chưa giới hạn số lần thử mật khẩu. Phải có trước khi đưa lên mạng ở T10.
+- Email không được xác minh, chưa có quên mật khẩu hay đổi mật khẩu.
+- Suất mới chỉ được mở thêm lúc backend khởi động.
+- Màn hình rộng 320 pixel mà bật tô màu trong cảnh 3D thì bảng điểm chỉ còn thấy một phần, phải cuộn. Sơ đồ 2D không bị.
 
 ## T5. Sơ đồ 2D, 23/12/2026
 
@@ -59,7 +91,6 @@ Test: 60 test backend, 37 test giao diện, 11 test trên trình duyệt, chạy
 - Điểm che khuất tính như ai cũng ngồi. Khán giả đứng dậy thì sàn sẽ bị che nhiều hơn.
 - Không xét loa hay cột đèn che sân khấu. Ghế ngoài cùng tầng 1 nhìn thấy loa che một góc màn LED.
 - Bậc của khu ghế thẳng luôn trải hết bề ngang phòng. Đặt khu thẳng cao hơn khán đài cong phía sau thì sẽ che mất ghế ở đó. Phòng mẫu không bị.
-- Hai nút "Rạp phim" và "Concert" là tạm thời, T6 thay bằng danh sách sự kiện.
 
 ## T3. Chấm điểm ghế, 23/12/2026
 
@@ -80,7 +111,6 @@ Test: 44 test backend, 30 test giao diện, 8 test trên trình duyệt, chạy 
 
 **Biết trước, chưa xử lý:**
 - Điểm ứng với từng mốc và trọng số chưa được kiểm chứng với người xem thật.
-- Nạp nhiều file phòng chưa nằm trong một giao dịch: file sau lỗi ở database thì file trước đã được ghi. Sửa ở T6, khi suất chiếu bắt đầu giữ khoá ngoại tới ghế.
 - Rời ghế ngồi thử bằng bàn phím thì mất vị trí đang đứng trên trang, sửa cùng phần bàn phím ở T5.
 - Điện thoại xoay ngang chỉ đủ chỗ cho vài dòng của bảng điểm, phải cuộn.
 
