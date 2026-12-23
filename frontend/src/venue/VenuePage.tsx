@@ -14,6 +14,13 @@ const VenueScene = lazy(() => import('./scene/VenueScene'))
 type State = { kind: 'loading' } | { kind: 'loaded'; layout: VenueLayout } | { kind: 'failed' }
 
 function summary({ seats, tiers }: VenueLayout): string {
+  const sections = [...new Set(seats.map((seat) => seat.section))]
+  if (sections.length > 1) {
+    const counts = sections.map(
+      (section) => `${section} ${seats.filter((seat) => seat.section === section).length}`,
+    )
+    return `${seats.length.toLocaleString('vi-VN')} ghế: ${counts.join(', ')}`
+  }
   const first = tiers[0]?.row
   const last = tiers.at(-1)?.row
   return `${seats.length} ghế, ${tiers.length} hàng từ ${first} đến ${last}`
@@ -38,12 +45,12 @@ export function VenuePage({ code }: { code: string }) {
     setAttempt((n) => n + 1)
   }
 
-  if (state.kind === 'loading') return <main className="notice">Đang tải phòng chiếu…</main>
+  if (state.kind === 'loading') return <main className="notice">Đang tải khán phòng…</main>
 
   if (state.kind === 'failed') {
     return (
       <main className="notice">
-        <h1>Không tải được phòng chiếu</h1>
+        <h1>Không tải được khán phòng</h1>
         <HealthStatus />
         <button type="button" onClick={retry}>
           Tải lại

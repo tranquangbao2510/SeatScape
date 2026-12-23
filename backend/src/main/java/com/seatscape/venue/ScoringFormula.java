@@ -8,10 +8,15 @@ import java.util.List;
  * Cách đổi số đo thành điểm cho một loại khán phòng, đọc từ {@code resources/scoring}. Tạo được đối
  * tượng này nghĩa là công thức hợp lệ.
  *
+ * <p>Cỡ của thứ cần xem được chấm qua một trong hai tiêu chí: rạp phim chấm góc nhìn ngang vì màn
+ * hình to nhỏ tuỳ phòng, concert chấm khoảng cách vì người trên sân khấu phòng nào cũng cỡ đó. Tiêu
+ * chí không chấm thì bỏ hẳn khỏi file.
+ *
  * @param version đổi số trong công thức thì đổi luôn tên này, để biết điểm được tính bằng bản nào
  */
 public record ScoringFormula(
     String version,
+    Criterion distance,
     Criterion horizontalAngle,
     Criterion offAxisAngle,
     Criterion elevationAngle,
@@ -21,12 +26,15 @@ public record ScoringFormula(
 
   public ScoringFormula {
     require(version != null && !version.isBlank(), "thiếu version");
-    require(horizontalAngle != null, "thiếu horizontalAngle");
+    require(
+        (distance == null) != (horizontalAngle == null),
+        "cần đúng một trong hai mục distance và horizontalAngle");
     require(offAxisAngle != null, "thiếu offAxisAngle");
     require(elevationAngle != null, "thiếu elevationAngle");
     require(cValueMm != null, "thiếu cValueMm");
     int total =
-        horizontalAngle.weight()
+        weightOf(distance)
+            + weightOf(horizontalAngle)
             + offAxisAngle.weight()
             + elevationAngle.weight()
             + cValueMm.weight();
@@ -35,12 +43,20 @@ public record ScoringFormula(
 
   /** Trung bình có trọng số, làm tròn thành số nguyên. */
   int total(SeatView.Scores scores) {
+    int size =
+        distance != null
+            ? scores.distance() * distance.weight()
+            : scores.horizontalAngle() * horizontalAngle.weight();
     int sum =
-        scores.horizontalAngle() * horizontalAngle.weight()
+        size
             + scores.offAxisAngle() * offAxisAngle.weight()
             + scores.elevationAngle() * elevationAngle.weight()
             + scores.cValueMm() * cValueMm.weight();
     return Math.round((float) sum / TOTAL_WEIGHT);
+  }
+
+  private static int weightOf(Criterion criterion) {
+    return criterion == null ? 0 : criterion.weight();
   }
 
   /**

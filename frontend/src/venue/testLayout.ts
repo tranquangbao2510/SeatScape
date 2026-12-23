@@ -6,7 +6,13 @@ export const testView: SeatView = {
   offAxisAngle: -18.8,
   elevationAngle: 4.4,
   cValueMm: 176,
-  scores: { horizontalAngle: 100, offAxisAngle: 78, elevationAngle: 94, cValueMm: 81 },
+  scores: {
+    distance: null,
+    horizontalAngle: 100,
+    offAxisAngle: 78,
+    elevationAngle: 94,
+    cValueMm: 81,
+  },
   score: 89,
 }
 
@@ -20,8 +26,10 @@ export function cinemaLayout(rows: number): VenueLayout {
     type: 'CINEMA',
     eyeHeight: 1.2,
     focus: { x: 0, y: 3, z: 0, width: 10, height: 4 },
+    stage: null,
     formulaVersion: 'test-1',
     tiers: indexes.map((i) => ({
+      shape: 'STRAIGHT',
       section: 'MAIN',
       row: row(i),
       y: i * 0.5,
@@ -38,6 +46,43 @@ export function cinemaLayout(rows: number): VenueLayout {
         x,
         y: i * 0.5,
         z: 5.6 + i,
+        yaw: 0,
+        segment: side + 1,
+        view: testView,
+      })),
+    ),
+  }
+}
+
+/** Phòng concert nhỏ: hai khu cong quanh sân khấu, mỗi khu một hàng. */
+export function concertLayout(): VenueLayout {
+  const sections = [0, 1]
+  return {
+    ...cinemaLayout(1),
+    type: 'CONCERT',
+    focus: { x: 0, y: 2.5, z: -2, width: 14, height: 2 },
+    stage: { width: 18, depth: 10, height: 1.5 },
+    tiers: sections.map((i) => ({
+      shape: 'ARC',
+      section: `Tầng ${i + 1}`,
+      row: 'A',
+      y: 2 + i,
+      innerRadius: 20 + i,
+      outerRadius: 21 + i,
+      halfSweep: 60,
+      aisles: [0],
+      aisleWidth: 1,
+    })),
+    seats: sections.flatMap((i) =>
+      [-30, 30].map((yaw, side) => ({
+        id: i * 2 + side + 1,
+        section: `Tầng ${i + 1}`,
+        row: 'A',
+        number: side + 1,
+        x: (20.5 + i) * Math.sin((yaw * Math.PI) / 180),
+        y: 2 + i,
+        z: (20.5 + i) * Math.cos((yaw * Math.PI) / 180),
+        yaw,
         segment: side + 1,
         view: testView,
       })),

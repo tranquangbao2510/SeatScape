@@ -1,4 +1,4 @@
-import { seatCode } from './seatSelection'
+import { seatCode, seatName } from './seatSelection'
 import type { Seat } from './venueLayout'
 
 type Props = {
@@ -14,18 +14,18 @@ export function SelectedSeats({ seats, viewedSeatId, onView, onRemove }: Props) 
   return (
     <ul className="selected-seats" aria-label="Ghế đang chọn">
       {seats.map((seat) => {
-        const name = `hàng ${seat.row}, ghế ${seat.number}`
+        const name = seatName(seat)
         return (
           <li key={seat.id}>
             <button
               type="button"
-              aria-label={`Xem từ ${name}`}
+              aria-label={`Xem từ: ${name}`}
               aria-pressed={seat.id === viewedSeatId}
               onClick={() => onView(seat)}
             >
               Xem từ {seatCode(seat)}
             </button>
-            <button type="button" aria-label={`Bỏ chọn ${name}`} onClick={() => onRemove(seat)}>
+            <button type="button" aria-label={`Bỏ chọn: ${name}`} onClick={() => onRemove(seat)}>
               ×
             </button>
           </li>

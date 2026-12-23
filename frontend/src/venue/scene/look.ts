@@ -21,10 +21,13 @@ export function lookAt(from: Point, to: Point): Look {
   return { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) }
 }
 
-/** Cộng thêm góc quay và chặn trong tầm cổ người đang ngồi (±100° ngang, ±60° dọc). */
-export function turn(look: Look, yaw: number, pitch: number): Look {
+/**
+ * Cộng thêm góc quay và chặn trong tầm cổ người đang ngồi (±100° ngang, ±60° dọc). `seatYaw` là
+ * hướng ghế quay mặt về, tính bằng radian.
+ */
+export function turn(look: Look, yaw: number, pitch: number, seatYaw: number): Look {
   return {
-    yaw: MathUtils.clamp(look.yaw + yaw, -MAX_YAW, MAX_YAW),
+    yaw: MathUtils.clamp(look.yaw + yaw, seatYaw - MAX_YAW, seatYaw + MAX_YAW),
     pitch: MathUtils.clamp(look.pitch + pitch, -MAX_PITCH, MAX_PITCH),
   }
 }

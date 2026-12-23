@@ -17,13 +17,38 @@ export function bandOf(score: number) {
 /** Trên góc này thì điểm cỡ màn hình bị trừ vì quá lớn, dưới thì vì quá nhỏ. */
 const IDEAL_SCREEN_ANGLE = 43
 
-const format = (value: number) =>
-  Math.abs(value).toLocaleString('vi-VN', { maximumFractionDigits: 1 })
+const format = (value: number, decimals = 1) =>
+  Math.abs(value).toLocaleString('vi-VN', { maximumFractionDigits: decimals })
 
-function screenSize({ horizontalAngle, scores }: SeatView): string {
-  if (scores.horizontalAngle >= 80) return 'màn hình vừa tầm mắt'
-  const degree = scores.horizontalAngle >= 50 ? 'hơi' : 'quá'
+function screenSize(horizontalAngle: number, score: number): string {
+  if (score >= 80) return 'màn hình vừa tầm mắt'
+  const degree = score >= 50 ? 'hơi' : 'quá'
   return `màn hình ${degree} ${horizontalAngle > IDEAL_SCREEN_ANGLE ? 'lớn' : 'nhỏ'}`
+}
+
+function closeness(score: number): string {
+  if (score >= 95) return 'rất gần sân khấu'
+  if (score >= 80) return 'gần sân khấu'
+  if (score >= 60) return 'hơi xa sân khấu'
+  return score >= 40 ? 'xa sân khấu' : 'rất xa sân khấu'
+}
+
+/** Thấy to hay nhỏ. Mỗi loại khán phòng chỉ chấm một trong hai: khoảng cách hoặc cỡ màn hình. */
+function size({ distance, horizontalAngle, scores }: SeatView) {
+  if (scores.distance !== null) {
+    const words = closeness(scores.distance)
+    // Đủ hai số lẻ như lúc chấm, để cầm số này tính tay cũng ra đúng điểm.
+    const detail = `${words}, cách ${format(distance, 2)} m`
+    return { name: 'Khoảng cách', words, detail, score: scores.distance }
+  }
+  const score = scores.horizontalAngle ?? 0
+  const words = screenSize(horizontalAngle, score)
+  return {
+    name: 'Cỡ màn hình',
+    words,
+    detail: `${words}, chiếm ${format(horizontalAngle)}°`,
+    score,
+  }
 }
 
 function sideways({ offAxisAngle, scores }: SeatView): string {
@@ -48,7 +73,7 @@ function tilt(elevationAngle: number): string {
 
 function headInFront({ cValueMm, scores }: SeatView): string {
   if (cValueMm === null) return 'không có ai phía trước'
-  // Bốn mức của UNIC: tốt, chấp nhận được, kém, không đạt.
+  // Rạp phim: bốn mức của UNIC là tốt, chấp nhận được, kém, không đạt.
   if (scores.cValueMm >= 100) return 'không bị che'
   if (scores.cValueMm >= 60) return 'ít bị che'
   return scores.cValueMm >= 20 ? 'có thể bị che một phần' : 'dễ bị che'
@@ -65,12 +90,9 @@ function clearance(cValueMm: number | null): string {
 /** Vì sao ghế được từng đó điểm: mỗi tiêu chí một dòng, có lời và số đo. */
 export function reasons(view: SeatView) {
   const { scores } = view
+  const { name, detail, score } = size(view)
   return [
-    {
-      name: 'Cỡ màn hình',
-      detail: `${screenSize(view)}, chiếm ${format(view.horizontalAngle)}°`,
-      score: scores.horizontalAngle,
-    },
+    { name, detail, score },
     {
       name: 'Độ lệch',
       detail: `${sideways(view)}, ${format(view.offAxisAngle)}°`,
@@ -91,11 +113,12 @@ export function reasons(view: SeatView) {
 
 /** Một câu ngắn, ví dụ "màn hình vừa tầm mắt, hơi lệch trái, ít bị che". */
 export function summarize(view: SeatView): string {
-  const parts = [screenSize(view), sideways(view), headInFront(view)]
+  const parts = [size(view).words, sideways(view), headInFront(view)]
   if (view.scores.elevationAngle < 80) parts.push(headTilt(view))
   return parts.join(', ')
 }
 
+/** Khoảng cách chỉ để biết thêm. Đã được chấm điểm thì có dòng riêng trong bảng rồi. */
 export function distanceText(view: SeatView): string {
-  return `Cách tâm màn hình ${format(view.distance)} m`
+  return view.scores.distance === null ? `Cách tâm màn hình ${format(view.distance)} m. ` : ''
 }

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { bandOf, reasons, summarize } from './seatView'
+import { bandOf, distanceText, reasons, summarize } from './seatView'
 import { testView } from './testLayout'
 import type { SeatView } from './venueLayout'
 
@@ -51,4 +51,18 @@ test('mỗi tiêu chí có lời, số đo và điểm', () => {
     'gần ngang tầm mắt, 0°',
     'dễ bị che, tầm nhìn ngang mắt người trước',
   ])
+})
+
+test('phòng concert chấm khoảng cách thay cho cỡ màn hình', () => {
+  const far = viewWith({ distance: 31.25 }, { distance: 52, horizontalAngle: null })
+  expect(reasons(far)[0]).toEqual({
+    name: 'Khoảng cách',
+    detail: 'xa sân khấu, cách 31,25 m',
+    score: 52,
+  })
+  expect(reasons(far)).toHaveLength(4)
+  expect(summarize(far)).toBe('xa sân khấu, hơi lệch trái, ít bị che')
+  // Đã có dòng riêng trong bảng thì không nhắc lại, và không nói tới màn hình.
+  expect(distanceText(far)).toBe('')
+  expect(distanceText(testView)).toBe('Cách tâm màn hình 10,3 m. ')
 })

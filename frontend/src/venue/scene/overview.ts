@@ -4,6 +4,9 @@ import type { RoomSize } from './roomSize'
 /** Góc nhìn dọc của camera khi đứng ngoài nhìn cả phòng, tính bằng độ. */
 export const OVERVIEW_FOV = 45
 
+/** Được lùi xa nhất bao nhiêu lần bán kính của phòng. */
+const MAX_ZOOM_OUT = 6
+
 /** Hướng nhìn ban đầu: từ phía sau, bên phải và trên cao, nhìn về màn hình. */
 const DIRECTION = new Vector3(0.5, 0.75, 1).normalize()
 
@@ -24,4 +27,15 @@ export function overviewView(room: RoomSize, aspect: number): OrbitView & { radi
     position: target.clone().addScaledVector(DIRECTION, distance * 0.95),
     radius,
   }
+}
+
+/** Camera được lùi ra xa điểm nhìn tối đa bao nhiêu mét. */
+export function farthestDistance(room: RoomSize): number {
+  return overviewView(room, 1).radius * MAX_ZOOM_OUT
+}
+
+/** Vẽ tới bao xa để lùi hết cỡ, nhìn từ góc nào, góc phòng đối diện cũng không bị cắt mất. */
+export function drawDistance(room: RoomSize): number {
+  const acrossRoom = Math.hypot(room.halfWidth * 2, room.height, room.backZ - room.frontZ)
+  return farthestDistance(room) + acrossRoom
 }

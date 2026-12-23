@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { seatName } from './seatSelection'
+import { seatCode, seatName } from './seatSelection'
 import { bandOf, distanceText, reasons, summarize } from './seatView'
 import type { Seat } from './venueLayout'
 
@@ -21,7 +21,7 @@ export function SeatScore({ seat, isSeated }: Props) {
   return (
     <section
       className="seat-score"
-      aria-label={`Điểm ghế ${seat.row}${seat.number}`}
+      aria-label={`Điểm ghế ${seatCode(seat)}`}
       // Cửa sổ thấp thì bảng có thanh cuộn, phải tới được bằng bàn phím.
       tabIndex={0}
     >
@@ -46,7 +46,7 @@ export function SeatScore({ seat, isSeated }: Props) {
             ))}
           </tbody>
         </table>
-        <p>{distanceText(view)}. Điểm được tính từ vị trí ghế, không phải do khán giả chấm.</p>
+        <p>{distanceText(view)}Điểm được tính từ vị trí ghế, không phải do khán giả chấm.</p>
       </details>
     </section>
   )

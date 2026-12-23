@@ -2,8 +2,8 @@ import { useEffect, useMemo } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import type { Seat, VenueLayout } from '../venueLayout'
 import { CameraRig } from './CameraRig'
-import { CinemaRoom } from './CinemaRoom'
-import { OVERVIEW_FOV } from './overview'
+import { drawDistance, OVERVIEW_FOV } from './overview'
+import { Room } from './Room'
 import { roomSize } from './roomSize'
 import { SeatMarkers } from './SeatMarkers'
 import { Seats } from './Seats'
@@ -37,11 +37,15 @@ export default function VenueScene({
   const seatModel = useSeatModel()
   return (
     // demand: đứng yên thì không vẽ lại, đỡ nóng máy và tốn pin.
-    <Canvas frameloop="demand" dpr={[1, 2]} camera={{ fov: OVERVIEW_FOV, near: 0.1, far: 300 }}>
+    <Canvas
+      frameloop="demand"
+      dpr={[1, 2]}
+      camera={{ fov: OVERVIEW_FOV, near: 0.1, far: drawDistance(room) }}
+    >
       <color attach="background" args={['#0d0e16']} />
       <hemisphereLight args={['#d5daf7', '#6b5a68', 3.2]} />
       <directionalLight position={[4, 12, 14]} intensity={1.6} color="#ffe2c4" />
-      <CinemaRoom layout={layout} room={room} />
+      <Room layout={layout} room={room} />
       <Seats
         seats={layout.seats}
         model={seatModel}

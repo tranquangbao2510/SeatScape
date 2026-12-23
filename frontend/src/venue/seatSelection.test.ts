@@ -26,4 +26,9 @@ test('tạo mã ghế và tên ghế từ hàng và số ghế', () => {
 
   expect(seatCode(seat)).toBe('C7')
   expect(seatName(seat)).toBe('Hàng C, ghế 7')
+
+  // Phòng nhiều khu thì khu nào cũng có ghế C7, phải nói rõ khu.
+  const upstairs = { ...seat, section: 'Tầng 1' }
+  expect(seatCode(upstairs)).toBe('Tầng 1 C7')
+  expect(seatName(upstairs)).toBe('Tầng 1, hàng C, ghế 7')
 })

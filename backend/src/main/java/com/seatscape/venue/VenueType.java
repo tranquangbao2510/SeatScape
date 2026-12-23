@@ -1,5 +1,6 @@
 package com.seatscape.venue;
 
 public enum VenueType {
-  CINEMA
+  CINEMA,
+  CONCERT
 }

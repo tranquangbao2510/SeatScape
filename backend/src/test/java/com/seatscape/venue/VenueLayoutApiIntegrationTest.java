@@ -53,6 +53,37 @@ class VenueLayoutApiIntegrationTest {
   }
 
   @Test
+  void returnsTheConcertHallLoadedAtStartup() {
+    var response = mvc.get().uri("/api/venues/concert-01/layout").exchange();
+
+    assertThat(response).hasStatusOk();
+    var body = assertThat(response).bodyJson();
+    body.extractingPath("$.type").isEqualTo("CONCERT");
+    body.extractingPath("$.stage.height").isEqualTo(1.5);
+    body.extractingPath("$.formulaVersion").isEqualTo("concert-1");
+    body.extractingPath("$.tiers.length()").isEqualTo(32);
+    body.extractingPath("$.tiers[0].shape").isEqualTo("STRAIGHT");
+    body.extractingPath("$.tiers[31].shape").isEqualTo("ARC");
+    body.extractingPath("$.seats[0].section").isEqualTo("Sàn");
+    body.extractingPath("$.seats[0].yaw").isEqualTo(0.0);
+    body.extractingPath("$.seats[0].view.scores.horizontalAngle").isNull();
+
+    List<Seat> seats = venues.findByCode("concert-01").orElseThrow().seats();
+    assertThat(seats).hasSizeBetween(1900, 2100);
+    assertThat(seats.getLast().section()).isEqualTo("Tầng 2");
+    assertThat(seats.getLast().yaw()).isBetween(60.0, 70.0);
+  }
+
+  @Test
+  void rejectsAFileWhoseSectionsOverlap() {
+    assertThatThrownBy(() ->
+            seeder.load(
+                fileReplacing("concert-01", "\"firstRowRadius\": 25", "\"firstRowRadius\": 14")))
+        .hasMessageContaining("concert-01.json")
+        .hasMessageContaining("chồng lên nhau");
+  }
+
+  @Test
   void unknownVenueIsNotFound() {
     assertThat(mvc.get().uri("/api/venues/nope/layout")).hasStatus(404);
   }
@@ -135,14 +166,20 @@ class VenueLayoutApiIntegrationTest {
 
   private static Resource cinemaFileReplacing(String target, String replacement)
       throws IOException {
+    return fileReplacing("cinema-01", target, replacement);
+  }
+
+  private static Resource fileReplacing(String venue, String target, String replacement)
+      throws IOException {
     String original =
-        new ClassPathResource("venues/cinema-01.json").getContentAsString(StandardCharsets.UTF_8);
+        new ClassPathResource("venues/" + venue + ".json")
+            .getContentAsString(StandardCharsets.UTF_8);
     assertThat(original).contains(target);
     byte[] content = original.replace(target, replacement).getBytes(StandardCharsets.UTF_8);
     return new ByteArrayResource(content) {
       @Override
       public String getFilename() {
-        return "cinema-01.json";
+        return venue + ".json";
       }
     };
   }

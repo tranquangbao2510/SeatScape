@@ -96,3 +96,40 @@ Nguồn: [SMPTE EG 18-1994](https://pub.smpte.org/doc/eg18/19940325-pub/eg0018-1
 **Backend chấm điểm và lưu vào `seat_views`,** chấm lại mọi phòng có file cấu hình mỗi lần khởi động. API trả kèm tên bản công thức đã chấm số điểm đang lưu. Frontend chỉ đổi số thành lời, không tự tính điểm. Bảng lưu thêm điểm từng tiêu chí so với mục 5.3 của kế hoạch.
 
 **Bản đồ màu chia năm mức cố định,** không co giãn theo từng phòng, để cùng một màu luôn là cùng một mức điểm. Màu khác nhau cả về độ sáng, và điểm luôn hiện bằng số khi rê chuột.
+
+## 23/12/2026, T4
+
+**Khu ghế có hai kiểu, `STRAIGHT` và `ARC`, mỗi kiểu một record riêng** thay vì một record chung với các mục có khi bỏ trống. Phần tính toán của từng kiểu nằm trong `SeatRow.java`. Thêm kiểu thứ ba thì trình biên dịch chỉ ra những chỗ phải sửa.
+
+**Hàng cong lấy tâm ở giữa mép trước sân khấu,** ghế nào cũng quay mặt về đó. Số ghế mỗi hàng tính từ chiều dài hàng nên hàng ngoài nhiều ghế hơn, khoảng cách giữa hai ghế giữ nguyên.
+
+**Hướng ghế (`yaw`) do backend tính và lưu,** giống vị trí ghế, để 3D, 2D và chấm điểm dùng chung một nguồn.
+
+**Hai khu có ghế chồng lên nhau thì backend không khởi động.** Kiểm tra lúc đọc file, trước khi ghi bất cứ phòng nào.
+
+**Đường bay của camera tự vồng cao hơn khi có khán đài chắn giữa,** tính một lần trước lúc bay ở `flight.ts`. Đẩy camera lên từng khung hình thì đơn giản hơn nhưng giật ở mép mỗi bậc.
+
+**Mã khu là tên người dùng đọc được,** như `Sàn`, `Tầng 1`, vì khu nào cũng có hàng A. Phòng chỉ có một khu dùng mã `MAIN` và giao diện không nhắc tới khu.
+
+**C-value xét mọi hàng mà tia nhìn cắt qua, ở khu nào cũng tính, rồi lấy hàng che nhiều nhất** (trước đây chỉ xét hàng liền trước trong cùng khu). Ngồi trên khán đài thì hàng che nhiều nhất có khi là hàng đầu của sàn, không phải hàng gần mình nhất. Khoảng cách đo dọc theo tia nhìn nên dùng được cho cả hàng cong. Điểm của rạp phim không đổi.
+
+**Điểm cần nhìn trong concert** là vùng rộng 14 m, cao 2 m, cách mép trước sân khấu 2 m, là chỗ nghệ sĩ đứng. Mép dưới của vùng là mặt sân khấu nên C-value trả lời câu "có thấy chân nghệ sĩ không".
+
+**Công thức `concert-1`** nằm trong `scoring/concert.json`:
+
+| Tiêu chí | Trọng số | Mốc và nguồn |
+|---|---|---|
+| Khoảng cách | 45 | Các nhà thiết kế nhà hát được [TheatreConsultants](https://theatreconsultants.org/how-far-is-too-far/) dẫn lại: khoảng 20 m (65 feet) để thấy nét mặt, 24 m (80 feet) cho kịch, 36 m (120 feet) cho opera và nhạc kịch |
+| Độ lệch khỏi trục giữa | 25 | Dự án tự chọn, nới hơn rạp phim vì người trên sân khấu nhìn xiên không bị méo như màn hình |
+| Ngước hay cúi | 10 | Dự án tự chọn |
+| Che khuất (C-value) | 20 | 60 mm là tối thiểu, 90 là nên có, 120 là tốt, theo [Wikipedia](https://en.wikipedia.org/wiki/Sightline_(architecture)) và khớp mục 5.5 của kế hoạch |
+
+Các mốc C-value này viết cho sân vận động và mới có nguồn thứ cấp: phải tìm tài liệu gốc trước khi đưa vào luận văn. Số điểm gắn với từng mốc và trọng số là do dự án tự chọn.
+
+**Concert chấm khoảng cách, rạp phim chấm cỡ màn hình, không chấm cả hai.** Màn hình to nhỏ tuỳ phòng nên phải xét góc nhìn. Người trên sân khấu thì phòng nào cũng cỡ đó nên khoảng cách nói đủ.
+
+**Sàn concert phẳng,** đúng như ghế kê tạm ngoài thực tế. Vì vậy từ hàng B trở đi sàn bị điểm che khuất thấp, và giữa tầng 1 hàng đầu (83 điểm) ngang với hàng E của sàn dù xa hơn 16 m.
+
+**Vẽ ghế từ hàng sau tới hàng trước, và vẽ trước sàn, tường.** Camera thường ở phía sau nhìn tới nên ghế gần được vẽ trước, card đồ hoạ bỏ qua phần bị che. Đo trên laptop của Bảo, một khung hình khi ngồi ở hàng cuối giảm từ khoảng 17,7 ms xuống 13,6 ms.
+
+**Sân khấu không có đèn thật,** chỉ có luồng sáng vẽ sẵn. Hai đèn thử ban đầu tốn thêm khoảng 2,5 ms mỗi khung hình vì phải tính trên cả phòng, mà nhìn gần như không khác.

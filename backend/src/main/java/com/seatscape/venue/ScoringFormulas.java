@@ -26,7 +26,13 @@ class ScoringFormulas {
     for (VenueType type : VenueType.values()) {
       String file = "scoring/" + type.name().toLowerCase(Locale.ROOT) + ".json";
       try (InputStream content = new ClassPathResource(file).getInputStream()) {
-        formulas.put(type, strict.readValue(content, ScoringFormula.class));
+        ScoringFormula formula = strict.readValue(content, ScoringFormula.class);
+        // Giao diện nói về màn hình hay sân khấu là dựa vào tiêu chí này.
+        String size = type == VenueType.CINEMA ? "horizontalAngle" : "distance";
+        if ((type == VenueType.CINEMA) != (formula.horizontalAngle() != null)) {
+          throw new IllegalStateException(file + ": phải chấm " + size);
+        }
+        formulas.put(type, formula);
       } catch (JacksonException e) {
         throw new IllegalStateException(file + ": " + e.getOriginalMessage(), e);
       }

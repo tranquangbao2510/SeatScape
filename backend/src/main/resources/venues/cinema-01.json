@@ -11,6 +11,7 @@
         "shape": "STRAIGHT",
         "rows": 10,
         "seatsPerRow": 15,
+        "firstRowY": 0,
         "firstRowZ": 6,
         "rowDepth": 1.1,
         "riserHeight": 0.5,

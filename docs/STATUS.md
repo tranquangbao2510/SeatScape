@@ -1,8 +1,41 @@
 # Tiến độ
 
-**Task hiện tại:** T3 đã đạt nghiệm thu.
+**Task hiện tại:** T4 đã đạt nghiệm thu trên laptop, chưa đo trên điện thoại.
 
-**Task kế tiếp:** T4. Khán phòng concert.
+**Task kế tiếp:** T5. Sơ đồ 2D.
+
+## T4. Khán phòng concert, 23/12/2026
+
+| Điều kiện nghiệm thu | Bằng chứng |
+|---|---|
+| Khoảng 2.000 ghế gồm sàn và khán đài cong | 2.059 ghế: sàn 540, tầng 1 784, tầng 2 735 |
+| Dùng chung code với rạp phim | Cùng bộ sinh ghế, API, bộ chấm điểm, camera và cách vẽ ghế. Khác nhau ở file cấu hình, file công thức và phần vẽ sân khấu, bậc cong |
+| Đạt mục tiêu FPS hoặc có báo cáo đo | Laptop: 60 FPS cả khi xoay toàn cảnh lẫn khi ngồi nhìn quanh. Điện thoại: chưa đo |
+
+**Kết quả đo** bằng `frontend/perf/fps.mjs` trên laptop của Bảo (Ryzen 5 3450U, Radeon tích hợp, Windows, Chrome, cắm điện), khung hình 1536x864 mật độ 1,25, tức là đúng 1920x1080 điểm ảnh:
+
+| | Concert, 2.059 ghế | Rạp phim, 150 ghế |
+|---|---|---|
+| Xoay toàn cảnh | 60,1 FPS, 95% khung hình dưới 16,7 ms | 60,1 FPS |
+| Ngồi nhìn quanh từ hàng cuối | 60,0 FPS, 95% khung hình dưới 16,7 ms | 60,1 FPS |
+
+Màn hình 60 Hz nên 60 là mức trần. Trước khi tối ưu, ngồi nhìn quanh từ hàng cuối có lần chỉ được 52,7 FPS. Đo riêng thời gian vẽ một khung hình ở chỗ đó, xen kẽ bản cũ và bản mới ba lượt trên cùng máy: 17,1 ms xuống 11,9 ms.
+
+**Đã tối ưu:** vẽ hàng ghế gần trước và vẽ ghế trước sàn, tường, để không tô phần bị che; bỏ hai đèn thật trên sân khấu.
+
+Test: 60 test backend, 37 test giao diện, 11 test trên trình duyệt, chạy qua trên máy Windows với backend thật.
+
+**Rà soát chéo:** Gemini dựng sân khấu, rồi Gemini và ChatGPT cùng soi lại toàn bộ.
+- Gemini, đã sửa: C-value chỉ xét hàng gần nhất nên bỏ sót hàng che nhiều hơn, khán đài lòi ra ngoài tường, cấu hình có múi ghế không đủ chỗ vẫn được nhận.
+- ChatGPT, đã sửa: camera chui qua khán đài tầng 2 khi bay xuống sàn, ghế ở xa bị cắt mất khi lùi hết cỡ, C-value lệch 1 mm do sai số `double`, hai ghế nằm chéo đè nhau vẫn được nhận, phòng lưu từ bản trước không đọc được sau khi nâng cấp database, khoảng cách hiện một số lẻ nên tính tay ra lệch điểm, bộ đo FPS có thể đếm nhầm đèn lối đi, test quay đầu không bắt được lỗi.
+
+**Biết trước, chưa xử lý:**
+- Mục tiêu 30 FPS trên điện thoại tầm trung chưa được đo vì chưa có điện thoại nối vào. Nếu chậm thì giảm mật độ điểm ảnh trước, rồi tới bớt chi tiết ghế ở xa.
+- Bốn hàng cuối của tầng 1 bị tầng 2 che khi đứng ở góc ban đầu, phải xoay phòng mới bấm được. Sơ đồ 2D ở T5 không bị vậy.
+- Điểm che khuất tính như ai cũng ngồi. Khán giả đứng dậy thì sàn sẽ bị che nhiều hơn.
+- Không xét loa hay cột đèn che sân khấu. Ghế ngoài cùng tầng 1 nhìn thấy loa che một góc màn LED.
+- Bậc của khu ghế thẳng luôn trải hết bề ngang phòng. Đặt khu thẳng cao hơn khán đài cong phía sau thì sẽ che mất ghế ở đó. Phòng mẫu không bị.
+- Hai nút "Rạp phim" và "Concert" là tạm thời, T6 thay bằng danh sách sự kiện.
 
 ## T3. Chấm điểm ghế, 23/12/2026
 
@@ -23,7 +56,6 @@ Test: 44 test backend, 30 test giao diện, 8 test trên trình duyệt, chạy 
 
 **Biết trước, chưa xử lý:**
 - Điểm ứng với từng mốc và trọng số chưa được kiểm chứng với người xem thật.
-- C-value lấy hàng liền trước trong cùng khu và giả định hàng thẳng. T4 có hàng cong và nhiều khu nên phải xem lại.
 - Nạp nhiều file phòng chưa nằm trong một giao dịch: file sau lỗi ở database thì file trước đã được ghi. Sửa ở T6, khi suất chiếu bắt đầu giữ khoá ngoại tới ghế.
 - Rời ghế ngồi thử bằng bàn phím thì mất vị trí đang đứng trên trang, sửa cùng phần bàn phím ở T5.
 - Điện thoại xoay ngang chỉ đủ chỗ cho vài dòng của bảng điểm, phải cuộn.
@@ -52,7 +84,7 @@ Test: 25 test giao diện, 5 test trên trình duyệt, chạy qua trên máy Wi
 
 Ghế khối đã được thay bằng model xuất từ Blender: 652 tam giác, file 22 KB. Vị trí ghế và API không đổi.
 
-**Chưa đo:** FPS với 2.000 ghế trên máy thật và điện thoại, sẽ đo ở T4.
+FPS với 2.000 ghế đã đo ở T4.
 
 ## T1. Phòng chiếu 3D, 22/12/2026
 
@@ -69,9 +101,7 @@ Test: 22 test backend, 9 test giao diện, 1 test trên trình duyệt (dựng p
 - Gemini (Antigravity) soi giao diện 3D. Đã sửa: camera chui vào lòng bậc ghế khi hạ thấp phía sau, căn lại khung hình khi xoay điện thoại, vẽ lại sau khi mất card đồ hoạ, khối sàn khi hai hàng cùng độ cao, trả lại context WebGL sau khi thử.
 
 **Biết trước, chưa xử lý:**
-- Hai khu ghế trong cùng phòng đều được căn giữa nên sẽ chồng lên nhau. Thêm vị trí cho từng khu ở T4.
 - Xoá một hàng rồi thêm lại thì ghế của hàng đó có id mới, mã ghế vẫn như cũ.
-- Chưa đo FPS trên máy thật, sẽ đo ở T4.
 
 ## T0. Dựng khung dự án, 22/12/2026
 

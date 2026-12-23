@@ -1,15 +1,34 @@
 /** Toạ độ tính bằng mét. Trục Y hướng lên, khán giả ở phía Z dương và nhìn về phía Z âm. */
 export type Focus = { x: number; y: number; z: number; width: number; height: number }
 
-/** Bậc sàn bên dưới một hàng ghế. `frontZ` là mép phía màn hình, `y` là độ cao mặt bậc. */
-export type Tier = {
-  section: string
-  row: string
-  y: number
+/** Sân khấu: mép trước ở z = 0, trải về phía Z âm, cân giữa trục x = 0. */
+export type StageSize = { width: number; depth: number; height: number }
+
+/** Bậc sàn bên dưới một hàng ghế. `y` là độ cao mặt bậc. */
+type TierBase = { section: string; row: string; y: number }
+
+/** `frontZ` là mép phía màn hình. */
+export type StraightTier = TierBase & {
+  shape: 'STRAIGHT'
   frontZ: number
   backZ: number
   aisles: { x: number; width: number }[]
 }
+
+/**
+ * Bậc cong quanh điểm (0, 0). Góc tính bằng độ từ trục giữa, dương là bên phải khi ngồi nhìn lên
+ * sân khấu. `aisles` là góc của đường giữa từng lối đi.
+ */
+export type ArcTier = TierBase & {
+  shape: 'ARC'
+  innerRadius: number
+  outerRadius: number
+  halfSweep: number
+  aisles: number[]
+  aisleWidth: number
+}
+
+export type Tier = StraightTier | ArcTier
 
 /**
  * Tầm nhìn từ một ghế, do backend đo và chấm. Khoảng cách tính bằng mét, góc tính bằng độ.
@@ -20,11 +39,15 @@ export type SeatView = {
   horizontalAngle: number
   offAxisAngle: number
   elevationAngle: number
-  /** Tia nhìn vượt mắt người hàng trước bao nhiêu milimét. Hàng đầu là `null`. */
+  /** Tia nhìn vượt mắt người hàng trước bao nhiêu milimét. `null` là không có ai phía trước. */
   cValueMm: number | null
-  /** Điểm từng tiêu chí, từ 0 đến 100. */
+  /**
+   * Điểm từng tiêu chí, từ 0 đến 100. Rạp phim chấm cỡ màn hình (`horizontalAngle`), concert chấm
+   * khoảng cách. Tiêu chí không chấm là `null`.
+   */
   scores: {
-    horizontalAngle: number
+    distance: number | null
+    horizontalAngle: number | null
     offAxisAngle: number
     elevationAngle: number
     cValueMm: number
@@ -33,7 +56,10 @@ export type SeatView = {
   score: number
 }
 
-/** `y` là độ cao sàn tại hàng ghế, không phải độ cao mắt. */
+/**
+ * `y` là độ cao sàn tại hàng ghế, không phải độ cao mắt. `yaw` (độ) là ghế quay sang trái bao nhiêu
+ * so với nhìn thẳng về phía Z âm.
+ */
 export type Seat = {
   id: number
   section: string
@@ -42,6 +68,7 @@ export type Seat = {
   x: number
   y: number
   z: number
+  yaw: number
   segment: number
   view: SeatView
 }
@@ -49,9 +76,11 @@ export type Seat = {
 export type VenueLayout = {
   code: string
   name: string
-  type: 'CINEMA'
+  type: 'CINEMA' | 'CONCERT'
   eyeHeight: number
   focus: Focus
+  /** `null` nếu là rạp phim. */
+  stage: StageSize | null
   /** Điểm ghế được tính bằng bản công thức nào. */
   formulaVersion: string
   tiers: Tier[]

@@ -65,7 +65,10 @@ class VenueSeeder implements ApplicationRunner {
       if (venue.name() == null || venue.name().isBlank() || venue.layout() == null) {
         throw new IllegalStateException(file.getFilename() + ": thiếu name hoặc layout");
       }
+      LayoutGenerator.requireNoOverlap(venue.layout());
       return new NamedVenue(file.getFilename().replaceFirst("\\.json$", ""), venue);
+    } catch (IllegalArgumentException e) {
+      throw new IllegalStateException(file.getFilename() + ": " + e.getMessage(), e);
     } catch (JacksonException e) {
       throw new IllegalStateException(
           file.getFilename() + ": " + e.getOriginalMessage() + " tại " + e.getPathReference(), e);

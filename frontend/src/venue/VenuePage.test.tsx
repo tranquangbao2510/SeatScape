@@ -4,7 +4,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import { hasWebGL } from './hasWebGL'
 import type VenueScene from './scene/VenueScene'
 import { seatCode } from './seatSelection'
-import { cinemaLayout } from './testLayout'
+import { cinemaLayout, concertLayout } from './testLayout'
 import { VenuePage } from './VenuePage'
 
 vi.mock('./hasWebGL')
@@ -74,16 +74,16 @@ test('chọn ghế, ngồi thử, rồi quay lại bằng nút hoặc phím Esc 
   click('B2')
   expect(screen.getByText('camera: toàn cảnh')).toBeInTheDocument()
 
-  click('Xem từ hàng B, ghế 2')
+  click('Xem từ: Hàng B, ghế 2')
   expect(screen.getByText('camera: B2')).toBeInTheDocument()
   fireEvent.keyDown(window, { key: 'Escape' })
   expect(screen.getByText('camera: toàn cảnh')).toBeInTheDocument()
 
-  click('Xem từ hàng B, ghế 2')
-  click('Xem từ hàng B, ghế 2')
+  click('Xem từ: Hàng B, ghế 2')
+  click('Xem từ: Hàng B, ghế 2')
   expect(screen.getByText('camera: toàn cảnh')).toBeInTheDocument()
 
-  click('Xem từ hàng B, ghế 2')
+  click('Xem từ: Hàng B, ghế 2')
   click('Về toàn cảnh (Esc)')
   expect(screen.getByText('camera: toàn cảnh')).toBeInTheDocument()
   expect(screen.getByRole('list', { name: 'Ghế đang chọn' })).toBeInTheDocument()
@@ -92,8 +92,8 @@ test('chọn ghế, ngồi thử, rồi quay lại bằng nút hoặc phím Esc 
 test('bỏ chọn ghế đang ngồi thử thì quay lại toàn cảnh', async () => {
   await openVenue(3)
   click('A1')
-  click('Xem từ hàng A, ghế 1')
-  click('Bỏ chọn hàng A, ghế 1')
+  click('Xem từ: Hàng A, ghế 1')
+  click('Bỏ chọn: Hàng A, ghế 1')
 
   expect(screen.getByText('camera: toàn cảnh')).toBeInTheDocument()
   expect(screen.queryByRole('list', { name: 'Ghế đang chọn' })).not.toBeInTheDocument()
@@ -105,7 +105,7 @@ test('chọn quá số ghế cho phép thì báo và giữ nguyên các ghế c�
 
   expect(screen.getByRole('status')).toHaveTextContent('Chỉ chọn được tối đa 8 ghế')
   expect(screen.getAllByRole('listitem')).toHaveLength(8)
-  expect(screen.queryByRole('button', { name: 'Xem từ hàng E, ghế 1' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Xem từ: Hàng E, ghế 1' })).not.toBeInTheDocument()
 })
 
 test('bảng điểm nói về ghế vừa chọn, khi ngồi thử thì nói về ghế đang ngồi', async () => {
@@ -119,7 +119,7 @@ test('bảng điểm nói về ghế vừa chọn, khi ngồi thử thì nói v�
   )
   expect(screen.getByRole('group')).toHaveAttribute('open')
 
-  click('Xem từ hàng A, ghế 1')
+  click('Xem từ: Hàng A, ghế 1')
   expect(screen.getByRole('region', { name: 'Điểm ghế A1' })).toBeInTheDocument()
   expect(screen.getByRole('group')).not.toHaveAttribute('open')
 })
@@ -133,8 +133,18 @@ test('bật tô màu theo điểm thì có chú thích, ngồi vào ghế thì t
   expect(screen.getByRole('list', { name: 'Màu theo điểm ghế' })).toBeInTheDocument()
 
   click('A1')
-  click('Xem từ hàng A, ghế 1')
+  click('Xem từ: Hàng A, ghế 1')
   expect(screen.getByText('màu: thường')).toBeInTheDocument()
   fireEvent.keyDown(window, { key: 'Escape' })
   expect(screen.getByText('màu: theo điểm')).toBeInTheDocument()
+})
+
+test('phòng nhiều khu thì đếm ghế từng khu và gọi tên ghế kèm khu', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(concertLayout())))
+  render(<VenuePage code="test" />)
+  expect(await screen.findByText('4 ghế: Tầng 1 2, Tầng 2 2')).toBeInTheDocument()
+
+  click('Tầng 2 A1')
+  expect(screen.getByRole('button', { name: 'Xem từ: Tầng 2, hàng A, ghế 1' })).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Điểm ghế Tầng 2 A1' })).toBeInTheDocument()
 })

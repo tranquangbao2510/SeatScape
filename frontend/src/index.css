@@ -25,7 +25,8 @@ button:hover {
 
 button:focus-visible,
 summary:focus-visible,
-.seat-score:focus-visible {
+.seat-score:focus-visible,
+.venue-nav a:focus-visible {
   outline: 2px solid #ffc98a;
   outline-offset: 2px;
 }
@@ -73,6 +74,7 @@ summary:focus-visible,
   font-size: 0.8rem;
   font-weight: 600;
   color: #06231f;
+  white-space: nowrap;
   background: #35e0c8;
   border-radius: 0.3rem;
 }
@@ -259,4 +261,43 @@ summary:focus-visible,
 .selected-seats button[aria-pressed='true'] {
   color: #06231f;
   background: #35e0c8;
+}
+
+.venue-nav {
+  position: fixed;
+  z-index: 1;
+  top: 1rem;
+  right: 1.25rem;
+  display: flex;
+  gap: 0.25rem;
+}
+
+.venue-nav a {
+  padding: 0.4rem 0.7rem;
+  color: inherit;
+  text-decoration: none;
+  background: rgb(19 20 32 / 88%);
+  border: 1px solid #3a3d55;
+  border-radius: 0.5rem;
+}
+
+.venue-nav a:hover {
+  background: #3a3e58;
+}
+
+.venue-nav a[aria-current] {
+  color: #06231f;
+  background: #35e0c8;
+}
+
+/* Màn hình hẹp thì thu nhỏ cho vừa dòng đầu, không đè lên tên phòng. */
+@media (max-width: 640px) {
+  .venue-nav {
+    top: 0.5rem;
+  }
+
+  .venue-nav a {
+    padding: 0.3rem 0.5rem;
+    font-size: 0.8rem;
+  }
 }

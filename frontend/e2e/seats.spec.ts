@@ -1,11 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
-import { PerspectiveCamera, Vector3 } from 'three'
-import { OVERVIEW_FOV, overviewView } from '../src/venue/scene/overview'
-import { roomSize } from '../src/venue/scene/roomSize'
 import { seatCode } from '../src/venue/seatSelection'
 import type { Seat, VenueLayout } from '../src/venue/venueLayout'
-
-const VIEWPORT = { width: 1280, height: 720 }
+import { pixelOf, takeScene, VIEWPORT, waitUntilStill } from './scene'
 
 // Bỏ đoạn bay để test nhanh và cho cùng kết quả mỗi lần.
 test.use({ viewport: VIEWPORT, contextOptions: { reducedMotion: 'reduce' } })
@@ -18,36 +14,6 @@ async function openVenue(page: Page): Promise<VenueLayout> {
   await expect(page.locator('canvas')).toBeVisible()
   await waitUntilStill(page)
   return layout
-}
-
-/** Tự tính ghế nằm ở pixel nào khi đứng ở góc ban đầu, độc lập với phần nhận cú bấm của app. */
-function pixelOf(seat: Seat, layout: VenueLayout) {
-  const aspect = VIEWPORT.width / VIEWPORT.height
-  const { position, target } = overviewView(roomSize(layout), aspect)
-  const camera = new PerspectiveCamera(OVERVIEW_FOV, aspect)
-  camera.position.copy(position)
-  camera.lookAt(target)
-  camera.updateMatrixWorld()
-  // Nửa trên của lưng ghế, chỗ không bị ghế nào che.
-  const point = new Vector3(seat.x, seat.y + 0.95, seat.z + 0.25).project(camera)
-  return {
-    x: ((point.x + 1) / 2) * VIEWPORT.width,
-    y: ((1 - point.y) / 2) * VIEWPORT.height,
-  }
-}
-
-const takeScene = (page: Page) =>
-  page.screenshot({ clip: { x: 300, y: 120, width: 680, height: 400 }, scale: 'css' })
-
-async function waitUntilStill(page: Page): Promise<Buffer> {
-  let last = await takeScene(page)
-  await expect(async () => {
-    const next = await takeScene(page)
-    const isStill = next.equals(last)
-    last = next
-    expect(isStill).toBe(true)
-  }).toPass()
-  return last
 }
 
 function findSeat(layout: VenueLayout, code: string): Seat {
@@ -179,9 +145,12 @@ test('mở bảng điểm trên điện thoại dọc và ngang thì không đè
     { width: 667, height: 375 },
   ]) {
     await page.setViewportSize(viewport)
-    const panelBox = (await panel.boundingBox())!
-    const footerBox = (await page.locator('.venue-footer').boundingBox())!
-    expect(panelBox.height).toBeGreaterThan(45)
-    expect(panelBox.y + panelBox.height).toBeLessThanOrEqual(footerBox.y)
+    // Máy chậm có thể chưa kịp xếp lại trang ngay sau khi đổi cỡ.
+    await expect(async () => {
+      const panelBox = (await panel.boundingBox())!
+      const footerBox = (await page.locator('.venue-footer').boundingBox())!
+      expect(panelBox.height).toBeGreaterThan(45)
+      expect(panelBox.y + panelBox.height).toBeLessThanOrEqual(footerBox.y)
+    }).toPass()
   }
 })

@@ -40,13 +40,18 @@ test('đặt góc đó lên camera của Three.js thì camera nhìn đúng vào 
 
 test('nhìn quanh bị chặn ở 100 độ ngang và 60 độ dọc', () => {
   const start = { yaw: 0.2, pitch: -0.1 }
-  const moved = turn(start, 0.3, 0.25)
+  const moved = turn(start, 0.3, 0.25, 0)
   expect(moved.yaw).toBeCloseTo(0.5)
   expect(moved.pitch).toBeCloseTo(0.15)
 
   const limit = { yaw: MathUtils.degToRad(100), pitch: MathUtils.degToRad(60) }
-  expect(turn(start, 9, 9)).toEqual(limit)
-  expect(turn(start, -9, -9)).toEqual({ yaw: -limit.yaw, pitch: -limit.pitch })
+  expect(turn(start, 9, 9, 0)).toEqual(limit)
+  expect(turn(start, -9, -9, 0)).toEqual({ yaw: -limit.yaw, pitch: -limit.pitch })
+
+  // Ghế ở khán đài cong quay sẵn 60 độ thì tầm quay đầu cũng dời theo ghế.
+  const seatYaw = MathUtils.degToRad(60)
+  expect(turn(start, 9, 0, seatYaw).yaw).toBeCloseTo(MathUtils.degToRad(160))
+  expect(turn(start, -9, 0, seatYaw).yaw).toBeCloseTo(MathUtils.degToRad(-40))
 })
 
 test('màn hình dọc mở rộng góc nhìn để bề ngang vẫn đủ 50 độ', () => {

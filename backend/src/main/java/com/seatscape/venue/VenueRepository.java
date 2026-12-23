@@ -46,6 +46,7 @@ class VenueRepository {
       double x,
       double y,
       double z,
+      double yaw,
       int segment,
       SeatView view) {}
 
@@ -104,6 +105,7 @@ class VenueRepository {
                 rs.getDouble("x"),
                 rs.getDouble("y"),
                 rs.getDouble("z"),
+                rs.getDouble("yaw"),
                 rs.getInt("segment_no"),
                 readView(rs)))
         .list();
@@ -117,7 +119,8 @@ class VenueRepository {
         rs.getDouble("elevation_angle"),
         rs.getObject("c_value_mm", Integer.class),
         new SeatView.Scores(
-            rs.getInt("horizontal_angle_score"),
+            rs.getObject("distance_score", Integer.class),
+            rs.getObject("horizontal_angle_score", Integer.class),
             rs.getInt("off_axis_score"),
             rs.getInt("elevation_score"),
             rs.getInt("c_value_score")),
@@ -172,12 +175,13 @@ class VenueRepository {
   private void upsertSeats(long venueId, List<SeatPosition> seats) {
     jdbcTemplate.batchUpdate(
         """
-        INSERT INTO seats (venue_id, section, row_label, seat_number, x, y, z, segment_no)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO seats (venue_id, section, row_label, seat_number, x, y, z, yaw, segment_no)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT (venue_id, section, row_label, seat_number) DO UPDATE
-        SET x = excluded.x, y = excluded.y, z = excluded.z, segment_no = excluded.segment_no
-        WHERE (seats.x, seats.y, seats.z, seats.segment_no)
-          IS DISTINCT FROM (excluded.x, excluded.y, excluded.z, excluded.segment_no)
+        SET x = excluded.x, y = excluded.y, z = excluded.z, yaw = excluded.yaw,
+            segment_no = excluded.segment_no
+        WHERE (seats.x, seats.y, seats.z, seats.yaw, seats.segment_no) IS DISTINCT FROM
+              (excluded.x, excluded.y, excluded.z, excluded.yaw, excluded.segment_no)
         """,
         seats,
         BATCH_SIZE,
@@ -189,7 +193,8 @@ class VenueRepository {
           ps.setDouble(5, seat.x());
           ps.setDouble(6, seat.y());
           ps.setDouble(7, seat.z());
-          ps.setInt(8, seat.segment());
+          ps.setDouble(8, seat.yaw());
+          ps.setInt(9, seat.segment());
         });
   }
 
@@ -203,7 +208,7 @@ class VenueRepository {
         .update();
 
     ScoringFormula formula = formulas.forType(layout.type());
-    List<SeatView> views = SeatScorer.score(layout, seats, formula);
+    List<SeatView> views = SeatScorer.score(layout, formula);
     List<Object[]> rows = new ArrayList<>(seats.size());
     for (int i = 0; i < seats.size(); i++) {
       SeatPosition seat = seats.get(i);
@@ -215,6 +220,7 @@ class VenueRepository {
             view.offAxisAngle(),
             view.elevationAngle(),
             view.cValueMm(),
+            view.scores().distance(),
             view.scores().horizontalAngle(),
             view.scores().offAxisAngle(),
             view.scores().elevationAngle(),
@@ -231,9 +237,9 @@ class VenueRepository {
         """
         INSERT INTO seat_views (
           seat_id, distance, horizontal_angle, off_axis_angle, elevation_angle, c_value_mm,
-          horizontal_angle_score, off_axis_score, elevation_score, c_value_score,
+          distance_score, horizontal_angle_score, off_axis_score, elevation_score, c_value_score,
           score, formula_version)
-        SELECT id, ?, ?, ?, ?, ?::integer, ?, ?, ?, ?, ?, ?
+        SELECT id, ?, ?, ?, ?, ?::integer, ?::integer, ?::integer, ?, ?, ?, ?, ?
         FROM seats
         WHERE venue_id = ? AND section = ? AND row_label = ? AND seat_number = ?
         """,

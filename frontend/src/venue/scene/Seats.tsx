@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
-import { Color, Matrix4, MeshStandardMaterial, type InstancedMesh } from 'three'
+import { Color, MathUtils, Matrix4, MeshStandardMaterial, type InstancedMesh } from 'three'
 import { bandOf } from '../seatView'
 import type { Seat } from '../venueLayout'
 import type { SeatModel } from './seatModel'
@@ -25,7 +25,10 @@ type Props = {
 
 /** Vẽ mọi ghế bằng InstancedMesh: card đồ hoạ nhận hình một lần rồi lặp lại ở từng vị trí. */
 export function Seats(props: Props) {
-  const { seats, model, selectedSeats, hoveredSeat, showsScores } = props
+  const { model, selectedSeats, hoveredSeat, showsScores } = props
+  // Khán giả và camera thường ở phía sau nhìn tới, nên vẽ hàng sau cùng trước. Chỗ nào ghế gần đã
+  // che thì card đồ hoạ bỏ qua ghế xa, khỏi tô rồi lại tô đè.
+  const seats = useMemo(() => props.seats.toReversed(), [props.seats])
   const { interactive, onHover, onToggle } = props
   const canvas = useThree((three) => three.gl.domElement)
   /** Ghế dưới con trỏ lúc vừa nhấn xuống. Kéo đi thì bỏ, dù sau đó có kéo ngược về chỗ cũ. */
@@ -85,6 +88,9 @@ export function Seats(props: Props) {
 
 type Part = SeatModel[number]
 
+/** Vẽ ghế trước sàn và tường, để không phải tô phần bị ghế che. */
+const BEFORE_ROOM = -1
+
 /** Ghế thứ i trong `seats` là bản sao thứ i của mesh. */
 function usePlacedSeats(seats: Seat[], part: Part) {
   const meshRef = useRef<InstancedMesh>(null)
@@ -95,7 +101,8 @@ function usePlacedSeats(seats: Seat[], part: Part) {
     if (!mesh) return
     const matrix = new Matrix4()
     seats.forEach((seat, i) => {
-      mesh.setMatrixAt(i, matrix.makeTranslation(seat.x, seat.y, seat.z))
+      matrix.makeRotationY(MathUtils.degToRad(seat.yaw)).setPosition(seat.x, seat.y, seat.z)
+      mesh.setMatrixAt(i, matrix)
     })
     mesh.instanceMatrix.needsUpdate = true
     mesh.computeBoundingSphere()
@@ -107,7 +114,13 @@ function usePlacedSeats(seats: Seat[], part: Part) {
 
 function SeatPart({ seats, part }: { seats: Seat[]; part: Part }) {
   const meshRef = usePlacedSeats(seats, part)
-  return <instancedMesh ref={meshRef} args={[part.geometry, part.material, seats.length]} />
+  return (
+    <instancedMesh
+      ref={meshRef}
+      args={[part.geometry, part.material, seats.length]}
+      renderOrder={BEFORE_ROOM}
+    />
+  )
 }
 
 type FabricProps = Pick<Props, 'seats' | 'selectedSeats' | 'hoveredSeat' | 'showsScores'> & {
@@ -142,5 +155,11 @@ function FabricPart({ seats, part, selectedSeats, hoveredSeat, showsScores }: Fa
     invalidate()
   }, [meshRef, seats, part, material, selectedSeats, hoveredSeat, showsScores, invalidate])
 
-  return <instancedMesh ref={meshRef} args={[part.geometry, material, seats.length]} />
+  return (
+    <instancedMesh
+      ref={meshRef}
+      args={[part.geometry, material, seats.length]}
+      renderOrder={BEFORE_ROOM}
+    />
+  )
 }

@@ -9,10 +9,17 @@ export function toggleSeat(selected: readonly number[], seatId: number): readonl
   return [...selected, seatId]
 }
 
-export function seatCode(seat: Seat): string {
-  return `${seat.row}${seat.number}`
+/** Backend dùng mã này cho phòng chỉ có một khu, khi đó không cần nói ghế ở khu nào. */
+const ONLY_SECTION = 'MAIN'
+
+/** Ví dụ "C7", hoặc "Tầng 1 C7" khi phòng có nhiều khu. */
+export function seatCode({ section, row, number }: Seat): string {
+  return section === ONLY_SECTION ? `${row}${number}` : `${section} ${row}${number}`
 }
 
-export function seatName(seat: Seat): string {
-  return `Hàng ${seat.row}, ghế ${seat.number}`
+/** Ví dụ "Hàng C, ghế 7", hoặc "Tầng 1, hàng C, ghế 7". */
+export function seatName({ section, row, number }: Seat): string {
+  return section === ONLY_SECTION
+    ? `Hàng ${row}, ghế ${number}`
+    : `${section}, hàng ${row}, ghế ${number}`
 }

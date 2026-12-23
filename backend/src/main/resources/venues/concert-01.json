@@ -1,0 +1,51 @@
+{
+  "name": "Nhà hát Sóng Đêm",
+  "layout": {
+    "version": 1,
+    "type": "CONCERT",
+    "eyeHeight": 1.2,
+    "focus": { "x": 0, "y": 2.5, "z": -2, "width": 14, "height": 2 },
+    "stage": { "width": 18, "depth": 10, "height": 1.5 },
+    "sections": [
+      {
+        "code": "Sàn",
+        "shape": "STRAIGHT",
+        "rows": 18,
+        "seatsPerRow": 30,
+        "firstRowY": 0,
+        "firstRowZ": 5,
+        "rowDepth": 0.9,
+        "riserHeight": 0,
+        "seatSpacing": 0.6,
+        "aislesAfterSeat": [8, 22],
+        "aisleWidth": 1.2
+      },
+      {
+        "code": "Tầng 1",
+        "shape": "ARC",
+        "rows": 8,
+        "firstRowY": 1,
+        "firstRowRadius": 25,
+        "rowDepth": 0.9,
+        "riserHeight": 0.35,
+        "sweepDegrees": 140,
+        "blocks": 7,
+        "seatSpacing": 0.6,
+        "aisleWidth": 1.2
+      },
+      {
+        "code": "Tầng 2",
+        "shape": "ARC",
+        "rows": 6,
+        "firstRowY": 5,
+        "firstRowRadius": 32.2,
+        "rowDepth": 0.9,
+        "riserHeight": 0.45,
+        "sweepDegrees": 140,
+        "blocks": 7,
+        "seatSpacing": 0.6,
+        "aisleWidth": 1.2
+      }
+    ]
+  }
+}

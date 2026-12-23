@@ -1,0 +1,43 @@
+{
+  "version": "concert-1",
+  "distance": {
+    "weight": 45,
+    "curve": [
+      { "at": 10, "score": 100 },
+      { "at": 20, "score": 80 },
+      { "at": 24, "score": 70 },
+      { "at": 36, "score": 40 },
+      { "at": 46, "score": 20 },
+      { "at": 60, "score": 0 }
+    ]
+  },
+  "offAxisAngle": {
+    "weight": 25,
+    "curve": [
+      { "at": 0, "score": 100 },
+      { "at": 30, "score": 85 },
+      { "at": 45, "score": 60 },
+      { "at": 60, "score": 35 },
+      { "at": 90, "score": 0 }
+    ]
+  },
+  "elevationAngle": {
+    "weight": 10,
+    "curve": [
+      { "at": -35, "score": 0 },
+      { "at": -15, "score": 100 },
+      { "at": 10, "score": 100 },
+      { "at": 25, "score": 50 },
+      { "at": 40, "score": 0 }
+    ]
+  },
+  "cValueMm": {
+    "weight": 20,
+    "curve": [
+      { "at": 0, "score": 0 },
+      { "at": 60, "score": 40 },
+      { "at": 90, "score": 70 },
+      { "at": 120, "score": 100 }
+    ]
+  }
+}

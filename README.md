@@ -70,17 +70,22 @@ Chờ tới khi thấy dòng `Started SeatScapeApplication`.
 npm.cmd run dev
 ```
 
-**4.** Mở <http://localhost:5173> (hoặc địa chỉ Vite in ra, nếu đã đổi `FRONTEND_PORT`). Phải thấy phòng chiếu 3D với 150 ghế. Bấm vào ghế để chọn, bấm "Xem từ ..." để ngồi thử, bấm Esc để quay lại. Bấm "Tô màu theo điểm" để xem chỗ nào ngồi đẹp.
+**4.** Mở <http://localhost:5173> (hoặc địa chỉ Vite in ra, nếu đã đổi `FRONTEND_PORT`). Phải thấy phòng chiếu 3D với 150 ghế. Bấm "Concert" ở góc phải trên để qua khán phòng khoảng 2.000 ghế. Bấm vào ghế để chọn, bấm "Xem từ ..." để ngồi thử, bấm Esc để quay lại. Bấm "Tô màu theo điểm" để xem chỗ nào ngồi đẹp.
 
 Tắt: bấm `Ctrl+C` ở hai cửa sổ. Tắt database thì đứng ở `D:\seatscape` chạy `node scripts/db.mjs stop`.
 
-## Đổi phòng chiếu
+## Đổi khán phòng
 
-Phòng được sinh ra từ file `backend/src/main/resources/venues/cinema-01.json`. Sửa số trong file, ví dụ `"rows": 10` thành `"rows": 14`, tắt rồi bật lại backend, sau đó tải lại trang. Backend tự thêm, bớt ghế trong database cho khớp. Gõ sai tên hoặc giá trị thì backend dừng và báo lỗi ở file nào, mục nào.
+Mỗi phòng được sinh ra từ một file trong `backend/src/main/resources/venues`: `cinema-01.json` là rạp phim, `concert-01.json` là phòng concert. Sửa số trong file, ví dụ `"rows": 10` thành `"rows": 14`, tắt rồi bật lại backend, sau đó tải lại trang. Backend tự thêm, bớt ghế trong database cho khớp. Gõ sai tên hoặc giá trị, hay đặt hai khu ghế chồng lên nhau, thì backend dừng và báo lỗi ở file nào, mục nào.
+
+Có hai kiểu khu ghế:
+
+- `"shape": "STRAIGHT"`: các hàng thẳng, mỗi hàng `seatsPerRow` ghế.
+- `"shape": "ARC"`: các hàng cong quanh giữa mép trước sân khấu. `firstRowRadius` là khoảng cách tới hàng đầu, `sweepDegrees` là khán đài ôm bao nhiêu độ, `blocks` là lối đi chia khán đài thành mấy múi. Số ghế mỗi hàng do backend tự tính theo chiều dài hàng.
 
 ## Đổi công thức chấm điểm
 
-Các mốc điểm và trọng số nằm trong `backend/src/main/resources/scoring/cinema.json`. `weight` là phần trăm của tiêu chí trong điểm tổng, bốn số cộng lại phải bằng 100. `curve` là các mốc "số đo bằng `at` thì được `score` điểm", ở giữa hai mốc thì tính theo đường thẳng. Sửa xong thì đổi luôn `version`, tắt rồi bật lại backend, sau đó tải lại trang.
+Các mốc điểm và trọng số nằm trong `backend/src/main/resources/scoring`: `cinema.json` cho rạp phim, `concert.json` cho concert. `weight` là phần trăm của tiêu chí trong điểm tổng, bốn số cộng lại phải bằng 100. `curve` là các mốc "số đo bằng `at` thì được `score` điểm", ở giữa hai mốc thì tính theo đường thẳng. Rạp phim chấm cỡ màn hình (`horizontalAngle`), concert chấm khoảng cách (`distance`). Sửa xong thì đổi luôn `version`, tắt rồi bật lại backend, sau đó tải lại trang.
 
 ## Đổi hình ghế
 
@@ -102,6 +107,7 @@ Tải lại trang để xem ghế mới. Đừng sửa tay file `.glb`, lần ch
 | Lint giao diện | `D:\seatscape\frontend` | `npm.cmd run lint` |
 | Build giao diện | `D:\seatscape\frontend` | `npm.cmd run build` |
 | Test trên trình duyệt (app phải đang chạy) | `D:\seatscape\frontend` | `npm.cmd run test:e2e` |
+| Đo FPS (app phải đang chạy) | `D:\seatscape\frontend` | `node perf/fps.mjs concert-01 1920x1080 1` |
 
 Test backend tự bật một PostgreSQL riêng rồi tắt, không đụng dữ liệu của app.
 

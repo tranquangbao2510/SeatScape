@@ -1,16 +1,14 @@
 import type { ThreeEvent } from '@react-three/fiber'
 import { BackSide } from 'three'
-import type { Tier, VenueLayout } from '../venueLayout'
+import type { StraightTier, VenueLayout } from '../venueLayout'
+import { ArcTiers } from './ArcTiers'
+import { CARPET, EDGE_SIZE, STEP_DEPTH, STEP_EDGE, STEP_LIGHT } from './roomStyle'
 import { Screen } from './Screen'
+import { Stage } from './Stage'
 import type { RoomSize } from './roomSize'
 
-const CARPET = '#343853'
-const STEP_EDGE = '#6f76a3'
-const EDGE_SIZE = 0.05
 // Nẹp hụt vào một chút để không trùng mặt với bậc, nếu trùng thì hình bị nhấp nháy.
 const EDGE_INSET = 0.004
-const STEP_LIGHT = '#ffc98a'
-const STEP_DEPTH = 0.3
 const WALL_LIGHT_SPACING = 3
 
 type Range = [from: number, to: number]
@@ -36,7 +34,7 @@ function LightStrip({ x, y, z }: { x: Range; y: number; z: number }) {
 }
 
 /** Một bậc sàn. Nếu cao hơn bậc trước thì có nẹp mép, và bậc thang phụ có đèn ở mỗi lối đi. */
-function RaisedTier({ tier, below, room }: { tier: Tier; below: number; room: RoomSize }) {
+function RaisedTier({ tier, below, room }: { tier: StraightTier; below: number; room: RoomSize }) {
   const isStep = tier.y > below
   const halfway = (below + tier.y) / 2
   return (
@@ -95,11 +93,12 @@ function WallLights({ room }: { room: RoomSize }) {
   )
 }
 
-/** Sàn, bậc và màn hình chắn cú bấm, để không chọn trúng ghế bị khuất phía sau. */
+/** Sàn, bậc, màn hình và sân khấu chắn cú bấm, để không chọn trúng ghế bị khuất phía sau. */
 const block = (event: ThreeEvent<MouseEvent>) => event.stopPropagation()
 
-export function CinemaRoom({ layout, room }: { layout: VenueLayout; room: RoomSize }) {
-  const { tiers } = layout
+export function Room({ layout, room }: { layout: VenueLayout; room: RoomSize }) {
+  const tiers = layout.tiers.filter((tier) => tier.shape === 'STRAIGHT')
+  const arcTiers = layout.tiers.filter((tier) => tier.shape === 'ARC')
   const lastTier = tiers.at(-1)
   return (
     <group onPointerMove={block} onPointerDown={block} onClick={block}>
@@ -123,8 +122,9 @@ export function CinemaRoom({ layout, room }: { layout: VenueLayout; room: RoomSi
           color={CARPET}
         />
       )}
+      {arcTiers.length > 0 && <ArcTiers tiers={arcTiers} />}
       <WallLights room={room} />
-      <Screen focus={layout.focus} />
+      {layout.stage ? <Stage stage={layout.stage} /> : <Screen focus={layout.focus} />}
     </group>
   )
 }

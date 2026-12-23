@@ -1,6 +1,7 @@
 package com.seatscape.venue;
 
 import com.seatscape.venue.LayoutConfig.Focus;
+import com.seatscape.venue.ScoringFormula.Criterion;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,31 +14,22 @@ final class SeatScorer {
 
   private SeatScorer() {}
 
-  /**
-   * @param seats kết quả của {@link LayoutGenerator#seats}, từng hàng một, hàng trước đứng trước
-   * @return điểm nhìn theo đúng thứ tự của {@code seats}
-   */
-  static List<SeatView> score(
-      LayoutConfig layout, List<SeatPosition> seats, ScoringFormula formula) {
-    List<SeatView> views = new ArrayList<>(seats.size());
-    SeatPosition rowInFront = null;
-    SeatPosition previous = null;
-    for (SeatPosition seat : seats) {
-      if (previous == null || !previous.section().equals(seat.section())) {
-        rowInFront = null;
-      } else if (!previous.row().equals(seat.row())) {
-        rowInFront = previous;
+  /** Điểm nhìn theo đúng thứ tự của {@link LayoutGenerator#seats}. */
+  static List<SeatView> score(LayoutConfig layout, ScoringFormula formula) {
+    List<SeatRow> rows = LayoutGenerator.rows(layout);
+    List<SeatView> views = new ArrayList<>();
+    for (SeatRow row : rows) {
+      for (SeatPosition seat : row.seats()) {
+        views.add(view(layout, seat, cValueMm(layout, rows, row, seat), formula));
       }
-      views.add(view(layout, seat, rowInFront, formula));
-      previous = seat;
     }
     return views;
   }
 
   private static SeatView view(
-      LayoutConfig layout, SeatPosition seat, SeatPosition rowInFront, ScoringFormula formula) {
+      LayoutConfig layout, SeatPosition seat, Integer cValueMm, ScoringFormula formula) {
     Focus focus = layout.focus();
-    // Vector từ mắt tới tâm màn hình. Màn hình nằm phía Z âm nên lấy ngược dấu cho dễ đọc.
+    // Vector từ mắt tới tâm màn hình hoặc sân khấu. Nó nằm phía Z âm nên lấy ngược dấu cho dễ đọc.
     double right = focus.x() - seat.x();
     double up = focus.y() - (seat.y() + layout.eyeHeight());
     double ahead = seat.z() - focus.z();
@@ -46,11 +38,11 @@ final class SeatScorer {
     double horizontalAngle = round(angleAcross(right, up, ahead, focus.width() / 2), 10);
     double offAxisAngle = round(Math.toDegrees(Math.atan2(-right, ahead)), 10);
     double elevationAngle = round(Math.toDegrees(Math.atan2(up, Math.hypot(right, ahead))), 10);
-    Integer cValueMm = rowInFront == null ? null : cValueMm(layout, seat, rowInFront);
 
     var scores =
         new SeatView.Scores(
-            formula.horizontalAngle().scoreOf(horizontalAngle),
+            scoreOf(formula.distance(), distance),
+            scoreOf(formula.horizontalAngle(), horizontalAngle),
             formula.offAxisAngle().scoreOf(Math.abs(offAxisAngle)),
             formula.elevationAngle().scoreOf(elevationAngle),
             cValueMm == null ? 100 : formula.cValueMm().scoreOf(cValueMm));
@@ -64,6 +56,10 @@ final class SeatScorer {
         formula.total(scores));
   }
 
+  private static Integer scoreOf(Criterion criterion, double measured) {
+    return criterion == null ? null : criterion.scoreOf(measured);
+  }
+
   /** Góc (độ) giữa hai tia từ mắt tới mép trái và mép phải của màn hình, ở độ cao tâm màn hình. */
   private static double angleAcross(double right, double up, double ahead, double halfWidth) {
     double toLeftEdge = right - halfWidth;
@@ -75,17 +71,32 @@ final class SeatScorer {
   }
 
   /**
-   * C = D * (N + R) / (D + T) - R, với điểm cần nhìn là mép dưới màn hình. Công thức giả định người
-   * hàng trước ngồi ngay trước mặt, nên mọi ghế trong một hàng thẳng có cùng giá trị.
+   * C = D * (N + R) / (D + T) - R, với điểm cần nhìn là mép dưới màn hình hoặc mặt sân khấu. Tính
+   * với mọi hàng mà tia nhìn cắt qua, ở khu nào cũng tính, rồi lấy hàng che nhiều nhất. Công thức
+   * giả định có người ngồi đúng chỗ tia nhìn đi qua. {@code null} nếu không cắt hàng nào.
    */
-  private static int cValueMm(LayoutConfig layout, SeatPosition seat, SeatPosition rowInFront) {
+  private static Integer cValueMm(
+      LayoutConfig layout, List<SeatRow> rows, SeatRow own, SeatPosition seat) {
     Focus focus = layout.focus();
-    double screenBottom = focus.y() - focus.height() / 2;
-    double d = rowInFront.z() - focus.z();
-    double r = rowInFront.y() + layout.eyeHeight() - screenBottom;
-    double n = seat.y() - rowInFront.y();
-    double t = seat.z() - rowInFront.z();
-    return (int) Math.round((d * (n + r) / (d + t) - r) * 1000);
+    var eye = new SeatRow.Point(seat.x(), seat.z());
+    var target = new SeatRow.Point(focus.x(), focus.z());
+    double lowest = focus.y() - focus.height() / 2;
+    Integer worst = null;
+    for (SeatRow row : rows) {
+      if (row == own) {
+        continue;
+      }
+      double r = row.y() + layout.eyeHeight() - lowest;
+      double n = seat.y() - row.y();
+      for (double crossing : row.crossings(eye, target).toArray()) {
+        // T / (D + T) chính là phần đường đi từ mắt tới hàng đó, nên D / (D + T) là phần còn lại.
+        // Bỏ sai số trước rồi mới làm tròn, để 137,49999999999994 vẫn thành 138 như tính tay.
+        double millimetres = round(((1 - crossing) * (n + r) - r) * 1000, 1_000_000);
+        int c = (int) Math.round(millimetres);
+        worst = worst == null ? c : Math.min(worst, c);
+      }
+    }
+    return worst;
   }
 
   /** Làm tròn theo trị tuyệt đối để hai ghế đối xứng vẫn đối xứng. */

@@ -3,16 +3,15 @@ import { OrbitControls } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Euler, MathUtils, PerspectiveCamera, Quaternion, Vector3 } from 'three'
 import type { Seat, VenueLayout } from '../venueLayout'
+import { flightLift } from './flight'
 import { lookAt, seatFov, turn, type Look } from './look'
-import { OVERVIEW_FOV, overviewView, type OrbitView } from './overview'
+import { farthestDistance, OVERVIEW_FOV, overviewView, type OrbitView } from './overview'
 import { closestDistance, lowestCameraAngle, type RoomSize } from './roomSize'
 
 const FLIGHT_MS = 1400
-/** Đường bay vồng lên một chút, để đi từ ghế này sang ghế kia không xuyên qua các ghế ở giữa. */
-const FLIGHT_LIFT = 1.2
 
 type Pose = { position: Vector3; quaternion: Quaternion; fov: number }
-type Flight = { from: Pose; to: Pose; startedAt: number | null }
+type Flight = { from: Pose; to: Pose; lift: number; startedAt: number | null }
 
 function toQuaternion({ yaw, pitch }: Look): Quaternion {
   return new Quaternion().setFromEuler(new Euler(pitch, yaw, 0, 'YXZ'))
@@ -66,6 +65,7 @@ export function CameraRig({ layout, room, overviewRequests, viewedSeat }: Props)
   const flightRef = useRef<Flight | null>(null)
   /** Hướng đang nhìn khi ngồi ở ghế, `null` khi nhìn toàn cảnh. */
   const lookRef = useRef<Look | null>(null)
+  const seatYawRef = useRef(0)
   /** Chỗ đứng trước khi vào ghế, để quay lại đúng chỗ đó. */
   const returnRef = useRef<(OrbitView & { isPortrait: boolean }) | null>(null)
   const dragRef = useRef<{ id: number; x: number; y: number } | null>(null)
@@ -111,6 +111,7 @@ export function CameraRig({ layout, room, overviewRequests, viewedSeat }: Props)
       controls.enabled = false
       const eye = new Vector3(viewedSeat.x, viewedSeat.y + eyeHeight, viewedSeat.z)
       lookRef.current = lookAt(eye, focus)
+      seatYawRef.current = MathUtils.degToRad(viewedSeat.yaw)
       to = {
         position: eye,
         quaternion: toQuaternion(lookRef.current),
@@ -137,10 +138,11 @@ export function CameraRig({ layout, room, overviewRequests, viewedSeat }: Props)
         fov: camera.fov,
       },
       to,
+      lift: flightLift(tiers, camera.position, to.position),
       startedAt: null,
     }
     invalidate()
-  }, [getThree, viewedSeat, eyeHeight, focus, room])
+  }, [getThree, viewedSeat, eyeHeight, focus, room, tiers])
 
   useLayoutEffect(() => {
     const { camera } = getThree()
@@ -157,14 +159,13 @@ export function CameraRig({ layout, room, overviewRequests, viewedSeat }: Props)
   useFrame(({ camera, invalidate }) => {
     const flight = flightRef.current
     if (!flight || !(camera instanceof PerspectiveCamera)) return
-    const { from, to } = flight
+    const { from, to, lift } = flight
     const now = performance.now()
     flight.startedAt ??= now
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const progress = still ? 1 : Math.min(1, (now - flight.startedAt) / FLIGHT_MS)
     if (progress < 1) {
       const t = MathUtils.smootherstep(progress, 0, 1)
-      const lift = Math.min(FLIGHT_LIFT, from.position.distanceTo(to.position) / 4)
       const position = from.position.clone().lerp(to.position, t)
       position.y += Math.sin(Math.PI * t) * lift
       applyPose(camera, {
@@ -202,7 +203,7 @@ export function CameraRig({ layout, room, overviewRequests, viewedSeat }: Props)
       const yaw = (event.clientX - last.x) * perPixel
       const pitch = (event.clientY - last.y) * perPixel
       dragRef.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
-      lookRef.current = turn(lookRef.current, yaw, pitch)
+      lookRef.current = turn(lookRef.current, yaw, pitch, seatYawRef.current)
       camera.quaternion.copy(toQuaternion(lookRef.current))
       invalidate()
     }
@@ -245,7 +246,7 @@ export function CameraRig({ layout, room, overviewRequests, viewedSeat }: Props)
       screenSpacePanning={false}
       zoomToCursor
       minDistance={minDistance}
-      maxDistance={overview.radius * 6}
+      maxDistance={farthestDistance(room)}
     />
   )
 }
