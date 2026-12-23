@@ -10,6 +10,10 @@ spring:
     url: jdbc:postgresql://${DB_HOST:127.0.0.1}:${DB_PORT:5433}/${DB_NAME}
     username: ${DB_USER}
     password: ${DB_PASSWORD}
+  jackson:
+    deserialization:
+      # Ghế số 12.9 là gửi sai, không phải ghế số 12.
+      accept-float-as-int: false
   mvc:
     # Trả lỗi theo một dạng JSON chung (RFC 9457).
     problemdetails:
@@ -34,6 +38,10 @@ server:
         max-age: 7d
 
 seatscape:
+  hold:
+    # Giữ ghế được bao lâu, và mỗi người giữ được mấy ghế trong một suất.
+    duration: 10m
+    max-seats: 8
   admin:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}

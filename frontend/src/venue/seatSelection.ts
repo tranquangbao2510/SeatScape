@@ -1,11 +1,16 @@
 import type { Seat } from './venueLayout'
 
+/** Dùng khi chỉ xem phòng. Lúc bán vé thì backend cho biết được giữ mấy ghế. */
 export const MAX_SELECTED_SEATS = 8
 
 /** Đang chọn thì bỏ, chưa chọn thì thêm. Đã đủ số ghế thì trả về chính mảng cũ. */
-export function toggleSeat(selected: readonly number[], seatId: number): readonly number[] {
+export function toggleSeat(
+  selected: readonly number[],
+  seatId: number,
+  max = MAX_SELECTED_SEATS,
+): readonly number[] {
   if (selected.includes(seatId)) return selected.filter((id) => id !== seatId)
-  if (selected.length >= MAX_SELECTED_SEATS) return selected
+  if (selected.length >= max) return selected
   return [...selected, seatId]
 }
 

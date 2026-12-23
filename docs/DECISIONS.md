@@ -183,3 +183,27 @@ Các mốc C-value này viết cho sân vận động và mới có nguồn th�
 **Dùng React Router** cho các địa chỉ trang. Hai nút tạm "Rạp phim" và "Concert" đã bỏ. Còn `/venues/{mã phòng}` để xem phòng không gắn với suất, dùng cho thử cấu hình, test và đo FPS.
 
 **Trang quản trị chỉ xem,** đúng mức tối thiểu của bản 1.
+
+## 23/12/2026, T7
+
+**Chống giữ trùng bằng cách khoá dòng trong PostgreSQL** (`SELECT ... FOR UPDATE`). Người tới sau phải chờ người trước xong rồi mới được đọc, nên luôn thấy ghế đã có người lấy. Khoá trong bộ nhớ của backend thì nhanh hơn, nhưng chạy hai bản backend là mất tác dụng. Cái giá: người giành cùng một ghế phải xếp hàng chờ nhau vài mili giây.
+
+**Thứ tự khoá luôn là dòng của người dùng, rồi tới các ghế theo `seat_id` tăng dần.** Khoá người dùng để hai tab của một người không cùng lúc giữ hai nhóm. Ghế muốn lấy và ghế đang giữ được khoá trong cùng một câu, để cả hai loại cùng theo một thứ tự. T8 phải theo đúng thứ tự này.
+
+**So giờ hết hạn bằng `statement_timestamp()`, không bằng `now()`.** Trong PostgreSQL, `now()` là giờ lúc giao dịch bắt đầu. Đứng chờ khoá vài giây rồi mới tới lượt thì `now()` đã cũ, ghế vừa hết hạn vẫn bị coi là còn người giữ.
+
+**Lúc nạp dữ liệu mẫu, backend khoá cả bảng `session_seats`.** Người bấm giữ ghế đúng lúc đó chờ một chút. Không khoá thì suất sắp bị bỏ vẫn có thể vừa có người giữ, và hai bên có thể chờ nhau mãi.
+
+**Mỗi người có một nhóm ghế đang giữ trong mỗi suất, giữ nhóm mới là thay nhóm cũ.** Ghế mới bị người khác lấy mất thì nhóm cũ vẫn còn nguyên, không có lúc nào tay trắng. Nhóm mới dùng tiếp thời gian còn lại nên không kéo dài giờ giữ bằng cách đổi ghế được. Gửi lại đúng nhóm cũ thì không có gì thay đổi, nên mạng chập chờn mà gửi hai lần vẫn đúng. Bỏ giữ rồi giữ lại thì vẫn được 10 phút mới, bản 1 chưa chặn.
+
+**Backend gửi số mili giây còn lại, không gửi giờ hết hạn,** vì đồng hồ máy người xem có thể sai. Trình duyệt đếm lùi từ số đó, và chỉnh lại sau mỗi lần hỏi.
+
+**Không có việc dọn ghế hết hạn chạy định kỳ.** Mọi câu SQL đều tự so với giờ hiện tại, nên dòng cũ còn nằm đó cũng không sai. Lần giữ sau sẽ ghi đè lên.
+
+**Tách giá ra `/prices`, còn `/availability` chỉ gồm ghế không còn trống** (khác mục 5.7 của kế hoạch, ở đó hai thứ nằm chung). Trang chọn ghế hỏi lại 4 giây một lần, mà giá thì gần như không đổi. Phòng 2.059 ghế lúc còn trống giảm từ khoảng 105 KB mỗi lần hỏi xuống dưới 100 byte.
+
+**Hỏi lại 4 giây một lần, không dùng WebSocket,** theo mục 4.3. Tab đang ẩn thì không hỏi. Cái giá: có thể thấy ghế trống thêm vài giây sau khi có người lấy, lúc bấm giữ thì backend mới báo.
+
+**Các ghế đang chọn được nhớ trong `sessionStorage` của tab,** nên đăng nhập hay tải lại trang vẫn còn. Đây chỉ là lựa chọn trên màn hình, ghế thật sự được giữ hay chưa do database quyết định.
+
+**Trong cảnh 3D, ghế không chọn được chỉ khác ở chỗ tối hẳn đi,** rê chuột thì có chữ. Vẽ ký hiệu lên từng ghế tốn thêm nhiều hình. Sơ đồ 2D có ký hiệu trên từng ghế.

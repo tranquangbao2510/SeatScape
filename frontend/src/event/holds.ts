@@ -1,0 +1,45 @@
+import { del, getJson, post } from '../api'
+
+/** Nhóm ghế mình đang giữ. */
+export type Hold = {
+  seatIds: number[]
+  total: number
+  /** Còn bao nhiêu mili giây, tính theo đồng hồ của database. */
+  msLeft: number
+}
+
+/** Tình trạng ghế ngay lúc hỏi. Ghế không có trong ba danh sách là còn trống. */
+export type Availability = {
+  onSale: boolean
+  /** Mỗi người giữ được mấy ghế. */
+  maxSeats: number
+  /** Ghế người khác đang giữ. */
+  held: number[]
+  sold: number[]
+  myHold: Hold | null
+}
+
+const path = (sessionId: number | string) => `/api/sessions/${encodeURIComponent(sessionId)}`
+
+/** Backend trả lời trong vài mili giây. Lâu hơn chừng này là mạng hỏng, chờ nữa thì kẹt cả trang. */
+const TIMEOUT_MS = 10_000
+
+export const fetchAvailability = (sessionId: number | string, signal?: AbortSignal) => {
+  const timeout = AbortSignal.timeout(TIMEOUT_MS)
+  return getJson<Availability>(
+    `${path(sessionId)}/availability`,
+    signal ? AbortSignal.any([signal, timeout]) : timeout,
+  )
+}
+
+/** Giữ đúng các ghế này, thay cho nhóm đang giữ nếu có. Được hết hoặc không được ghế nào. */
+export async function holdSeats(sessionId: number, seatIds: readonly number[]) {
+  const signal = AbortSignal.timeout(TIMEOUT_MS)
+  const response = await post(`${path(sessionId)}/holds`, { seatIds }, signal)
+  return (await response.json()) as Availability
+}
+
+export async function releaseSeats(sessionId: number) {
+  const response = await del(`${path(sessionId)}/holds`, AbortSignal.timeout(TIMEOUT_MS))
+  return (await response.json()) as Availability
+}

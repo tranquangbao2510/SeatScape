@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: SeatScape API
-  version: 0.6.0
+  version: 0.7.0
   description: |
     Thời điểm là chuỗi ISO 8601 theo giờ UTC. Tiền là số nguyên đồng Việt Nam.
 
@@ -144,10 +144,10 @@ paths:
       responses:
         '200': { description: 'Giống hệt `/api/venues/{code}/layout`, xem `VenueLayoutResponse.java`' }
         '404': { description: Không có suất này }
-  /api/sessions/{id}/availability:
+  /api/sessions/{id}/prices:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     get:
-      summary: Giá và trạng thái mới nhất của mọi ghế trong suất
+      summary: Giá của mọi ghế trong suất. Ít đổi, chỉ cần tải một lần
       responses:
         '200':
           description: Theo thứ tự seatId
@@ -157,11 +157,57 @@ paths:
                 type: array
                 items:
                   type: object
-                  required: [seatId, price, status]
+                  required: [seatId, price]
                   properties:
                     seatId: { type: integer }
                     price: { type: integer }
-                    status: { type: string, enum: [AVAILABLE, HELD, SOLD] }
+        '404': { description: Không có suất này }
+  /api/sessions/{id}/availability:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      summary: Tình trạng ghế ngay lúc này. Trang chọn ghế hỏi lại 4 giây một lần
+      responses:
+        '200': { $ref: '#/components/responses/Availability' }
+        '404': { description: Không có suất này }
+  /api/sessions/{id}/holds:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      summary: Giữ một nhóm ghế, được hết hoặc không được ghế nào
+      description: |
+        Mỗi người chỉ có một nhóm ghế đang giữ trong mỗi suất. Gọi lần nữa thì nhóm mới thay nhóm cũ
+        và dùng tiếp thời gian còn lại. Gửi lại đúng nhóm đang giữ thì không có gì thay đổi, nên mạng
+        chập chờn thì cứ gửi lại.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [seatIds]
+              properties:
+                seatIds: { type: array, minItems: 1, items: { type: integer } }
+      responses:
+        '200': { $ref: '#/components/responses/Availability' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { description: Chưa đăng nhập }
+        '404': { description: Không có suất này }
+        '409':
+          description: Có ghế đã bán hoặc người khác đang giữ. Nhóm đang giữ từ trước vẫn còn
+          content:
+            application/problem+json:
+              schema:
+                type: object
+                required: [seatIds]
+                properties:
+                  seatIds: { type: array, items: { type: integer }, description: Các ghế bị mất }
+        '410': { description: Suất đã ngừng bán }
+    delete:
+      summary: Bỏ giữ mọi ghế của mình trong suất này
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Availability' }
+        '401': { description: Chưa đăng nhập }
         '404': { description: Không có suất này }
   /api/orders/me:
     get:
@@ -226,6 +272,27 @@ components:
       description: Dữ liệu gửi lên không hợp lệ
       content:
         application/problem+json: { schema: { type: object } }
+    Availability:
+      description: Ghế không có trong ba danh sách là còn trống
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [onSale, maxSeats, held, sold, myHold]
+            properties:
+              onSale: { type: boolean, description: false khi suất đã bắt đầu hoặc bị huỷ }
+              maxSeats: { type: integer, description: Mỗi người giữ được mấy ghế }
+              held: { type: array, items: { type: integer }, description: Ghế người khác đang giữ }
+              sold: { type: array, items: { type: integer } }
+              myHold:
+                oneOf:
+                  - type: object
+                    required: [seatIds, total, msLeft]
+                    properties:
+                      seatIds: { type: array, items: { type: integer } }
+                      total: { type: integer }
+                      msLeft: { type: integer, description: Còn bao nhiêu mili giây }
+                  - { type: 'null' }
     Orders:
       description: Danh sách đơn
       content:

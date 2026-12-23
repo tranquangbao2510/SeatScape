@@ -28,16 +28,28 @@ button:disabled {
   cursor: progress;
 }
 
+button[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: default;
+}
+
 button.primary {
   color: #06231f;
   background: #35e0c8;
 }
 
-button:hover:not(:disabled) {
+/* Vẫn phải đọc được, vì chữ trên nút này còn nói là đang giữ ghế. */
+button.primary[aria-disabled='true'] {
+  color: #f2f1f5;
+  background: #235c55;
+  opacity: 1;
+}
+
+button:hover:not(:disabled, [aria-disabled='true']) {
   background: #3a3e58;
 }
 
-button.primary:hover:not(:disabled) {
+button.primary:hover:not(:disabled, [aria-disabled='true']) {
   background: #7bf0df;
 }
 
@@ -296,6 +308,73 @@ body:has(.page) .site-nav {
   color: #c3c4d4;
 }
 
+.hold-status {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+/* Luôn một dòng, để chọn thêm ghế thì sơ đồ bên dưới không chạy khỏi ngón tay. */
+.hold-status p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hold-status button {
+  flex: none;
+  padding: 0.3rem 0.7rem;
+  pointer-events: auto;
+}
+
+.hold-status strong {
+  color: #f2f1f5;
+  /* Chữ số rộng bằng nhau thì đồng hồ không giật qua lại mỗi giây. */
+  font-variant-numeric: tabular-nums;
+}
+
+.hold-status .is-urgent {
+  color: #ffb3ab;
+}
+
+/*
+ * Cao bằng không, để lúc hiện ra không đẩy ghế chạy khỏi con trỏ. Hộp chữ nổi ngay trên chân trang,
+ * không che nút nào. Trang dài phải cuộn thì nó bám đáy màn hình.
+ */
+.sale-notice {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  height: 0;
+  margin-top: auto;
+}
+
+.is-map .sale-notice {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+
+.sale-notice-box {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  width: min(32rem, 100% - 2rem);
+  padding: 0.75rem 1rem;
+  background: #2b2e42;
+  border: 1px solid #ffc98a;
+  border-radius: 0.5rem;
+}
+
+.sale-notice-box p {
+  flex: 1;
+  margin: 0;
+}
+
 .seat-score {
   box-sizing: border-box;
   width: min(17rem, 100%);
@@ -516,6 +595,17 @@ body:has(.page) .site-nav {
   stroke-linejoin: round;
 }
 
+.map-seat[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+.map-seat .taken-mark,
+.seat-legend .taken-mark {
+  fill: none;
+  stroke: #f2f1f5;
+  stroke-width: 0.05;
+}
+
 .map-seat[aria-selected='true'] rect {
   fill: #35e0c8;
 }
@@ -572,12 +662,17 @@ body:has(.page) .site-nav {
   gap: 0.5rem;
 }
 
+/* Chữ trên nút này đổi luôn. Rộng sẵn thì các nút bên cạnh đứng yên. */
+.venue-actions .primary {
+  min-width: 10rem;
+}
+
 .venue-actions button[aria-pressed='true'] {
   color: #06231f;
   background: #35e0c8;
 }
 
-.score-legend {
+.seat-legend {
   display: flex;
   flex-wrap: wrap;
   flex-basis: 100%;
@@ -587,13 +682,14 @@ body:has(.page) .site-nav {
   list-style: none;
 }
 
-.score-legend li {
+.seat-legend li {
   padding: 0.1rem 0.4rem;
   background: rgb(13 14 22 / 80%);
   border-radius: 0.3rem;
 }
 
-.score-legend span {
+.seat-legend span,
+.seat-legend svg {
   display: inline-block;
   width: 0.85rem;
   height: 0.85rem;

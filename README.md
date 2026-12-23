@@ -74,6 +74,8 @@ npm.cmd run dev
 
 **4.** Mở <http://localhost:5173> (hoặc địa chỉ Vite in ra, nếu đã đổi `FRONTEND_PORT`). Phải thấy danh sách sự kiện. Chọn một sự kiện, chọn suất, rồi chọn ghế: bấm vào ghế để chọn, bấm "Xem từ ..." để ngồi thử, bấm Esc để quay lại. Bấm "Tô màu theo điểm" để xem chỗ nào ngồi đẹp. Bấm "Sơ đồ 2D" để xem phòng từ trên xuống: lăn chuột để phóng to, kéo để dời, hoặc dùng phím mũi tên và phím cách. Trình duyệt nhớ lựa chọn này cho lần mở sau.
 
+Bấm "Giữ ghế" (phải đăng nhập) thì các ghế đang chọn được giữ trong 10 phút, người khác không lấy được. Muốn thử cảnh giành ghế thì mở thêm một cửa sổ ẩn danh và đăng nhập bằng tài khoản khác.
+
 Đăng nhập bằng tài khoản quản trị rồi vào "Tài khoản", "Trang quản trị" để xem các suất và đơn.
 
 Muốn xem một khán phòng mà không cần suất nào thì mở `/venues/cinema-01` hoặc `/venues/concert-01`.
@@ -100,6 +102,10 @@ Mỗi sự kiện là một file trong `backend/src/main/resources/events`. Mỗ
 - `prices`: giá từng khu, tính bằng đồng. Thêm `rows` để đặt giá riêng cho vài hàng, giá này thắng giá chung của khu. Hàng nào cũng phải có giá.
 
 Đổi giá thì chỉ ghế còn trống của các suất sắp tới đổi theo. Đổi giờ thì suất cũ được thay bằng suất mới, trừ suất đã có người giữ ghế hoặc đặt vé. Hai suất chồng giờ trong cùng một phòng thì backend dừng và báo lỗi. Xoá cả file thì các suất đã mở vẫn còn.
+
+## Đổi thời gian giữ ghế
+
+Sửa `seatscape.hold` trong `backend/src/main/resources/application.yml` rồi tắt và bật lại backend: `duration` là giữ được bao lâu (ví dụ `30s` để thử cảnh hết giờ), `max-seats` là mỗi người giữ được mấy ghế trong một suất. Ghế đang giữ từ trước vẫn theo giờ cũ.
 
 ## Đổi công thức chấm điểm
 

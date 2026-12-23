@@ -9,9 +9,9 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from 'react'
-import type { SeatOffer } from '../../event/events'
 import { formatMoney } from '../../format'
 import { seatName } from '../seatSelection'
+import { TAKEN_SEATS, type TakenStatus } from '../takenSeats'
 import { bandOf } from '../seatView'
 import type { Seat, VenueLayout } from '../venueLayout'
 import {
@@ -38,7 +38,10 @@ const MAX_CLICK_TRAVEL = 8
 type Props = {
   layout: VenueLayout
   /** Bỏ trống khi chỉ xem phòng. */
-  offers?: ReadonlyMap<number, SeatOffer>
+  prices?: ReadonlyMap<number, number>
+  taken?: ReadonlyMap<number, TakenStatus>
+  /** Đã ngừng bán: xem được, không chọn được. */
+  isClosed?: boolean
   selectedIds: readonly number[]
   showsScores: boolean
   /** Ghế đang được chỉ tới, bằng chuột hoặc bằng bàn phím. */
@@ -58,7 +61,16 @@ type Anchor = {
   isPending: boolean
 }
 
-export function SeatMap({ layout, offers, selectedIds, showsScores, onHover, onToggle }: Props) {
+export function SeatMap({
+  layout,
+  prices,
+  taken,
+  isClosed = false,
+  selectedIds,
+  showsScores,
+  onHover,
+  onToggle,
+}: Props) {
   const { rows, labels, sections, bounds, front, seatsById } = useMemo(() => {
     const rows = mapRows(layout)
     const labels = rowLabels(rows)
@@ -304,7 +316,9 @@ export function SeatMap({ layout, offers, selectedIds, showsScores, onHover, onT
                   <MapSeat
                     key={seat.id}
                     seat={seat}
-                    price={offers?.get(seat.id)?.price}
+                    price={prices?.get(seat.id)}
+                    status={taken?.get(seat.id)}
+                    isDisabled={isClosed || taken?.has(seat.id) === true}
                     isSelected={selectedIds.includes(seat.id)}
                     isCurrent={seat.id === currentId}
                     showsScores={showsScores}
@@ -335,6 +349,8 @@ export function SeatMap({ layout, offers, selectedIds, showsScores, onHover, onT
 type SeatProps = {
   seat: Seat
   price?: number
+  status?: TakenStatus
+  isDisabled: boolean
   isSelected: boolean
   isCurrent: boolean
   showsScores: boolean
@@ -345,6 +361,8 @@ type SeatProps = {
 const MapSeat = memo(function MapSeat({
   seat,
   price,
+  status,
+  isDisabled,
   isSelected,
   isCurrent,
   showsScores,
@@ -352,7 +370,13 @@ const MapSeat = memo(function MapSeat({
 }: SeatProps) {
   const { width, height, radius } = SEAT
   const name = `${seatName(seat)}, ${seat.view.score} điểm`
-  const label = price === undefined ? name : `${name}, ${formatMoney(price)}`
+  const priced = price === undefined ? name : `${name}, ${formatMoney(price)}`
+  const label = status ? `${priced}, ${TAKEN_SEATS[status].label}` : priced
+  const color = status
+    ? TAKEN_SEATS[status].color
+    : showsScores && !isSelected
+      ? bandOf(seat.view.score).color
+      : undefined
   return (
     <g
       role="gridcell"
@@ -360,6 +384,7 @@ const MapSeat = memo(function MapSeat({
       data-seat={seat.id}
       tabIndex={isCurrent ? 0 : -1}
       aria-selected={isSelected}
+      aria-disabled={isDisabled}
       aria-label={label}
       transform={`translate(${seat.x} ${seat.z}) rotate(${-seat.yaw})`}
     >
@@ -369,12 +394,14 @@ const MapSeat = memo(function MapSeat({
         width={width}
         height={height}
         rx={radius}
-        style={showsScores && !isSelected ? { fill: bandOf(seat.view.score).color } : undefined}
+        style={{ fill: color }}
       />
       {/* Ghế quay theo khán đài nhưng chữ thì luôn đứng thẳng. */}
       <g aria-hidden="true" transform={`rotate(${seat.yaw})`}>
-        {isSelected ? (
-          // Dấu tích để không phải phân biệt chỉ bằng màu, thấy được cả khi ghế còn nhỏ.
+        {/* Dấu để không phải phân biệt chỉ bằng màu, thấy được cả khi ghế còn nhỏ. */}
+        {status ? (
+          <path className="taken-mark" d={TAKEN_SEATS[status].mark} />
+        ) : isSelected ? (
           <path d="M-0.14 0.01 L-0.04 0.12 L0.15 -0.12" />
         ) : (
           showsText && (

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { Color, MathUtils, Matrix4, MeshStandardMaterial, type InstancedMesh } from 'three'
+import { TAKEN_SEATS, type TakenStatus } from '../takenSeats'
 import { bandOf } from '../seatView'
 import type { Seat } from '../venueLayout'
 import type { SeatModel } from './seatModel'
@@ -16,6 +17,7 @@ type Props = {
   seats: Seat[]
   model: SeatModel
   selectedSeats: Seat[]
+  taken?: ReadonlyMap<number, TakenStatus>
   hoveredSeat: Seat | null
   showsScores: boolean
   interactive: boolean
@@ -25,7 +27,7 @@ type Props = {
 
 /** Vẽ mọi ghế bằng InstancedMesh: card đồ hoạ nhận hình một lần rồi lặp lại ở từng vị trí. */
 export function Seats(props: Props) {
-  const { model, selectedSeats, hoveredSeat, showsScores } = props
+  const { model, selectedSeats, taken, hoveredSeat, showsScores } = props
   // Khán giả và camera thường ở phía sau nhìn tới, nên vẽ hàng sau cùng trước. Chỗ nào ghế gần đã
   // che thì card đồ hoạ bỏ qua ghế xa, khỏi tô rồi lại tô đè.
   const seats = useMemo(() => props.seats.toReversed(), [props.seats])
@@ -75,6 +77,7 @@ export function Seats(props: Props) {
             seats={seats}
             part={part}
             selectedSeats={selectedSeats}
+            taken={taken}
             hoveredSeat={hoveredSeat}
             showsScores={showsScores}
           />
@@ -123,12 +126,15 @@ function SeatPart({ seats, part }: { seats: Seat[]; part: Part }) {
   )
 }
 
-type FabricProps = Pick<Props, 'seats' | 'selectedSeats' | 'hoveredSeat' | 'showsScores'> & {
+type FabricProps = Pick<
+  Props,
+  'seats' | 'selectedSeats' | 'taken' | 'hoveredSeat' | 'showsScores'
+> & {
   part: Part
 }
 
 /** Phần vải đổi màu theo trạng thái và điểm của từng ghế. */
-function FabricPart({ seats, part, selectedSeats, hoveredSeat, showsScores }: FabricProps) {
+function FabricPart({ seats, part, selectedSeats, taken, hoveredSeat, showsScores }: FabricProps) {
   const meshRef = usePlacedSeats(seats, part)
   const invalidate = useThree((three) => three.invalidate)
   // Màu của từng ghế được nhân với màu chất liệu, nên chất liệu phải trắng thì màu mới ra đúng.
@@ -145,15 +151,17 @@ function FabricPart({ seats, part, selectedSeats, hoveredSeat, showsScores }: Fa
     const normal =
       part.material instanceof MeshStandardMaterial ? part.material.color : new Color('white')
     const selected = new Set(selectedSeats)
-    const scoreColor = new Color()
+    const color = new Color()
     seats.forEach((seat, i) => {
-      if (selected.has(seat)) mesh.setColorAt(i, SELECTED)
+      const status = taken?.get(seat.id)
+      if (status) mesh.setColorAt(i, color.set(TAKEN_SEATS[status].color))
+      else if (selected.has(seat)) mesh.setColorAt(i, SELECTED)
       else if (seat === hoveredSeat) mesh.setColorAt(i, showsScores ? HOVERED_SCORE : HOVERED)
-      else mesh.setColorAt(i, showsScores ? scoreColor.set(bandOf(seat.view.score).color) : normal)
+      else mesh.setColorAt(i, showsScores ? color.set(bandOf(seat.view.score).color) : normal)
     })
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
     invalidate()
-  }, [meshRef, seats, part, material, selectedSeats, hoveredSeat, showsScores, invalidate])
+  }, [meshRef, seats, part, material, selectedSeats, taken, hoveredSeat, showsScores, invalidate])
 
   return (
     <instancedMesh

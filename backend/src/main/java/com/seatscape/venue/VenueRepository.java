@@ -134,6 +134,8 @@ class VenueRepository {
   /** Lưu được hết các phòng, hoặc không phòng nào. */
   @Transactional
   void saveAll(List<NamedVenue> loaded) {
+    // Có thể đã có người đang giữ ghế. Cho họ chờ, để không khoá ghế chéo thứ tự với họ.
+    jdbc.sql("LOCK TABLE session_seats IN EXCLUSIVE MODE").update();
     loaded.forEach(this::save);
   }
 

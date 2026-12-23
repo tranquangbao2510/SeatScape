@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
+import type { TakenStatus } from '../takenSeats'
 import type { Seat, VenueLayout } from '../venueLayout'
 import { CameraRig } from './CameraRig'
 import { drawDistance, OVERVIEW_FOV } from './overview'
@@ -12,6 +13,8 @@ import { useSeatModel } from './useSeatModel'
 type Props = {
   layout: VenueLayout
   selectedSeats: Seat[]
+  /** Ghế không chọn được. Bỏ trống khi chỉ xem phòng. */
+  taken?: ReadonlyMap<number, TakenStatus>
   hoveredSeat: Seat | null
   /** Ghế đang ngồi thử, `null` là đang đứng nhìn toàn cảnh. */
   viewedSeat: Seat | null
@@ -26,6 +29,7 @@ type Props = {
 export default function VenueScene({
   layout,
   selectedSeats,
+  taken,
   hoveredSeat,
   viewedSeat,
   showsScores,
@@ -53,6 +57,7 @@ export default function VenueScene({
         seats={layout.seats}
         model={seatModel}
         selectedSeats={selectedSeats}
+        taken={taken}
         hoveredSeat={hoveredSeat}
         showsScores={showsScores}
         // Ngồi trong ghế thì kéo để nhìn quanh, không chọn ghế, tránh chạm nhầm.

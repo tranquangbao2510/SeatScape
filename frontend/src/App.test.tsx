@@ -1,7 +1,8 @@
-import { fireEvent, screen, within } from '@testing-library/react'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { act, fireEvent, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { Account } from './account/account'
-import type { EventDetail, SeatOffer, SessionDetail } from './event/events'
+import type { EventDetail, SessionDetail } from './event/events'
+import type { Availability } from './event/holds'
 import { openPage } from './openPage'
 import { cinemaLayout } from './venue/testLayout'
 
@@ -45,11 +46,11 @@ const SESSION: SessionDetail = {
   onSale: true,
 }
 const LAYOUT = cinemaLayout(3)
-const OFFERS: SeatOffer[] = LAYOUT.seats.map(({ id, row }) => ({
+const PRICES = LAYOUT.seats.map(({ id, row }) => ({
   seatId: id,
   price: row === 'C' ? 80_000 : 50_000,
-  status: 'AVAILABLE',
 }))
+const ALL_FREE: Availability = { onSale: true, maxSeats: 8, held: [], sold: [], myHold: null }
 
 const PASSWORD = 'mat-khau-dung'
 
@@ -57,6 +58,7 @@ const PASSWORD = 'mat-khau-dung'
 let account: Account | null
 let role: Account['role']
 let session: SessionDetail
+let availability: Availability | null
 let adminStatus: number
 let requests: { path: string; init: RequestInit | undefined }[]
 
@@ -66,6 +68,7 @@ beforeEach(() => {
   account = null
   role = 'USER'
   session = SESSION
+  availability = ALL_FREE
   adminStatus = 200
   requests = []
   document.cookie = 'XSRF-TOKEN=ma-csrf'
@@ -73,7 +76,7 @@ beforeEach(() => {
     'fetch',
     vi.fn(async (path: string, init?: RequestInit) => {
       requests.push({ path, init })
-      if (init?.method === 'POST') {
+      if (init?.method) {
         const { headers } = init as { headers: Record<string, string> }
         if (headers['X-XSRF-TOKEN'] !== 'ma-csrf') return new Response(null, { status: 403 })
       }
@@ -104,7 +107,26 @@ beforeEach(() => {
         case '/api/sessions/1/layout':
           return Response.json(LAYOUT)
         case '/api/sessions/1/availability':
-          return Response.json(OFFERS)
+          // null là backend hỏng.
+          if (!availability) return new Response(null, { status: 502 })
+          return Response.json(availability)
+        case '/api/sessions/1/prices':
+          return Response.json(PRICES)
+        case '/api/sessions/1/holds': {
+          if (!account) return new Response(null, { status: 401 })
+          if (!availability) return new Response(null, { status: 502 })
+          if (init?.method === 'DELETE') {
+            availability = { ...availability, myHold: null }
+            return Response.json(availability)
+          }
+          const { seatIds } = JSON.parse(init!.body as string) as { seatIds: number[] }
+          const { held } = availability
+          const taken = seatIds.filter((id) => held.includes(id))
+          if (taken.length) return Response.json({ seatIds: taken }, { status: 409 })
+          const total = seatIds.length * 50_000
+          availability = { ...availability, myHold: { seatIds, total, msLeft: 600_000 } }
+          return Response.json(availability)
+        }
         case '/api/admin/sessions':
           if (adminStatus !== 200) return new Response(null, { status: adminStatus })
           return Response.json([
@@ -154,10 +176,171 @@ test('đi từ danh sách sự kiện tới sơ đồ ghế của một suất, 
   expect(screen.getByText(/^Giá vé: 80\.000\s₫$/)).toBeInTheDocument()
 })
 
-test('suất đã bắt đầu thì trang chọn ghế nói rõ là ngừng bán', async () => {
+const seat = (name: string) => screen.getByRole('gridcell', { name: new RegExp(`^${name},`) })
+const pick = (name: string) => fireEvent.click(seat(name))
+const button = (name: string) => screen.getByRole('button', { name })
+
+test('suất đã bắt đầu thì nói rõ là ngừng bán và không cho chọn ghế', async () => {
   session = { ...SESSION, onSale: false }
+  availability = { ...ALL_FREE, onSale: false }
   openPage('/sessions/1')
   expect(await screen.findByText('Suất này đã ngừng bán.')).toBeInTheDocument()
+  pick('Hàng A, ghế 1')
+  expect(seat('Hàng A, ghế 1')).toHaveAttribute('aria-selected', 'false')
+  expect(seat('Hàng A, ghế 1')).toHaveAttribute('aria-disabled', 'true')
+  expect(screen.getAllByText(/không chọn ghế được/)[0]).toBeVisible()
+})
+
+test('ghế đã bán hay đang có người giữ thì có tên gọi riêng và không chọn được', async () => {
+  availability = { ...ALL_FREE, held: [1], sold: [2] }
+  openPage('/sessions/1')
+  await screen.findByRole('grid')
+
+  expect(seat('Hàng A, ghế 1')).toHaveAccessibleName(/đang có người giữ$/)
+  expect(seat('Hàng A, ghế 2')).toHaveAccessibleName(/đã bán$/)
+  for (const name of ['Hàng A, ghế 1', 'Hàng A, ghế 2']) {
+    expect(seat(name)).toHaveAttribute('aria-disabled', 'true')
+    pick(name)
+    expect(seat(name)).toHaveAttribute('aria-selected', 'false')
+  }
+  expect(button('Đăng nhập để giữ ghế')).toHaveAttribute('aria-disabled', 'true')
+})
+
+test('khách chọn ghế, đăng nhập, quay lại vẫn còn ghế đang chọn rồi giữ và bỏ giữ', async () => {
+  const router = openPage('/sessions/1')
+  await screen.findByRole('grid')
+  pick('Hàng A, ghế 1')
+  pick('Hàng B, ghế 2')
+  fireEvent.click(button('Đăng nhập để giữ ghế'))
+  await screen.findByRole('heading', { name: 'Đăng nhập' })
+  fillIn('an@example.com', PASSWORD, 'Đăng nhập')
+
+  await screen.findByRole('grid')
+  expect(router.state.location.pathname).toBe('/sessions/1')
+  expect(seat('Hàng A, ghế 1')).toHaveAttribute('aria-selected', 'true')
+  fireEvent.click(button('Giữ ghế'))
+
+  expect(await screen.findByText(/Đang giữ 2 ghế: 100\.000/)).toBeInTheDocument()
+  expect(screen.getByRole('timer')).toHaveTextContent('10:00')
+  expect(button('Đang giữ ghế')).toHaveAttribute('aria-disabled', 'true')
+  expect(requests.at(-1)!.init!.body).toBe('{"seatIds":[1,4]}')
+
+  // Chọn thêm ghế thì nhóm đang giữ vẫn còn, tới khi bấm đổi.
+  pick('Hàng C, ghế 1')
+  expect(screen.getByText(/giữ A1, B2$/)).toBeInTheDocument()
+  fireEvent.click(button('Đổi sang ghế này'))
+  expect(await screen.findByText(/Đang giữ 3 ghế/)).toBeInTheDocument()
+
+  fireEvent.click(button('Bỏ giữ'))
+  expect(await screen.findByText(/Đang chọn 3 ghế/)).toBeInTheDocument()
+  expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+})
+
+test('có người lấy trước thì nói rõ ghế nào, và không giữ ghế nào', async () => {
+  account = { email: 'an@example.com', role: 'USER' }
+  openPage('/sessions/1')
+  await screen.findByRole('grid')
+  pick('Hàng A, ghế 1')
+  pick('Hàng A, ghế 2')
+  availability = { ...ALL_FREE, held: [2] }
+  fireEvent.click(button('Giữ ghế'))
+
+  expect(await screen.findByText(/^Ghế A2 vừa có người khác lấy nên chưa giữ/)).toBeVisible()
+  expect(seat('Hàng A, ghế 1')).toHaveAttribute('aria-selected', 'true')
+  expect(seat('Hàng A, ghế 2')).toHaveAttribute('aria-selected', 'false')
+  expect(
+    await screen.findByRole('gridcell', { name: /^Hàng A, ghế 2.*có người giữ$/ }),
+  ).toBeVisible()
+
+  fireEvent.click(button('Đóng'))
+  expect(screen.queryByText(/vừa có người khác lấy/)).not.toBeInTheDocument()
+})
+
+test('hết phiên lúc bấm giữ thì đăng nhập lại rồi về đúng chỗ, ghế vẫn còn', async () => {
+  account = { email: 'an@example.com', role: 'USER' }
+  openPage('/sessions/1')
+  await screen.findByRole('grid')
+  pick('Hàng A, ghế 1')
+  account = null
+  fireEvent.click(button('Giữ ghế'))
+  await screen.findByRole('heading', { name: 'Đăng nhập' })
+  fillIn('an@example.com', PASSWORD, 'Đăng nhập')
+  await screen.findByRole('grid')
+  expect(seat('Hàng A, ghế 1')).toHaveAttribute('aria-selected', 'true')
+})
+
+describe('khi thời gian trôi', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    account = { email: 'an@example.com', role: 'USER' }
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+  const asked = () => requests.filter(({ path }) => path.endsWith('/availability')).length
+
+  test('ghế đang chọn bị người khác lấy thì tự bỏ và báo', async () => {
+    openPage('/sessions/1')
+    await screen.findByRole('grid')
+    pick('Hàng A, ghế 1')
+    pick('Hàng A, ghế 2')
+    availability = { ...ALL_FREE, sold: [1] }
+    await wait(4500)
+    expect(screen.getByText(/^Ghế A1 vừa có người khác lấy/)).toBeVisible()
+    expect(seat('Hàng A, ghế 1')).toHaveAccessibleName(/đã bán$/)
+    expect(seat('Hàng A, ghế 2')).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByText(/Đang chọn 1 ghế/)).toBeInTheDocument()
+  })
+
+  test('đếm ngược tới hết giờ thì hỏi lại ngay, báo, và vẫn giữ lựa chọn', async () => {
+    const endsAt = performance.now() + 62_000
+    const backend = {
+      ...ALL_FREE,
+      get myHold() {
+        const msLeft = endsAt - performance.now()
+        return msLeft > 0 ? { seatIds: [1], total: 50_000, msLeft } : null
+      },
+    }
+    availability = backend
+    openPage('/sessions/1')
+    const timer = await screen.findByRole('timer')
+    expect(seat('Hàng A, ghế 1')).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByText('Chỉ còn một phút giữ ghế.')).not.toBeInTheDocument()
+
+    // Mất mạng thì đồng hồ vẫn chạy, và nói là tình trạng ghế có thể đã cũ.
+    availability = null
+    await wait(12_000)
+    expect(timer).toHaveTextContent(/^0:(49|50)$/)
+    expect(screen.getByText('Chỉ còn một phút giữ ghế.')).toBeInTheDocument()
+    expect(screen.getByText(/Mất kết nối/)).toBeInTheDocument()
+
+    availability = backend
+    await wait(4100)
+    expect(screen.queryByText(/Mất kết nối/)).not.toBeInTheDocument()
+    await wait(endsAt - performance.now() - 600)
+    expect(timer).toHaveTextContent('0:01')
+    button('Bỏ giữ').focus()
+    await wait(1500)
+    // Nút vừa biến mất ngay dưới tay người dùng bàn phím.
+    expect(button('Giữ ghế')).toHaveFocus()
+    expect(screen.getByText(/^Đã hết giờ giữ ghế/)).toBeInTheDocument()
+    expect(seat('Hàng A, ghế 1')).toHaveAttribute('aria-selected', 'true')
+    expect(button('Giữ ghế')).toHaveAttribute('aria-disabled', 'false')
+  })
+
+  test('tab đang ẩn thì không hỏi, mở ra lại thì hỏi ngay', async () => {
+    openPage('/sessions/1')
+    await screen.findByRole('grid')
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    await wait(20_000)
+    expect(asked()).toBe(1)
+    hidden.mockReturnValue(false)
+    fireEvent(document, new Event('visibilitychange'))
+    await wait(10)
+    expect(asked()).toBe(2)
+    hidden.mockRestore()
+  })
 })
 
 test('sự kiện, suất hay địa chỉ không có thật thì có đường quay về', async () => {
@@ -176,6 +359,7 @@ test('đăng ký thì vào luôn tài khoản mới, đăng xuất thì về tra
   await clickLink('Đăng nhập')
   await clickLink('Tạo tài khoản')
   fillIn('an@example.com', PASSWORD, 'Tạo tài khoản')
+  await screen.findByRole('heading', { name: 'Đang mở bán' })
 
   await clickLink('Tài khoản')
   expect(await screen.findByText('Đang đăng nhập bằng an@example.com.')).toBeInTheDocument()

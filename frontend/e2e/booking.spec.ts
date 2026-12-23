@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Browser, type Page } from '@playwright/test'
 
 test.use({ viewport: { width: 1280, height: 720 } })
 
@@ -46,4 +46,80 @@ test('tạo tài khoản, tải lại trang vẫn còn đăng nhập, rồi đă
   await page.getByRole('button', { name: 'Đăng xuất' }).click()
   await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible()
   expect((await page.request.get('/api/orders/me')).status()).toBe(401)
+})
+
+const PASSWORD = 'mat-khau-thu'
+
+/** Một người mới, có cookie riêng như dùng máy khác. */
+async function newPerson(browser: Browser): Promise<Page> {
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  await page.goto('/register')
+  await page.getByLabel('Email').fill(`e2e-${randomUUID()}@example.com`)
+  await page.getByLabel('Mật khẩu').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Tạo tài khoản' }).click()
+  await expect(page.getByRole('link', { name: 'Tài khoản' })).toBeVisible()
+  return page
+}
+
+async function openMap(page: Page, path: string) {
+  await page.goto(path)
+  await page.getByRole('button', { name: 'Sơ đồ 2D' }).click()
+  await expect(page.getByRole('grid')).toBeVisible()
+}
+
+/** Bốn ghế liền nhau chưa có ai giữ, để chạy lại test ngay vẫn được. */
+async function freeSeats(page: Page): Promise<string[]> {
+  const labels = await page
+    .getByRole('gridcell', { disabled: false })
+    .evaluateAll((seats) =>
+      seats.map((seat) => seat.getAttribute('aria-label')!.split(' điểm')[0]!),
+    )
+  return labels.slice(0, 4)
+}
+
+const seatIn = (page: Page, name: string) =>
+  page.getByRole('gridcell', { name: new RegExp(`^${name} điểm`) })
+
+test('hai người giành ghế: người sau được báo ghế nào đã mất và không giữ ghế nào', async ({
+  browser,
+}) => {
+  const [an, binh] = [await newPerson(browser), await newPerson(browser)]
+  await an.goto('/')
+  await an.getByRole('link', { name: 'Trạm Cuối Trên Mây' }).click()
+  await an.getByRole('link', { name: /còn/ }).last().click()
+  await expect(an).toHaveURL(/\/sessions\/\d+$/)
+  const path = new URL(an.url()).pathname
+  await openMap(an, path)
+  await openMap(binh, path)
+  const [a, b, c] = (await freeSeats(an)) as [string, string, string]
+
+  for (const name of [b, c]) await seatIn(binh, name).click()
+  // Chặn lượt hỏi của Bình để Bình chưa kịp thấy An lấy ghế.
+  await binh.route('**/availability', (route) => route.abort())
+  for (const name of [a, b]) await seatIn(an, name).click()
+  await an.getByRole('button', { name: 'Giữ ghế' }).click()
+  await expect(an.getByRole('timer')).toHaveText(/^(10:00|9:5\d)$/)
+
+  await binh.getByRole('button', { name: 'Giữ ghế' }).click()
+  const [, row, number] = /^Hàng (\S+), ghế (\d+)/.exec(b)!
+  await expect(
+    binh.getByText(`Ghế ${row}${number} vừa có người khác lấy nên chưa giữ được ghế nào.`),
+  ).toBeVisible()
+  await expect(binh.getByRole('timer')).toHaveCount(0)
+  await binh.unroute('**/availability')
+  await expect(seatIn(binh, b)).toHaveAccessibleName(/đang có người giữ$/)
+  await expect(seatIn(binh, c)).toHaveAttribute('aria-selected', 'true')
+
+  // An tải lại trang thì vẫn đang giữ. Bỏ giữ thì Bình thấy ghế trống lại sau vài giây.
+  await an.reload()
+  await expect(an.getByRole('timer')).toHaveText(/^9:/)
+  for (const name of [a, b]) {
+    await expect(seatIn(an, name)).toHaveAttribute('aria-selected', 'true')
+  }
+  await an.getByRole('button', { name: 'Bỏ giữ' }).click()
+  await expect(an.getByRole('timer')).toHaveCount(0)
+  await expect(seatIn(binh, b)).toHaveAttribute('aria-disabled', 'false')
+  await an.context().close()
+  await binh.context().close()
 })

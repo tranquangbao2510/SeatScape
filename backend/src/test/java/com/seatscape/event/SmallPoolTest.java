@@ -52,6 +52,7 @@ class SmallPoolTest {
             "/api/events/" + event,
             "/api/sessions/" + session,
             "/api/sessions/" + session + "/layout",
+            "/api/sessions/" + session + "/prices",
             "/api/sessions/" + session + "/availability"
           }) {
         assertThat(mvc.get().uri(path)).hasStatusOk();

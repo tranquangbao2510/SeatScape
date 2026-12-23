@@ -5,8 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.seatscape.TestDatabase;
-import com.seatscape.event.EventRepository.SeatOffer;
-import com.seatscape.event.EventRepository.SeatStatus;
+import com.seatscape.event.EventRepository.SeatPrice;
 import com.seatscape.venue.VenueSeeder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -46,6 +45,7 @@ class EventApiIntegrationTest {
   @Autowired EventSeeder seeder;
   @Autowired VenueSeeder venueSeeder;
   @Autowired EventRepository events;
+  @Autowired HoldRepository holds;
   @Autowired JdbcClient jdbc;
 
   /** Đầu ngày mai ở Việt Nam: còn đủ hai suất 3:15, và chưa suất nào bắt đầu khi test chạy. */
@@ -105,10 +105,9 @@ class EventApiIntegrationTest {
     String layout = body("/api/sessions/%d/layout".formatted(id));
     assertThat(layout).isEqualTo(body("/api/venues/cinema-01/layout"));
 
-    var offers = assertThat(mvc.get().uri("/api/sessions/%d/availability".formatted(id)));
-    offers.bodyJson().extractingPath("$.length()").isEqualTo(150);
-    offers.bodyJson().extractingPath("$[0].price").isEqualTo(50_000);
-    offers.bodyJson().extractingPath("$[0].status").isEqualTo("AVAILABLE");
+    var prices = assertThat(mvc.get().uri("/api/sessions/%d/prices".formatted(id)));
+    prices.bodyJson().extractingPath("$.length()").isEqualTo(150);
+    prices.bodyJson().extractingPath("$[0].price").isEqualTo(50_000);
   }
 
   @Test
@@ -118,6 +117,7 @@ class EventApiIntegrationTest {
             "/api/events/0",
             "/api/sessions/0",
             "/api/sessions/0/layout",
+            "/api/sessions/0/prices",
             "/api/sessions/0/availability")) {
       assertThat(mvc.get().uri(path)).hasStatus(404);
     }
@@ -149,9 +149,9 @@ class EventApiIntegrationTest {
     hold(session, seats.get(1), user, Instant.now().minus(1, ChronoUnit.MINUTES));
     sell(session, seats.get(2), user);
 
-    assertThat(events.findOffers(session))
-        .extracting(SeatOffer::status)
-        .startsWith(SeatStatus.HELD, SeatStatus.AVAILABLE, SeatStatus.SOLD, SeatStatus.AVAILABLE);
+    var availability = holds.findAvailability(session, null).orElseThrow();
+    assertThat(availability.held()).containsExactly(seats.get(0));
+    assertThat(availability.sold()).containsExactly(seats.get(2));
     assertThat(events.findById(eventId).orElseThrow().sessions().getFirst().availableSeats())
         .isEqualTo(148);
 
@@ -175,8 +175,8 @@ class EventApiIntegrationTest {
     seeder.load(tomorrow, file(EVENT.replace("50000", "55000")));
 
     assertThat(sessionIds()).isEqualTo(sessionIds);
-    assertThat(events.findOffers(session))
-        .extracting(SeatOffer::price)
+    assertThat(events.findPrices(session))
+        .extracting(SeatPrice::price)
         .startsWith(50_000L, 50_000L, 55_000L, 55_000L)
         .endsWith(70_000L);
   }
@@ -229,7 +229,7 @@ class EventApiIntegrationTest {
   void removingRowsDropsFreeSeatsButNeverSoldOnes() throws Exception {
     long session = sessionIds.getFirst();
     venueSeeder.load(cinemaWithNineRows());
-    assertThat(events.findOffers(session)).hasSize(135);
+    assertThat(events.findPrices(session)).hasSize(135);
 
     long lastSeat = seatIds(session).getLast();
     sell(session, lastSeat, createUser());
@@ -277,7 +277,7 @@ class EventApiIntegrationTest {
   }
 
   private List<Long> seatIds(long session) {
-    return events.findOffers(session).stream().map(SeatOffer::seatId).toList();
+    return events.findPrices(session).stream().map(SeatPrice::seatId).toList();
   }
 
   private long createUser() {

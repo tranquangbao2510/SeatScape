@@ -14,6 +14,7 @@ window.matchMedia = (media) =>
 
 afterEach(() => {
   localStorage.clear()
+  sessionStorage.clear()
   cleanup()
   vi.unstubAllGlobals()
 })

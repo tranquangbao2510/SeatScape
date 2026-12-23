@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 class EventRepository {
 
   /** Suất còn mở bán. Dùng chung để mọi nơi hiểu "còn bán" giống nhau. */
-  private static final String ON_SALE = "(s.status = 'ON_SALE' AND s.starts_at > now())";
+  static final String ON_SALE = "(s.status = 'ON_SALE' AND s.starts_at > statement_timestamp())";
 
   private final JdbcClient jdbc;
 
@@ -67,13 +67,7 @@ class EventRepository {
       Instant startsAt,
       boolean onSale) {}
 
-  enum SeatStatus {
-    AVAILABLE,
-    HELD,
-    SOLD
-  }
-
-  record SeatOffer(long seatId, long price, SeatStatus status) {}
+  record SeatPrice(long seatId, long price) {}
 
   record AdminSession(
       long id,
@@ -199,18 +193,11 @@ class EventRepository {
   }
 
   /** Rỗng nếu không có suất này. */
-  List<SeatOffer> findOffers(long sessionId) {
+  List<SeatPrice> findPrices(long sessionId) {
     return jdbc.sql(
-            """
-            SELECT seat_id, price, status FROM session_seat_states
-            WHERE session_id = :id ORDER BY seat_id
-            """)
+            "SELECT seat_id, price FROM session_seats WHERE session_id = :id ORDER BY seat_id")
         .param("id", sessionId)
-        .query((rs, rowNum) ->
-            new SeatOffer(
-                rs.getLong("seat_id"),
-                rs.getLong("price"),
-                SeatStatus.valueOf(rs.getString("status"))))
+        .query((rs, rowNum) -> new SeatPrice(rs.getLong("seat_id"), rs.getLong("price")))
         .list();
   }
 
@@ -251,6 +238,9 @@ class EventRepository {
    */
   @Transactional
   void saveAll(List<NamedEvent> events, Instant now) {
+    // Backend nhận yêu cầu từ trước khi nạp xong. Ai bấm giữ ghế lúc này thì chờ một chút, để không
+    // giữ ghế của suất sắp bị bỏ, và không khoá ghế chéo thứ tự với các câu ở dưới.
+    jdbc.sql("LOCK TABLE session_seats IN EXCLUSIVE MODE").update();
     for (NamedEvent event : events) {
       try {
         save(event, now);
@@ -407,8 +397,7 @@ class EventRepository {
           AS prices (section, row_label, price)
         JOIN seats USING (section, row_label)
         """;
-    // Hai câu riêng, không gộp bằng DO UPDATE: DO UPDATE khoá mọi ghế kể cả ghế không đổi gì, làm
-    // người đang đặt vé phải chờ.
+    // Hai câu riêng, không gộp bằng DO UPDATE: DO UPDATE khoá mọi ghế kể cả ghế không đổi gì.
     for (String sql :
         List.of(
             """

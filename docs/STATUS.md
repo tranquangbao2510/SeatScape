@@ -1,8 +1,37 @@
 # Tiến độ
 
-**Task hiện tại:** T6 đã đạt nghiệm thu.
+**Task hiện tại:** T7 đã đạt nghiệm thu.
 
-**Task kế tiếp:** T7. Giữ ghế.
+**Task kế tiếp:** T8. Đặt vé.
+
+## T7. Giữ ghế, 23/12/2026
+
+| Điều kiện nghiệm thu | Bằng chứng |
+|---|---|
+| 200 yêu cầu cùng giành một ghế, đúng một người được | Test gửi 200 yêu cầu của 200 người cùng lúc qua API: một người nhận 200, 199 người nhận 409. Chạy lại y vậy với ghế vừa hết giờ giữ |
+| Các nhóm ghế chồng lên nhau, không ai giữ được nửa nhóm | Test 200 người giành các nhóm bốn ghế chồng nhau: ai thắng cũng có đủ bốn ghế, ai thua thì không có ghế nào |
+| Ghế hết hạn giữ lại được | Test đơn lẻ và test 200 người ở trên |
+| Thử trên PostgreSQL thật | Mọi test backend chạy trên PostgreSQL 17 thật, không phải bản giả lập |
+
+Đã thử phá từng lớp bảo vệ rồi chạy lại test, lần nào test cũng báo lỗi: bỏ khoá ghế, bỏ khoá người dùng, khoá ghế không theo thứ tự, không xét giờ hết hạn, dùng `now()`, không khoá bảng lúc nạp dữ liệu.
+
+Test: 116 test backend, 79 test giao diện, 24 test trên trình duyệt, chạy qua trên máy Windows với backend thật. Có một test trên trình duyệt cho hai người giành ghế của nhau.
+
+**Rà soát chéo:**
+- ChatGPT soi phần giành ghế. Đã sửa: chờ khoá lâu thì tính giờ hết hạn theo giờ cũ, nạp dữ liệu mẫu có thể xoá ghế vừa được giữ hoặc chờ nhau mãi với người đang giữ, mã ghế là số lẻ thập phân vẫn được nhận, câu trả lời về muộn kéo người dùng khỏi trang khác, mất mạng thì chờ mãi không báo, suất ngừng bán giữa chừng mà nút vẫn bấm được, câu trả lời về đè lên ghế vừa chọn thêm.
+- Gemini soi giao diện. Đã sửa: ghế không chọn được trong cảnh 3D quá giống ghế trống với người khó phân biệt màu, thông báo che nút trên điện thoại và có thể không được đọc lên, nút biến mất thì người dùng bàn phím mất chỗ đang đứng, chọn thêm ghế thì sơ đồ bị đẩy xuống, cảnh 3D đang ẩn vẫn tô lại màu theo con trỏ, chữ trên nút đang mờ khó đọc.
+
+**Đã xử lý từ T6:** ghế đã bán, đang giữ và suất ngừng bán không chọn được nữa; đăng nhập xong vẫn còn ghế đang chọn; `/availability` nhẹ từ khoảng 105 KB xuống dưới 100 byte khi phòng còn trống.
+
+**Để lại cho T8:**
+- Khoá theo đúng thứ tự của `HoldRepository`: dòng người dùng, rồi các ghế theo `seat_id` tăng dần. Khoá ngược là có lúc hai bên chờ nhau mãi.
+- CHECK của `session_seats` chỉ cho ghế `SOLD` gắn với đơn. Nếu đơn chờ thanh toán cần nhớ ghế của nó thì phải thêm bảng, hoặc sửa CHECK.
+- Chưa có nút đi tiếp để thanh toán.
+
+**Biết trước, chưa xử lý:**
+- Bỏ giữ rồi giữ lại thì được 10 phút mới, nên một người có thể ôm ghế mãi nếu chịu khó bấm.
+- Ghế trống trở lại hay vừa có người giữ thì người khác thấy sau tối đa khoảng 4 giây.
+- Chưa thử trên điện thoại thật và chưa nghe thử bằng trình đọc màn hình thật.
 
 ## T6. Tài khoản, sự kiện và suất diễn, 23/12/2026
 

@@ -1,5 +1,6 @@
 import { getJson } from '../api'
 import type { VenueLayout } from '../venue/venueLayout'
+import { fetchAvailability, type Availability } from './holds'
 
 /** Mọi giá tính bằng đồng, mọi thời điểm là chuỗi ISO theo giờ UTC. */
 type EventInfo = {
@@ -39,12 +40,6 @@ export type SessionDetail = {
   onSale: boolean
 }
 
-export type SeatOffer = {
-  seatId: number
-  price: number
-  status: 'AVAILABLE' | 'HELD' | 'SOLD'
-}
-
 export const TYPE_NAMES = { MOVIE: 'Phim', CONCERT: 'Concert' } as const
 
 export const fetchEvents = (_: null, signal: AbortSignal) =>
@@ -56,15 +51,23 @@ export const fetchEvent = (id: string, signal: AbortSignal) =>
 export type SessionData = {
   session: SessionDetail
   layout: VenueLayout
-  offers: ReadonlyMap<number, SeatOffer>
+  /** Giá của từng ghế, theo id. */
+  prices: ReadonlyMap<number, number>
+  availability: Availability
 }
 
 export async function fetchSession(id: string, signal: AbortSignal): Promise<SessionData> {
   const path = `/api/sessions/${encodeURIComponent(id)}`
-  const [session, layout, offers] = await Promise.all([
+  const [session, layout, prices, availability] = await Promise.all([
     getJson<SessionDetail>(path, signal),
     getJson<VenueLayout>(`${path}/layout`, signal),
-    getJson<SeatOffer[]>(`${path}/availability`, signal),
+    getJson<{ seatId: number; price: number }[]>(`${path}/prices`, signal),
+    fetchAvailability(id, signal),
   ])
-  return { session, layout, offers: new Map(offers.map((offer) => [offer.seatId, offer])) }
+  return {
+    session,
+    layout,
+    prices: new Map(prices.map(({ seatId, price }) => [seatId, price])),
+    availability,
+  }
 }

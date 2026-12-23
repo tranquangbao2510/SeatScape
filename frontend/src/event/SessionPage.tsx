@@ -3,7 +3,8 @@ import { LoadFailed } from '../LoadFailed'
 import { useLoaded } from '../useLoaded'
 import { usePageTitle } from '../usePageTitle'
 import { Venue } from '../venue/Venue'
-import { fetchSession } from './events'
+import { fetchSession, type SessionData } from './events'
+import { useSale } from './useSale'
 
 /** Chọn ghế cho một suất diễn. */
 export function SessionPage() {
@@ -15,6 +16,12 @@ export function SessionPage() {
   if (data.kind === 'failed') {
     return <LoadFailed what="suất diễn" error={data.error} onRetry={retry} />
   }
-  const { session, layout, offers } = data.value
-  return <Venue key={session.id} layout={layout} sale={{ session, offers }} />
+  return <SessionVenue key={data.value.session.id} data={data.value} />
+}
+
+function SessionVenue({ data }: { data: SessionData }) {
+  const sale = useSale(data)
+  return (
+    <Venue layout={data.layout} selectedIds={sale.selectedIds} onSelect={sale.select} sale={sale} />
+  )
 }

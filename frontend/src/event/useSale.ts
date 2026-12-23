@@ -1,0 +1,193 @@
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
+import { useAccount } from '../account/account'
+import { ApiError } from '../api'
+import { seatCode } from '../venue/seatSelection'
+import type { TakenStatus } from '../venue/takenSeats'
+import type { SessionData } from './events'
+import { fetchAvailability, holdSeats, releaseSeats, type Availability } from './holds'
+import { loadSelection, saveSelection } from './savedSelection'
+import { isHoldingSelection, receive, refuse, type SaleState } from './saleState'
+
+const ASK_EVERY_MS = 4000
+/** Hỏi hỏng chừng này lần liền thì báo là tình trạng ghế có thể đã cũ. */
+const MAX_MISSED_ANSWERS = 2
+
+type Action =
+  | { type: 'select'; seatIds: readonly number[] }
+  | { type: 'answer'; availability: Availability; now: number }
+  | { type: 'held'; availability: Availability; now: number }
+  | { type: 'released'; availability: Availability; now: number }
+  | { type: 'refused'; error: unknown }
+  | { type: 'closeNotice' }
+
+/** Chọn, giữ và bỏ giữ ghế của một suất, và luôn biết ghế nào vừa có người lấy. */
+export function useSale({ session, layout, prices, availability: first }: SessionData) {
+  const { account, setAccount } = useAccount()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+
+  const nameOf = useMemo(() => {
+    const names = new Map(layout.seats.map((seat) => [seat.id, seatCode(seat)]))
+    return (id: number) => names.get(id) ?? String(id)
+  }, [layout])
+
+  const reduce = (state: SaleState, action: Action): SaleState => {
+    switch (action.type) {
+      case 'select':
+        return { ...state, selectedIds: action.seatIds }
+      case 'answer':
+        return receive(state, action.availability, action.now, nameOf)
+      case 'held':
+        // Người dùng có thể đã chọn thêm hay bỏ bớt trong lúc chờ, đừng ghi đè.
+        return {
+          ...receive(state, action.availability, action.now, nameOf),
+          selectedIds: state.selectedIds,
+        }
+      case 'released':
+        return { ...receive(state, action.availability, action.now, nameOf), notice: null }
+      case 'refused':
+        return refuse(state, action.error, nameOf)
+      case 'closeNotice':
+        return state.notice === null ? state : { ...state, notice: null }
+    }
+  }
+  const [state, dispatch] = useReducer(reduce, null, (): SaleState => {
+    const saved = loadSelection(session.id).filter((id) => prices.has(id))
+    const blank = { ...first, held: [], sold: [], myHold: null }
+    return receive(
+      {
+        availability: blank,
+        selectedIds: saved.slice(0, first.maxSeats),
+        holdEndsAt: null,
+        notice: null,
+      },
+      first,
+      performance.now(),
+      nameOf,
+    )
+  })
+  const { availability, selectedIds, holdEndsAt, notice } = state
+  const [isSending, setIsSending] = useState(false)
+  const [isStale, setIsStale] = useState(false)
+
+  useEffect(() => saveSelection(session.id, selectedIds), [session.id, selectedIds])
+
+  useEffect(() => {
+    // Đang giữ hay bỏ giữ thì không hỏi: câu trả lời cũ về sau sẽ đè lên kết quả mới.
+    if (isSending) return
+    const controller = new AbortController()
+    let timer: number | undefined
+    let isAsking = false
+    let missed = 0
+
+    const askLater = () => {
+      const untilExpiry = holdEndsAt === null ? Infinity : holdEndsAt - performance.now()
+      // Hết giờ giữ thì hỏi ngay, không chờ tới lượt.
+      timer = window.setTimeout(
+        ask,
+        untilExpiry > 0 ? Math.min(ASK_EVERY_MS, untilExpiry) : ASK_EVERY_MS,
+      )
+    }
+    const ask = async () => {
+      window.clearTimeout(timer)
+      // Tab đang ẩn thì thôi, lúc mở ra lại hỏi ngay.
+      if (document.hidden || isAsking) return
+      isAsking = true
+      try {
+        const next = await fetchAvailability(session.id, controller.signal)
+        if (controller.signal.aborted) return
+        missed = 0
+        setIsStale(false)
+        dispatch({ type: 'answer', availability: next, now: performance.now() })
+      } catch {
+        if (controller.signal.aborted) return
+        missed += 1
+        if (missed >= MAX_MISSED_ANSWERS) setIsStale(true)
+      }
+      isAsking = false
+      askLater()
+    }
+    askLater()
+    document.addEventListener('visibilitychange', ask)
+    return () => {
+      controller.abort()
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', ask)
+    }
+  }, [session.id, isSending, holdEndsAt])
+
+  /** Rời trang rồi thì câu trả lời về muộn không được đụng tới trang khác hay tài khoản. */
+  const leftRef = useRef<AbortController>(null)
+  useEffect(() => {
+    const left = new AbortController()
+    leftRef.current = left
+    return () => left.abort()
+  }, [])
+
+  const logIn = () => void navigate('/login', { state: { from: pathname } })
+
+  async function send(
+    request: () => Promise<Availability>,
+    type: 'held' | 'released',
+  ): Promise<void> {
+    const left = leftRef.current?.signal
+    if (isSending || !left) return
+    dispatch({ type: 'closeNotice' })
+    setIsSending(true)
+    try {
+      dispatch({ type, availability: await request(), now: performance.now() })
+    } catch (error) {
+      if (left.aborted) return
+      if (error instanceof ApiError && error.status === 401) {
+        // Hết phiên. Các ghế đang chọn vẫn được nhớ, đăng nhập xong thì quay lại đây.
+        setAccount(null)
+        logIn()
+        return
+      }
+      dispatch({ type: 'refused', error })
+      // Không rõ backend đã làm tới đâu, nên hỏi lại ngay.
+      await fetchAvailability(session.id, left).then(
+        (next) => dispatch({ type: 'answer', availability: next, now: performance.now() }),
+        () => {},
+      )
+    } finally {
+      setIsSending(false)
+    }
+  }
+
+  const taken: ReadonlyMap<number, TakenStatus> = useMemo(
+    () =>
+      new Map([
+        ...availability.held.map((id) => [id, 'HELD'] as const),
+        ...availability.sold.map((id) => [id, 'SOLD'] as const),
+      ]),
+    [availability],
+  )
+
+  return {
+    session,
+    prices,
+    onSale: availability.onSale,
+    maxSeats: availability.maxSeats,
+    /** Ghế không chọn được, và vì sao. */
+    taken,
+    selectedIds,
+    select: useCallback((seatIds: readonly number[]) => dispatch({ type: 'select', seatIds }), []),
+    hold: availability.myHold,
+    holdEndsAt,
+    isHoldingSelection: isHoldingSelection(state),
+    /** `true` khi chắc chắn chưa đăng nhập. */
+    needsLogin: account === null,
+    isSending,
+    isStale,
+    notice,
+    closeNotice: () => dispatch({ type: 'closeNotice' }),
+    nameOf,
+    holdSelection: () =>
+      account === null ? logIn() : void send(() => holdSeats(session.id, selectedIds), 'held'),
+    release: () => void send(() => releaseSeats(session.id), 'released'),
+  }
+}
+
+export type Sale = ReturnType<typeof useSale>

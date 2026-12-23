@@ -1,9 +1,10 @@
+import { useState } from 'react'
 import { useParams } from 'react-router'
 import { LoadFailed } from '../LoadFailed'
 import { useLoaded } from '../useLoaded'
 import { usePageTitle } from '../usePageTitle'
 import { Venue } from './Venue'
-import { fetchVenueLayout } from './venueLayout'
+import { fetchVenueLayout, type VenueLayout } from './venueLayout'
 
 /** Xem một khán phòng, không gắn với suất diễn nào. */
 export function VenuePage() {
@@ -15,5 +16,10 @@ export function VenuePage() {
   if (layout.kind === 'failed') {
     return <LoadFailed what="khán phòng" error={layout.error} onRetry={retry} />
   }
-  return <Venue key={layout.value.code} layout={layout.value} />
+  return <PreviewVenue key={layout.value.code} layout={layout.value} />
+}
+
+function PreviewVenue({ layout }: { layout: VenueLayout }) {
+  const [selectedIds, setSelectedIds] = useState<readonly number[]>([])
+  return <Venue layout={layout} selectedIds={selectedIds} onSelect={setSelectedIds} />
 }

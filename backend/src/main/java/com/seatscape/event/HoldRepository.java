@@ -1,0 +1,260 @@
+package com.seatscape.event;
+
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Giữ ghế trong lúc chờ thanh toán. Mỗi người có tối đa một nhóm ghế đang giữ trong mỗi suất.
+ *
+ * <p>Mọi giao dịch đụng tới ghế đang giữ phải khoá theo cùng một thứ tự: dòng của người dùng trước,
+ * rồi các ghế theo {@code seat_id} tăng dần. Khoá khác thứ tự thì hai giao dịch có thể chờ nhau
+ * mãi.
+ *
+ * <p>Mọi so sánh giờ đều dùng {@code statement_timestamp()} của database, trong câu chạy sau khi đã
+ * khoá xong. {@code now()} đứng yên từ đầu giao dịch, mà giao dịch có thể phải chờ khoá khá lâu.
+ */
+@Repository
+class HoldRepository {
+
+  private final JdbcClient jdbc;
+  private final Duration duration;
+  private final int maxSeats;
+
+  HoldRepository(
+      JdbcClient jdbc,
+      @Value("${seatscape.hold.duration}") Duration duration,
+      @Value("${seatscape.hold.max-seats}") int maxSeats) {
+    this.jdbc = jdbc;
+    this.duration = duration;
+    this.maxSeats = maxSeats;
+  }
+
+  /**
+   * Tình trạng ghế của một suất, theo mắt một người. Ghế không có trong {@code held}, {@code sold}
+   * hay {@code myHold} là còn trống.
+   *
+   * @param maxSeats mỗi người giữ được mấy ghế
+   * @param held ghế người khác đang giữ
+   * @param myHold {@code null} nếu không giữ ghế nào
+   */
+  record Availability(
+      boolean onSale, int maxSeats, List<Long> held, List<Long> sold, Hold myHold) {}
+
+  /**
+   * @param total đồng Việt Nam
+   * @param msLeft còn bao nhiêu mili giây. Không gửi giờ hết hạn, vì đồng hồ máy người xem có thể
+   *     sai.
+   */
+  record Hold(List<Long> seatIds, long total, long msLeft) {}
+
+  /** Có ghế đã bán hoặc người khác đang giữ, nên không giữ được ghế nào trong nhóm. */
+  static class SeatsTakenException extends RuntimeException {
+
+    private static final long serialVersionUID = 1L;
+
+    private final transient List<Long> seatIds;
+
+    SeatsTakenException(List<Long> seatIds) {
+      super("Ghế đã có người lấy: " + seatIds);
+      this.seatIds = seatIds;
+    }
+
+    List<Long> seatIds() {
+      return seatIds;
+    }
+  }
+
+  static class NotOnSaleException extends RuntimeException {
+
+    private static final long serialVersionUID = 1L;
+
+    NotOnSaleException() {
+      super("Suất này đã ngừng bán");
+    }
+  }
+
+  /**
+   * Rỗng nếu không có suất này.
+   *
+   * @param userId {@code null} nếu chưa đăng nhập
+   */
+  @Transactional(readOnly = true)
+  public Optional<Availability> findAvailability(long sessionId, Long userId) {
+    return isOnSale(sessionId).map(onSale -> readAvailability(sessionId, userId, onSale));
+  }
+
+  /**
+   * Giữ đúng các ghế này, được hết hoặc không được ghế nào. Đang giữ nhóm khác trong cùng suất thì
+   * nhóm này thay nhóm đó và dùng tiếp thời gian còn lại, nên đổi ghế không kéo dài được giờ giữ.
+   * Gọi lại với cùng các ghế thì không có gì thay đổi.
+   *
+   * @return rỗng nếu không có suất này
+   * @throws SeatsTakenException nếu có ghế không còn trống. Các ghế đang giữ từ trước vẫn còn.
+   * @throws IllegalArgumentException nếu quá nhiều ghế, hoặc có ghế không thuộc suất này
+   */
+  @Transactional
+  public Optional<Availability> hold(long sessionId, long userId, Set<Long> seatIds) {
+    if (seatIds.isEmpty() || seatIds.size() > maxSeats) {
+      throw new IllegalArgumentException("Phải chọn từ 1 đến %d ghế".formatted(maxSeats));
+    }
+    lock(sessionId, userId, seatIds);
+    Optional<Boolean> onSale = isOnSale(sessionId);
+    if (onSale.isEmpty()) return Optional.empty();
+    if (!onSale.get()) throw new NotOnSaleException();
+
+    List<LockedSeat> locked = readLocked(sessionId, userId, seatIds);
+    List<LockedSeat> wanted = locked.stream().filter(seat -> seatIds.contains(seat.id())).toList();
+    if (wanted.size() < seatIds.size()) {
+      throw new IllegalArgumentException("Có ghế không thuộc suất này");
+    }
+    List<Long> taken = wanted.stream().filter(LockedSeat::isTaken).map(LockedSeat::id).toList();
+    if (!taken.isEmpty()) throw new SeatsTakenException(taken);
+
+    OffsetDateTime currentExpiry =
+        locked.stream().map(LockedSeat::myExpiry).filter(Objects::nonNull).findFirst().orElse(null);
+    release(sessionId, userId);
+    jdbc.sql(
+            """
+            UPDATE session_seats
+            SET status = 'HELD',
+                held_by = :userId,
+                hold_expires_at =
+                  coalesce(
+                    :currentExpiry::timestamptz,
+                    statement_timestamp() + :ms * interval '1 millisecond')
+            WHERE session_id = :sessionId AND seat_id = ANY(:seatIds)
+            """)
+        .param("userId", userId)
+        .param("currentExpiry", currentExpiry)
+        .param("ms", duration.toMillis())
+        .param("sessionId", sessionId)
+        .param("seatIds", seatIds.toArray(Long[]::new))
+        .update();
+    return Optional.of(readAvailability(sessionId, userId, true));
+  }
+
+  /**
+   * Trả lại mọi ghế mình đang giữ trong suất này.
+   *
+   * @return rỗng nếu không có suất này
+   */
+  @Transactional
+  public Optional<Availability> releaseAll(long sessionId, long userId) {
+    lock(sessionId, userId, Set.of());
+    release(sessionId, userId);
+    return isOnSale(sessionId).map(onSale -> readAvailability(sessionId, userId, onSale));
+  }
+
+  /**
+   * @param isTaken đã bán, hoặc người khác đang giữ và chưa hết hạn
+   * @param myExpiry {@code null} nếu mình không giữ ghế này, hoặc đã hết hạn
+   */
+  private record LockedSeat(long id, boolean isTaken, OffsetDateTime myExpiry) {}
+
+  /**
+   * Khoá các ghế muốn lấy và các ghế mình đang giữ, trong cùng một câu để thứ tự khoá luôn tăng
+   * dần. Khoá người dùng trước để hai tab của cùng một người không cùng lúc giữ hai nhóm.
+   */
+  private void lock(long sessionId, long userId, Set<Long> seatIds) {
+    jdbc.sql("SELECT id FROM users WHERE id = :userId FOR NO KEY UPDATE")
+        .param("userId", userId)
+        .query(Long.class)
+        .single();
+    jdbc.sql(
+            """
+            SELECT seat_id FROM session_seats
+            WHERE session_id = :sessionId AND (seat_id = ANY(:seatIds) OR held_by = :userId)
+            ORDER BY seat_id
+            FOR UPDATE
+            """)
+        .param("userId", userId)
+        .param("sessionId", sessionId)
+        .param("seatIds", seatIds.toArray(Long[]::new))
+        .query(Long.class)
+        .list();
+  }
+
+  private List<LockedSeat> readLocked(long sessionId, long userId, Set<Long> seatIds) {
+    return jdbc.sql(
+            """
+            SELECT seat_id,
+                   status = 'SOLD' OR (status = 'HELD' AND held_by <> :userId) AS is_taken,
+                   CASE WHEN held_by = :userId THEN hold_expires_at END AS my_expiry
+            FROM session_seat_states
+            WHERE session_id = :sessionId AND (seat_id = ANY(:seatIds) OR held_by = :userId)
+            """)
+        .param("userId", userId)
+        .param("sessionId", sessionId)
+        .param("seatIds", seatIds.toArray(Long[]::new))
+        .query((rs, rowNum) ->
+            new LockedSeat(
+                rs.getLong("seat_id"),
+                rs.getBoolean("is_taken"),
+                rs.getObject("my_expiry", OffsetDateTime.class)))
+        .list();
+  }
+
+  private void release(long sessionId, long userId) {
+    jdbc.sql(
+            """
+            UPDATE session_seats
+            SET status = 'AVAILABLE', held_by = NULL, hold_expires_at = NULL
+            WHERE session_id = :sessionId AND held_by = :userId
+            """)
+        .param("sessionId", sessionId)
+        .param("userId", userId)
+        .update();
+  }
+
+  private Optional<Boolean> isOnSale(long sessionId) {
+    return jdbc.sql(
+            "SELECT %s FROM event_sessions s WHERE s.id = :id".formatted(EventRepository.ON_SALE))
+        .param("id", sessionId)
+        .query(Boolean.class)
+        .optional();
+  }
+
+  private Availability readAvailability(long sessionId, Long userId, boolean onSale) {
+    record Seat(long id, long price, boolean isSold, boolean isMine, long msLeft) {}
+    List<Seat> seats =
+        jdbc.sql(
+                """
+                SELECT seat_id, price, status = 'SOLD' AS is_sold,
+                       held_by IS NOT DISTINCT FROM :userId::bigint AND status = 'HELD' AS is_mine,
+                       extract(epoch FROM hold_expires_at - statement_timestamp()) * 1000 AS ms_left
+                FROM session_seat_states
+                WHERE session_id = :sessionId AND status <> 'AVAILABLE'
+                ORDER BY seat_id
+                """)
+            .param("userId", userId)
+            .param("sessionId", sessionId)
+            .query((rs, rowNum) ->
+                new Seat(
+                    rs.getLong("seat_id"),
+                    rs.getLong("price"),
+                    rs.getBoolean("is_sold"),
+                    rs.getBoolean("is_mine"),
+                    rs.getLong("ms_left")))
+            .list();
+    List<Seat> mine = seats.stream().filter(Seat::isMine).toList();
+    return new Availability(
+        onSale,
+        maxSeats,
+        seats.stream().filter(seat -> !seat.isSold() && !seat.isMine()).map(Seat::id).toList(),
+        seats.stream().filter(Seat::isSold).map(Seat::id).toList(),
+        mine.isEmpty()
+            ? null
+            : new Hold(
+                mine.stream().map(Seat::id).toList(),
+                mine.stream().mapToLong(Seat::price).sum(),
+                mine.getFirst().msLeft()));
+  }
+}

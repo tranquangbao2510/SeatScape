@@ -40,6 +40,7 @@ class SecurityConfig {
                     "/api/events/**",
                     "/api/sessions/*",
                     "/api/sessions/*/layout",
+                    "/api/sessions/*/prices",
                     "/api/sessions/*/availability",
                     "/api/venues/*/layout")
                 .permitAll()
