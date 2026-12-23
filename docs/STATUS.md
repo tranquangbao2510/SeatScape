@@ -1,8 +1,30 @@
 # Tiến độ
 
-**Task hiện tại:** nâng cấp giao diện: ghế 3D, sân ngoài trời, trang chỉnh sơ đồ, phần giới hạn số lần gọi và phần sửa lỗi mua vé đã có code, còn phần kiểm tra trên máy Windows. T0 đến T9 đã đạt nghiệm thu.
+**Task hiện tại:** nâng cấp giao diện: ghế 3D, sân ngoài trời, trang chỉnh sơ đồ, phần giới hạn số lần gọi, phần sửa lỗi mua vé và phần mua vé thử như khách lạ đã có code, còn phần kiểm tra trên máy Windows. T0 đến T9 đã đạt nghiệm thu.
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
+
+## Mua vé thử như khách lạ, 24/12/2026
+
+Đi trọn luồng bằng trình duyệt với backend và PostgreSQL thật: trang chủ, chọn suất, chọn ghế, tạo tài khoản, giữ ghế, thanh toán, xem vé. Thử ở cả ba nơi diễn, mỗi nơi trên khổ máy tính và khổ điện thoại. Chọn ghế bằng cả ba cách: cảnh 3D, sơ đồ 2D, tư vấn ghế.
+
+Đã thử thêm: bấm lùi, tải lại trang, bấm đúp, nhập sai, địa chỉ sai, chọn quá 8 ghế, hết giờ giữ, bị từ chối, mất câu trả lời lúc trả tiền, mất mạng, máy chủ tắt, mở hai tab, có người lấy mất ghế, suất ngừng bán, suất hết ghế.
+
+| Lỗi cũ | Bây giờ | Bằng chứng |
+|---|---|---|
+| Đăng nhập giữa lúc chọn ghế, hoặc bấm "Quay lại chọn ghế" ở trang trả tiền, thì trang chọn ghế nằm hai lần trong lịch sử. Bấm lùi lần đầu trông như bị đơ | Bấm lùi một cái là về trang sự kiện | Test giao diện, test trên trình duyệt |
+| Đăng xuất rồi người khác đăng nhập trong cùng tab thì trang báo "Ghế E1 vừa có người khác lấy", dù người đó chưa chọn ghế nào | Đăng xuất là quên các ghế đã chọn | Test giao diện, và thử trên trình duyệt |
+
+Đã thử bỏ từng chỗ sửa rồi chạy lại test, lần nào test cũng báo lỗi.
+
+Test: 175 test giao diện, 29 test trên trình duyệt, chạy qua trên máy cloud (Linux). Không đổi backend nên không chạy lại test backend. Không đổi database.
+
+**Chưa làm:**
+- Chưa thử trên máy Windows và điện thoại thật. AI đọc câu trong lần thử này là bản giả, không gọi Google.
+- Các chỗ xấu hoặc khó hiểu về giao diện chỉ ghi lại, chưa sửa, để dành cho phần nâng cấp giao diện.
+
+**Biết trước, chưa xử lý:**
+- Đăng xuất chỉ quên ghế đã chọn trong tab đó. Tab khác đang mở sẵn vẫn nhớ tới khi đóng.
 
 ## Sửa lỗi giữ ghế và mua vé, 24/12/2026
 

@@ -341,6 +341,44 @@ test('khách chọn ghế, đăng nhập, quay lại vẫn còn ghế đang ch�
   expect(screen.queryByRole('timer')).not.toBeInTheDocument()
 })
 
+test('đăng nhập hay xem trang trả tiền rồi quay lại thì bấm lùi một cái là về trang sự kiện', async () => {
+  const router = openPage('/events/7')
+  await clickLink(/^14:00/)
+  await screen.findByRole('grid')
+  pick('Hàng A, ghế 1')
+  fireEvent.click(button('Đăng nhập để giữ ghế'))
+  await clickLink('Tạo tài khoản')
+  await screen.findByRole('heading', { name: 'Tạo tài khoản' })
+  fillIn('an@example.com', PASSWORD, 'Tạo tài khoản')
+
+  await screen.findByRole('grid')
+  fireEvent.click(button('Giữ ghế'))
+  fireEvent.click(await screen.findByRole('button', { name: 'Thanh toán' }))
+  await clickLink('Quay lại chọn ghế')
+  await screen.findByRole('grid')
+
+  await router.navigate(-1)
+  expect(await screen.findByText('Mô tả phim')).toBeInTheDocument()
+})
+
+test('đăng xuất thì người đăng nhập sau không thấy ghế của người trước', async () => {
+  account = { email: 'an@example.com', role: 'USER' }
+  const router = openPage('/sessions/1')
+  await screen.findByRole('grid')
+  pick('Hàng A, ghế 1')
+  await clickLink('Tài khoản')
+  fireEvent.click(await screen.findByRole('button', { name: 'Đăng xuất' }))
+  await screen.findByRole('heading', { name: 'Đăng nhập' })
+
+  // Ghế An chọn giờ có người giữ.
+  availability = { ...ALL_FREE, held: [1] }
+  fillIn('binh@example.com', PASSWORD, 'Đăng nhập')
+  await screen.findByText('Đang đăng nhập bằng binh@example.com.')
+  await router.navigate('/sessions/1')
+  await screen.findByRole('grid')
+  expect(screen.queryByText(/người khác lấy/)).not.toBeInTheDocument()
+})
+
 test('có người lấy trước thì nói rõ ghế nào, và không giữ ghế nào', async () => {
   account = { email: 'an@example.com', role: 'USER' }
   openPage('/sessions/1')

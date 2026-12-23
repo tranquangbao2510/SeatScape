@@ -52,6 +52,29 @@ test('tạo tài khoản, tải lại trang vẫn còn đăng nhập, rồi đă
 
 const PASSWORD = 'mat-khau-thu'
 
+test('đăng nhập giữa lúc chọn ghế thì ghế còn nguyên, bấm lùi một cái là về trang sự kiện', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Trạm Cuối Trên Mây' }).click()
+  await page.getByRole('link', { name: /còn/ }).last().click()
+  await page.getByRole('button', { name: 'Sơ đồ 2D' }).click()
+  await page.getByRole('gridcell', { disabled: false }).first().click()
+  await page.getByRole('button', { name: 'Đăng nhập để giữ ghế' }).click()
+  await page.getByRole('link', { name: 'Tạo tài khoản' }).click()
+  await expect(page.getByRole('heading', { name: 'Tạo tài khoản' })).toBeVisible()
+  await page.getByLabel('Email').fill(`e2e-${randomUUID()}@example.com`)
+  await page.getByLabel('Mật khẩu').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Tạo tài khoản' }).click()
+
+  await expect(page.getByRole('button', { name: 'Giữ ghế' })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Ghế đang chọn' }).getByRole('listitem')).toHaveCount(
+    1,
+  )
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Chọn suất' })).toBeVisible()
+})
+
 /** Một người mới, có cookie riêng như dùng máy khác. */
 async function newPerson(browser: Browser): Promise<Page> {
   const context = await browser.newContext()

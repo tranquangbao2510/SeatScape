@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { fetchAccount, useAccount } from '../account/account'
 import { ApiError } from '../api'
+import { BackLink } from '../BackLink'
 import { Countdown } from '../event/Countdown'
 import { fetchSession, type SessionData } from '../event/events'
 import { fetchAvailability, type Hold } from '../event/holds'
@@ -219,9 +220,7 @@ function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
         </button>
       </form>
       <p>
-        <Link to={`/sessions/${session.id}`} replace>
-          Quay lại chọn ghế
-        </Link>
+        <BackLink to={`/sessions/${session.id}`}>Quay lại chọn ghế</BackLink>
       </p>
     </main>
   )
@@ -237,7 +236,7 @@ function NothingToPay({ sessionId, reason }: { sessionId: number; reason: string
         {reason}
       </h1>
       <p>
-        <Link to={`/sessions/${sessionId}`}>Chọn ghế</Link>
+        <BackLink to={`/sessions/${sessionId}`}>Chọn ghế</BackLink>
       </p>
       <p>
         Nếu vừa thanh toán xong thì vé nằm ở <Link to="/account">Vé của tôi</Link>.

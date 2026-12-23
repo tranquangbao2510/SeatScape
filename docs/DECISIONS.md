@@ -337,3 +337,9 @@ Các mốc C-value này viết cho sân vận động và mới có nguồn th�
 **Mất câu trả lời lúc giữ hay bỏ giữ thì trang nhớ là mình đã muốn nhóm ghế nào.** Lần hỏi sau thấy đúng nhóm đó thì coi như đã xong và bỏ dòng báo lỗi, chưa đúng thì vẫn báo để người dùng bấm lại.
 
 **Thấy không còn giữ ghế nào thì hỏi xem ai đang đăng nhập rồi mới kết luận.** `/availability` mở cho cả khách nên không báo lỗi khi đã đăng xuất ở tab khác, chỉ nói là không giữ ghế nào.
+
+## 24/12/2026, đường quay lại và ghế đã chọn
+
+**Đăng nhập xong thì lùi thật một bước, không mở thêm trang cũ.** Mở thêm thì trang chọn ghế nằm hai lần liền trong lịch sử và nút lùi trông như bị đơ. Chỉ lùi khi trang trước đúng là trang cần về, điều này được ghi kèm lúc chuyển trang (`isPrevious`). Bị đưa thẳng tới trang đăng nhập, ví dụ mở link trang trả tiền khi chưa đăng nhập, thì vẫn mở trang cần tới như cũ.
+
+**Đăng xuất là quên ghế đã chọn, còn hết phiên thì vẫn nhớ.** Bấm đăng xuất nghĩa là người này đã xong, người dùng sau có thể là người khác. Hết phiên giữa chừng thì thường vẫn là người đó, bắt chọn lại từ đầu là vô lý. Ghế đang giữ không mất: đăng nhập lại là thấy.

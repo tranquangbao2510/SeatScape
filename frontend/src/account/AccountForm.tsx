@@ -1,6 +1,7 @@
-import { useState, type SubmitEvent } from 'react'
-import { Link, Navigate, useLocation } from 'react-router'
+import { useEffect, useRef, useState, type SubmitEvent } from 'react'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../api'
+import type { CameFrom } from '../cameFrom'
 import { formatWait } from '../format'
 import { usePageTitle } from '../usePageTitle'
 import { logIn, register, useAccount } from './account'
@@ -26,10 +27,10 @@ export function AccountForm({ mode }: { mode: 'login' | 'register' }) {
   const [error, setError] = useState<string | null>(null)
   const [isSending, setIsSending] = useState(false)
   // Chỉ nhận từ trang khác trong app, không lấy từ địa chỉ, để không ai gài link dẫn ra ngoài.
-  const state = useLocation().state as { from?: string } | null
+  const state = useLocation().state as CameFrom | null
   usePageTitle(title)
 
-  if (account) return <Navigate to={state?.from ?? '/'} replace />
+  if (account) return <LeaveForm state={state} />
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -80,4 +81,21 @@ export function AccountForm({ mode }: { mode: 'login' | 'register' }) {
       </p>
     </main>
   )
+}
+
+/** Về lại trang đang xem trước khi đăng nhập. */
+function LeaveForm({ state }: { state: CameFrom | null }) {
+  const navigate = useNavigate()
+  const hasLeftRef = useRef(false)
+  const isPrevious = state?.isPrevious === true
+
+  // Mở lại trang đó lần nữa thì nó nằm hai lần trong lịch sử, bấm lùi một cái trông như bị đơ.
+  useEffect(() => {
+    // StrictMode chạy hiệu ứng hai lần, đừng lùi hai trang.
+    if (!isPrevious || hasLeftRef.current) return
+    hasLeftRef.current = true
+    void navigate(-1)
+  }, [isPrevious, navigate])
+
+  return isPrevious ? null : <Navigate to={state?.from ?? '/'} replace />
 }

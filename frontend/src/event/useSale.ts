@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { useLocation, useNavigate } from 'react-router'
 import { useAccount } from '../account/account'
 import { ApiError } from '../api'
+import type { CameFrom } from '../cameFrom'
 import { seatCode } from '../venue/seatSelection'
 import type { TakenStatus } from '../venue/takenSeats'
 import type { SessionData } from './events'
@@ -144,7 +145,8 @@ export function useSale(
     return () => left.abort()
   }, [])
 
-  const logIn = () => void navigate('/login', { state: { from: pathname } })
+  const cameFrom: CameFrom = { from: pathname, isPrevious: true }
+  const logIn = () => void navigate('/login', { state: cameFrom })
 
   async function send(
     request: () => Promise<Availability>,
@@ -210,7 +212,7 @@ export function useSale(
       account === null
         ? logIn()
         : void send(() => holdSeats(session.id, selectedIds), 'held', selectedIds),
-    pay: () => void navigate(`/sessions/${session.id}/checkout`),
+    pay: () => void navigate(`/sessions/${session.id}/checkout`, { state: cameFrom }),
     release: () => void send(() => releaseSeats(session.id), 'released', []),
   }
 }

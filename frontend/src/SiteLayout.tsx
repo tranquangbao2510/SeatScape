@@ -1,5 +1,6 @@
 import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { useAccount } from './account/account'
+import type { CameFrom } from './cameFrom'
 
 /** Hai link ở góc phải trên của mọi trang. */
 export function SiteLayout() {
@@ -7,7 +8,9 @@ export function SiteLayout() {
   const { pathname, state } = useLocation()
   // Đăng nhập xong thì về lại trang đang xem. Đang ở trang đăng nhập sẵn thì giữ chỗ cũ.
   const isLoggingIn = pathname === '/login' || pathname === '/register'
-  const loginState: unknown = isLoggingIn ? state : { from: pathname }
+  const loginState = isLoggingIn
+    ? (state as CameFrom | null)
+    : ({ from: pathname, isPrevious: true } satisfies CameFrom)
   return (
     <>
       <nav className="site-nav" aria-label="Trang chính">

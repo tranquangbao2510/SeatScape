@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { forgetSelections } from '../event/savedSelection'
 import { OrderList } from '../order/OrderList'
 import { usePageTitle } from '../usePageTitle'
 import { logOut, useAccount } from './account'
@@ -20,6 +21,7 @@ export function AccountPage() {
       setIsLeaving(false)
       return
     }
+    forgetSelections()
     // RequireAccount thấy không còn ai đăng nhập thì tự đưa về trang đăng nhập.
     setAccount(null)
   }
