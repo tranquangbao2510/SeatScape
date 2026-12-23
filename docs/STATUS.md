@@ -8,12 +8,12 @@
 
 | Điều kiện nghiệm thu | Bằng chứng |
 |---|---|
-| Test bằng các ca tính tay | Test với các hình có góc 45°, 90°, năm giá trị C-value tính tay, và ghế B8 trong phòng thật cộng tay ra 77 điểm. Ngoài ra một đoạn Python viết riêng, tính bằng phân số, cho 80 ghế nửa trái và giữa phòng, khớp cả 80 |
+| Test bằng các ca tính tay | Test với các hình có góc 45°, 90°, năm giá trị C-value tính tay, và ghế B8 của phòng bậc 0,3 m cộng tay ra 77 điểm. Ngoài ra một đoạn Python viết riêng, tính bằng phân số, cho 80 ghế nửa trái và giữa phòng, khớp cả 80 |
 | Hai ghế đối xứng có điểm bằng nhau | Test mọi cặp ghế trái, phải trong phòng 14 và 15 ghế mỗi hàng |
 | Hàng đầu xử lý đúng | Hàng đầu của mỗi khu không có C-value và được 100 điểm che khuất |
 | Điểm luôn từ 0 đến 100 | Test các vị trí vô lý như cách 5 km hay cao 300 m, và ràng buộc CHECK trong database |
 
-Phòng hiện tại: thấp nhất 66 điểm (A1, A15), cao nhất 83 điểm (ghế số 8 ở các hàng từ G đến J).
+Phòng hiện tại: thấp nhất 66 điểm (A1, A15), cao nhất 99 điểm (G8).
 
 Test: 44 test backend, 30 test giao diện, 8 test trên trình duyệt, chạy qua trên máy Windows với backend thật.
 
@@ -23,7 +23,6 @@ Test: 44 test backend, 30 test giao diện, 8 test trên trình duyệt, chạy 
 
 **Biết trước, chưa xử lý:**
 - Điểm ứng với từng mốc và trọng số chưa được kiểm chứng với người xem thật.
-- Phòng mẫu có bậc thấp nên phần lớn hàng ghế không đạt mốc che khuất của UNIC. Xem `docs/DECISIONS.md`.
 - C-value lấy hàng liền trước trong cùng khu và giả định hàng thẳng. T4 có hàng cong và nhiều khu nên phải xem lại.
 - Nạp nhiều file phòng chưa nằm trong một giao dịch: file sau lỗi ở database thì file trước đã được ghi. Sửa ở T6, khi suất chiếu bắt đầu giữ khoá ngoại tới ghế.
 - Rời ghế ngồi thử bằng bàn phím thì mất vị trí đang đứng trên trang, sửa cùng phần bàn phím ở T5.

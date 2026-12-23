@@ -13,7 +13,7 @@
         "seatsPerRow": 15,
         "firstRowZ": 6,
         "rowDepth": 1.1,
-        "riserHeight": 0.3,
+        "riserHeight": 0.5,
         "seatSpacing": 0.6,
         "aislesAfterSeat": [4, 11],
         "aisleWidth": 1.2

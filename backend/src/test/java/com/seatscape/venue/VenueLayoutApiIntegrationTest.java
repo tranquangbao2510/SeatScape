@@ -46,9 +46,9 @@ class VenueLayoutApiIntegrationTest {
     body.extractingPath("$.seats[149].row").isEqualTo("J");
     body.extractingPath("$.seats[149].segment").isEqualTo(3);
     body.extractingPath("$.formulaVersion").isEqualTo("cinema-2");
-    body.extractingPath("$.seats[22].view.score").isEqualTo(77);
-    body.extractingPath("$.seats[22].view.scores.horizontalAngle").isEqualTo(52);
-    body.extractingPath("$.seats[22].view.cValueMm").isEqualTo(176);
+    body.extractingPath("$.seats[22].view.score").isEqualTo(80);
+    body.extractingPath("$.seats[22].view.scores.horizontalAngle").isEqualTo(51);
+    body.extractingPath("$.seats[22].view.cValueMm").isEqualTo(345);
     body.extractingPath("$.seats[7].view.cValueMm").isNull();
   }
 
@@ -72,7 +72,7 @@ class VenueLayoutApiIntegrationTest {
 
   @Test
   void raisingTheRowsInTheFileScoresTheSeatsAgain() throws Exception {
-    seeder.load(cinemaFileReplacing("\"riserHeight\": 0.3", "\"riserHeight\": 0"));
+    seeder.load(cinemaFileReplacing("\"riserHeight\": 0.5", "\"riserHeight\": 0"));
 
     SeatView flat = seats().get(22).view();
     // Sàn phẳng: C = 6 * 0,5 / 7,1 - 0,5 = -0,077 m, bị che.

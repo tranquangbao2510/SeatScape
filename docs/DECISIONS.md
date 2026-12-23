@@ -83,7 +83,7 @@ Nguồn: [SMPTE EG 18-1994](https://pub.smpte.org/doc/eg18/19940325-pub/eg0018-1
 
 **C-value theo UNIC, không theo mốc 60, 80, 120 mm ở mục 5.5 của kế hoạch** (Bảo chốt 23/12/2026). UNIC viết riêng cho rạp phim, còn mốc của kế hoạch là mốc hay gặp ở sân vận động. Cách đo của UNIC cũng là cách code đang làm: mắt cao 1,2 m, nhìn tới mép dưới màn hình, đo ở vị trí mắt người hàng trước. Bốn mức của UNIC ứng với 100, từ 60, từ 20 và dưới 20 điểm.
 
-**Hệ quả:** không hàng nào trong phòng hiện tại đạt mức tốt, từ hàng F trở ra sau là không đạt. Muốn mọi hàng từ 150 mm trở lên thì bậc phải cao 0,49 m, từ 200 mm trở lên thì 0,63 m, thay vì 0,3 m như bây giờ.
+**Bậc của phòng mẫu nâng từ 0,3 m lên 0,5 m** để hợp với mốc UNIC. Với bậc 0,3 m, từ hàng F trở ra sau là không đạt. Với 0,5 m, hàng thấp nhất (J) có 154 mm, tức là mọi hàng đều từ mức chấp nhận được trở lên. Cái giá: phòng dốc hơn. Muốn mọi hàng đạt mức tốt thì bậc phải cao 0,63 m.
 
 **C-value tính tới mép dưới màn hình** và giả định người hàng trước ngồi ngay trước mặt. Vì vậy mọi ghế trong một hàng thẳng có cùng giá trị, và công thức không xét ghế so le hay lối đi phía trước.
 
