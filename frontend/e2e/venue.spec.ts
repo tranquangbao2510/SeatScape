@@ -37,3 +37,35 @@ test('dựng phòng chiếu, xoay được và về lại góc ban đầu', asyn
   await expect.poll(async () => (await takeScene()).equals(initial)).toBe(false)
   expect(errors).toEqual([])
 })
+
+test.describe('điện thoại nhỏ', () => {
+  test.use({ hasTouch: true, isMobile: true })
+
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 360, height: 640 },
+    { width: 740, height: 360 },
+  ]) {
+    test(`${viewport.width}x${viewport.height}: phòng chiếm chỗ lớn nhất, nút giữ ghế luôn thấy`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport)
+      const events = (await (await page.request.get('/api/events')).json()) as { id: number }[]
+      const event = await page.request.get(`/api/events/${events[0]!.id}`)
+      const { sessions } = (await event.json()) as { sessions: { id: number }[] }
+      await page.goto(`/sessions/${sessions.at(-1)!.id}`)
+      await expect(page.locator('canvas')).toBeVisible()
+
+      const scene = (await page.locator('.venue-scene').boundingBox())!
+      const dock = (await page.locator('.venue-footer').boundingBox())!
+      // Phòng nằm trọn trên thanh mua vé, không bị thanh này đè lên.
+      expect(scene.y + scene.height).toBeLessThanOrEqual(dock.y + 1)
+      expect(scene.height).toBeGreaterThan(viewport.height * 0.55)
+      await expect(page.getByRole('button', { name: 'Đăng nhập để giữ ghế' })).toBeInViewport({
+        ratio: 1,
+      })
+      const width = await page.evaluate(() => document.documentElement.scrollWidth)
+      expect(width).toBe(viewport.width)
+    })
+  }
+})

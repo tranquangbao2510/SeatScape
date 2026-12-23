@@ -7,6 +7,8 @@ import { Countdown } from '../event/Countdown'
 import { fetchSession, type SessionData } from '../event/events'
 import { fetchAvailability, type Hold } from '../event/holds'
 import { saveSelection } from '../event/savedSelection'
+import { Poster } from '../event/Poster'
+import { artOf } from '../event/posters/art'
 import { formatMoney, formatWhen } from '../format'
 import { LoadFailed } from '../LoadFailed'
 import { useLoaded } from '../useLoaded'
@@ -170,36 +172,42 @@ function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
 
   const seats = layout.seats.filter((seat) => hold.seatIds.includes(seat.id))
   return (
-    <main className="page narrow">
+    <main className="page checkout">
       <h1>Thanh toán</h1>
-      <p className="simulation-note">
-        <strong>Đây là thanh toán mô phỏng.</strong> Không có tiền thật nào bị trừ, và app không hỏi
-        số thẻ hay tài khoản ngân hàng.
+      <p className="checkout-clock">
+        Ghế được giữ thêm <Countdown endsAt={endsAt} />
       </p>
-      <h2>{session.title}</h2>
-      <p>
-        {formatWhen(session.startsAt)}, {session.venueName}
-      </p>
-      <table className="bill">
-        <tbody>
-          {seats.map((seat) => (
-            <tr key={seat.id}>
-              <th scope="row">Ghế {seatCode(seat)}</th>
-              <td>{formatMoney(prices.get(seat.id)!)}</td>
+      <section className="checkout-order" aria-label="Vé sắp mua">
+        <div className="order-event" style={{ backgroundColor: artOf(session.title).deep }}>
+          <Poster title={session.title} />
+          <div>
+            <h2>{session.title}</h2>
+            <p>{formatWhen(session.startsAt)}</p>
+            <p>{session.venueName}</p>
+          </div>
+        </div>
+        <table className="bill">
+          <tbody>
+            {seats.map((seat) => (
+              <tr key={seat.id}>
+                <th scope="row">Ghế {seatCode(seat)}</th>
+                <td>{formatMoney(prices.get(seat.id)!)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Tổng cộng</th>
+              <td>{formatMoney(hold.total)}</td>
             </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr>
-            <th scope="row">Tổng cộng</th>
-            <td>{formatMoney(hold.total)}</td>
-          </tr>
-        </tfoot>
-      </table>
-      <p>
-        Ghế được giữ thêm <Countdown endsAt={endsAt} />.
-      </p>
+          </tfoot>
+        </table>
+      </section>
       <form className="checkout-form" onSubmit={pay}>
+        <p className="simulation-note">
+          <strong>Đây là thanh toán mô phỏng.</strong> Không có tiền thật nào bị trừ, và app không
+          hỏi số thẻ hay tài khoản ngân hàng.
+        </p>
         <fieldset>
           <legend>Chọn kết quả muốn thử</legend>
           {PAYMENTS.map(({ value, label }) => (
@@ -218,15 +226,22 @@ function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
         <button type="submit" className="primary" aria-disabled={isSending}>
           {isSending ? 'Đang xử lý…' : `Thanh toán mô phỏng ${formatMoney(hold.total)}`}
         </button>
+        <p>
+          <BackLink to={`/sessions/${session.id}`}>Quay lại chọn ghế</BackLink>
+        </p>
       </form>
-      <p>
-        <BackLink to={`/sessions/${session.id}`}>Quay lại chọn ghế</BackLink>
-      </p>
     </main>
   )
 }
 
-function NothingToPay({ sessionId, reason }: { sessionId: number; reason: string }) {
+type NothingProps = {
+  sessionId: number
+  reason: string
+  /** Vừa mất các ghế nào. Bỏ trống khi từ đầu đã không giữ ghế nào. */
+  lost?: string
+}
+
+function NothingToPay({ sessionId, reason, lost }: NothingProps) {
   const headingRef = useRef<HTMLHeadingElement>(null)
   // Nút vừa bấm đã biến mất, nên đưa người dùng bàn phím và trình đọc màn hình tới đây.
   useEffect(() => headingRef.current?.focus(), [])
@@ -235,8 +250,16 @@ function NothingToPay({ sessionId, reason }: { sessionId: number; reason: string
       <h1 ref={headingRef} tabIndex={-1}>
         {reason}
       </h1>
+      {lost && (
+        <p>
+          {lost} đã được trả lại cho người khác chọn. Bạn chưa mua các ghế này và không có tiền nào
+          bị trừ.
+        </p>
+      )}
       <p>
-        <BackLink to={`/sessions/${sessionId}`}>Chọn ghế</BackLink>
+        <BackLink to={`/sessions/${sessionId}`} className="button">
+          Chọn ghế
+        </BackLink>
       </p>
       <p>
         Nếu vừa thanh toán xong thì vé nằm ở <Link to="/account">Vé của tôi</Link>.

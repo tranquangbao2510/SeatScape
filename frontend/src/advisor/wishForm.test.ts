@@ -26,12 +26,34 @@ test.each([
   expect(read({ budget, budgetScope: 'TOTAL' }).wishes?.budget).toBe(2_000_000)
 })
 
-test.each(['2 triệu', '500k', '-5000', '500', '0', 'đ', '500.00', '500,000.00', '1.000,000'])(
-  'hỏi lại khi số tiền là "%s"',
-  (budget) => {
-    expect(read({ budget, budgetScope: 'TOTAL' }).problems?.budget).toMatch(/bằng đồng/)
-  },
-)
+test.each([
+  ['500k', 500_000],
+  ['500 K', 500_000],
+  ['500 nghìn', 500_000],
+  ['1tr', 1_000_000],
+  ['2 triệu', 2_000_000],
+  ['1,5 triệu', 1_500_000],
+  ['1.25tr', 1_250_000],
+  ['1tr5', 1_500_000],
+])('hiểu số tiền viết tắt "%s"', (budget, amount) => {
+  expect(read({ budget, budgetScope: 'TOTAL' }).wishes?.budget).toBe(amount)
+})
+
+test.each([
+  '1.500k',
+  '1tr500',
+  'k',
+  '1.234 triệu',
+  '-5000',
+  '500',
+  '0',
+  'đ',
+  '500.00',
+  '500,000.00',
+  '1.000,000',
+])('hỏi lại khi số tiền là "%s"', (budget) => {
+  expect(read({ budget, budgetScope: 'TOTAL' }).problems?.budget).toMatch(/^Nhập số tiền/)
+})
 
 test('không nhập ngân sách thì không hỏi là cho ai', () => {
   expect(read({ budgetScope: 'PER_TICKET' }).wishes).toMatchObject({

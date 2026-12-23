@@ -1,0 +1,138 @@
+.seat-map {
+  position: relative;
+  height: 100%;
+}
+
+.seat-map-scroller {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  outline: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.seat-map-scroller:active {
+  cursor: grabbing;
+}
+
+.seat-map-sheet {
+  flex: none;
+  /* Nhỏ hơn khung thì nằm giữa, lớn hơn thì cuộn tới được mọi góc. */
+  margin: auto;
+}
+
+.seat-map svg {
+  display: block;
+}
+
+.seat-map text {
+  font-size: 0.26px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.map-front rect {
+  fill: var(--raised);
+  stroke: var(--line-strong);
+  stroke-width: 0.06;
+}
+
+.seat-map .map-front text {
+  font-size: 0.65px;
+  letter-spacing: 0.1px;
+  fill: var(--text);
+}
+
+.seat-map .map-labels text {
+  font-size: 0.45px;
+  fill: var(--muted);
+}
+
+.seat-map .map-sections text {
+  font-size: inherit;
+  font-weight: 600;
+  fill: var(--text);
+}
+
+.map-seat {
+  cursor: pointer;
+  outline: none;
+  /* Đi bằng phím mũi tên thì luôn thấy trước vài ghế xung quanh. */
+  scroll-margin: 4rem;
+}
+
+.map-seat rect {
+  stroke: transparent;
+  stroke-width: 0.08;
+}
+
+.map-seat text {
+  font-weight: 600;
+}
+
+.map-seat path {
+  fill: none;
+  stroke: var(--mine-ink);
+  stroke-width: 0.09;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.map-seat[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+.map-seat .taken-mark,
+.seat-legend .taken-mark {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 0.05;
+}
+
+.map-seat[aria-selected='true'] rect {
+  fill: var(--mine);
+}
+
+.map-seat:hover rect {
+  stroke: #fff;
+}
+
+.map-seat:focus-visible rect {
+  /* Tính bằng pixel, để ghế còn nhỏ xíu thì viền vẫn thấy rõ. */
+  stroke: #fff;
+  stroke-width: 4px;
+  vector-effect: non-scaling-stroke;
+}
+.map-zoom {
+  position: absolute;
+  /* Góc trên, ngang chỗ sân khấu, là chỗ không có ghế nào để che. */
+  top: 0;
+  right: 1.25rem;
+  display: flex;
+  gap: 0.25rem;
+}
+
+.map-zoom button {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  font-size: 1.3rem;
+}
+
+/* Màn hình hẹp thì màn chiếu rộng gần hết khung, nên hai nút này nằm ở dải ngay dưới sơ đồ. */
+@media (max-width: 640px), (max-height: 600px), (max-width: 900px) and (orientation: portrait) {
+  .venue-map .map-zoom {
+    top: auto;
+    right: 0.75rem;
+    bottom: -3.1rem;
+  }
+}
+
+@media (max-height: 500px) and (min-width: 560px) {
+  .venue-map .map-zoom {
+    bottom: 0.25rem;
+  }
+}

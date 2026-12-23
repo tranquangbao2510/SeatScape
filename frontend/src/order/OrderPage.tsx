@@ -1,7 +1,9 @@
 import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useRef } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
-import { formatMoney, formatWhen } from '../format'
+import { Poster } from '../event/Poster'
+import { artOf } from '../event/posters/art'
+import { formatDay, formatMoney, formatTime, formatWhen } from '../format'
 import { LoadFailed } from '../LoadFailed'
 import { useLoaded } from '../useLoaded'
 import { usePageTitle } from '../usePageTitle'
@@ -54,18 +56,30 @@ export function OrderPage() {
         <ul className="ticket-list">
           {tickets.map(({ id, seat, price, qrToken }) => (
             <li key={id}>
-              <h2>Ghế {seatCode(seat)}</h2>
-              {/* Nền trắng và lề rộng bốn ô là để máy quét nhận ra mã. */}
-              <QRCodeSVG
-                value={qrToken}
-                size={208}
-                level="M"
-                marginSize={4}
-                title={`Mã QR của vé ghế ${seatCode(seat)}`}
-              />
-              <p>
-                Vé số {id}, {formatMoney(price)}
-              </p>
+              <div className="ticket-event" style={{ backgroundColor: artOf(order.title).deep }}>
+                <Poster title={order.title} />
+                <p>
+                  <strong>{order.title}</strong>
+                  <span>
+                    {formatTime(order.startsAt)}, {formatDay(order.startsAt)}
+                  </span>
+                  <span>{order.venueName}</span>
+                </p>
+              </div>
+              <div className="ticket-code">
+                <h2>Ghế {seatCode(seat)}</h2>
+                {/* Nền trắng và lề rộng bốn ô là để máy quét nhận ra mã. */}
+                <QRCodeSVG
+                  value={qrToken}
+                  size={208}
+                  level="M"
+                  marginSize={4}
+                  title={`Mã QR của vé ghế ${seatCode(seat)}`}
+                />
+                <p>
+                  Vé số {id}, {formatMoney(price)}
+                </p>
+              </div>
             </li>
           ))}
         </ul>

@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { ParsedWishes, SeatAdvice, SeatWishes } from './advisor/advisor'
 import type { Account } from './account/account'
@@ -309,6 +309,9 @@ test('ghế đã bán hay đang có người giữ thì có tên gọi riêng v�
     expect(seat(name)).toHaveAttribute('aria-selected', 'false')
   }
   expect(button('Đăng nhập để giữ ghế')).toHaveAttribute('aria-disabled', 'true')
+  // Nút mờ vẫn bấm được, và nói vì sao chưa đi tiếp.
+  fireEvent.click(button('Đăng nhập để giữ ghế'))
+  expect(screen.getByRole('status')).toHaveTextContent('Hãy chọn ghế trước')
 })
 
 test('khách chọn ghế, đăng nhập, quay lại vẫn còn ghế đang chọn rồi giữ và bỏ giữ', async () => {
@@ -332,13 +335,32 @@ test('khách chọn ghế, đăng nhập, quay lại vẫn còn ghế đang ch�
 
   // Chọn thêm ghế thì nhóm đang giữ vẫn còn, tới khi bấm đổi.
   pick('Hàng C, ghế 1')
-  expect(screen.getByText(/giữ A1, B2$/)).toBeInTheDocument()
+  expect(screen.getByText(/^Giữ thêm.*: A1, B2$/)).toBeInTheDocument()
   fireEvent.click(button('Đổi sang ghế này'))
   expect(await screen.findByText(/Đang giữ 3 ghế/)).toBeInTheDocument()
 
   fireEvent.click(button('Bỏ giữ'))
   expect(await screen.findByText(/Đang chọn 3 ghế/)).toBeInTheDocument()
   expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+})
+
+test('đang giữ ghế mà ra trang khác thì được nhắc còn bao lâu, và có đường quay lại', async () => {
+  account = { email: 'an@example.com', role: 'USER' }
+  const router = openPage('/sessions/1')
+  await screen.findByRole('grid')
+  pick('Hàng A, ghế 1')
+  fireEvent.click(button('Giữ ghế'))
+  await screen.findByText(/Đang giữ 1 ghế/)
+
+  await act(() => router.navigate('/'))
+  const reminder = within(await screen.findByRole('complementary', { name: 'Ghế đang giữ' }))
+  expect(reminder.getByText(/^Đang giữ 1 ghế của Phim thử/)).toBeInTheDocument()
+  expect(reminder.getByRole('timer')).toHaveTextContent('10:00')
+
+  // Bỏ giữ ở tab khác thì lời nhắc tự mất.
+  availability = ALL_FREE
+  fireEvent(document, new Event('visibilitychange'))
+  await waitFor(() => expect(screen.queryByRole('complementary')).not.toBeInTheDocument())
 })
 
 test('đăng nhập hay xem trang trả tiền rồi quay lại thì bấm lùi một cái là về trang sự kiện', async () => {
@@ -762,6 +784,24 @@ test('đăng ký thì vào luôn tài khoản mới, đăng xuất thì về tra
   expect(posts()).toEqual(['/api/auth/register', '/api/auth/login', '/api/auth/logout'])
 })
 
+test('gõ thiếu thì báo bằng tiếng Việt, đổi sang tạo tài khoản thì không phải gõ lại email', async () => {
+  openPage('/login')
+  await screen.findByRole('heading', { name: 'Đăng nhập' })
+  fillIn('an', PASSWORD, 'Đăng nhập')
+  expect(screen.getByLabelText('Email')).toBeInvalid()
+  expect(posts()).toEqual([])
+
+  fillIn('an@example.com', '', 'Đăng nhập')
+  await clickLink('Tạo tài khoản')
+  await screen.findByRole('heading', { name: 'Tạo tài khoản' })
+  expect(screen.getByLabelText('Email')).toHaveValue('an@example.com')
+
+  const password = screen.getByLabelText('Mật khẩu')
+  expect(password).toHaveAttribute('type', 'password')
+  fireEvent.click(screen.getByRole('button', { name: /^Hiện/ }))
+  expect(password).toHaveAttribute('type', 'text')
+})
+
 test('đăng nhập sai hoặc email đã dùng thì báo lý do và cho thử lại', async () => {
   const router = openPage('/login')
   await screen.findByRole('heading', { name: 'Đăng nhập' })
@@ -896,6 +936,18 @@ test('gõ một câu thì bộ lọc được điền theo và tìm luôn', asyn
   expect(JSON.parse(asked.init!.body as string)).toEqual({
     text: '2 người tổng 200k, ngồi giữa, xa xa',
   })
+})
+
+test('gõ xong câu thì phím Enter là tìm, Shift+Enter là xuống dòng', async () => {
+  parsed = PARSED
+  const dialog = await openAdvisor()
+  const sentence = await screen.findByLabelText('Bạn muốn ngồi sao?')
+  fireEvent.change(sentence, { target: { value: '2 người tổng 200k' } })
+  fireEvent.keyDown(sentence, { key: 'Enter', shiftKey: true })
+  expect(requests.map(({ path }) => path)).not.toContain('/api/advisor/parse')
+
+  fireEvent.keyDown(sentence, { key: 'Enter' })
+  expect(await dialog.findByText('Hợp ý nhất')).toBeInTheDocument()
 })
 
 test('câu nói thiếu thì hỏi lại, trả lời xong mới tìm', async () => {

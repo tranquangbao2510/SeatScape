@@ -13,18 +13,18 @@ const down = { status: 'DOWN', database: 'DOWN', schemaVersion: null, databaseTi
 test('báo đang chạy khi backend và database đều UP', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(up)))
   render(<HealthStatus />)
-  expect(await screen.findByText(/đang chạy \(database phiên bản 1\)/)).toBeInTheDocument()
+  expect(await screen.findByText(/đang chạy bình thường/)).toBeInTheDocument()
 })
 
 test('phân biệt database hỏng với backend không gọi được', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(down, { status: 503 })))
   render(<HealthStatus />)
-  expect(await screen.findByText(/không hỏi được database/)).toBeInTheDocument()
+  expect(await screen.findByText(/chưa lấy được dữ liệu/)).toBeInTheDocument()
 })
 
 test('503 không phải từ API kiểm tra thì không báo là đang chạy', async () => {
   const other = Response.json({ error: 'Service Unavailable' }, { status: 503 })
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(other))
   render(<HealthStatus />)
-  expect(await screen.findByText(/Không gọi được backend/)).toBeInTheDocument()
+  expect(await screen.findByText(/Không kết nối được tới máy chủ/)).toBeInTheDocument()
 })

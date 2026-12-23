@@ -14,6 +14,8 @@ export function bandOf(score: number) {
   return SCORE_BANDS.find((band) => score >= band.min) ?? LOWEST_BAND
 }
 
+export const scoreColor = ({ view }: { view: Pick<SeatView, 'score'> }) => bandOf(view.score).color
+
 /** Trên góc này thì điểm cỡ màn hình bị trừ vì quá lớn, dưới thì vì quá nhỏ. */
 const IDEAL_SCREEN_ANGLE = 43
 

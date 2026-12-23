@@ -1,0 +1,239 @@
+:root {
+  color-scheme: dark;
+
+  /* Nền tối như khán phòng lúc tắt đèn, cùng màu với nền của cảnh 3D. */
+  --bg: #0d0e16;
+  --surface: #161826;
+  --raised: #25283b;
+  --raised-hover: #343853;
+  --field: #1b1d2b;
+  --line: #363a52;
+  --line-strong: #565a78;
+  --field-line: #7d82a6;
+  --text: #f4f3f7;
+  --muted: #c3c4d4;
+  /* Màu của "ghế mình chọn", cũng là màu của nút chính. Không dùng cho việc khác. */
+  --mine: #35e0c8;
+  --mine-hover: #7bf0df;
+  --mine-ink: #06231f;
+  --focus: #ffc98a;
+  --warn: #ffc98a;
+  --bad: #ffb3ab;
+
+  --title: 'Phudu Variable', 'Be Vietnam Pro', system-ui, sans-serif;
+  --radius: 0.625rem;
+}
+
+body {
+  margin: 0;
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+h1,
+h2 {
+  font-family: var(--title);
+  font-weight: 700;
+}
+
+h1 {
+  font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+}
+
+h2 {
+  font-size: 1.6rem;
+}
+
+button,
+.button {
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  color: inherit;
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.button {
+  display: inline-block;
+  text-decoration: none;
+}
+
+a {
+  color: #a8dcff;
+  text-underline-offset: 0.2em;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+button[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+button.primary {
+  font-weight: 600;
+  color: var(--mine-ink);
+  background: var(--mine);
+  border-color: transparent;
+}
+
+/* Không bấm được nhưng chữ vẫn phải đọc được. */
+button.primary[aria-disabled='true'] {
+  color: var(--text);
+  background: #235c55;
+  opacity: 1;
+}
+
+button:hover:not(:disabled, [aria-disabled='true']),
+.button:hover {
+  background: var(--raised-hover);
+}
+
+button.primary:hover:not(:disabled, [aria-disabled='true']) {
+  background: var(--mine-hover);
+}
+
+button:focus-visible,
+summary:focus-visible,
+.seat-score:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+.table-scroller:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.notice {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 22vh 1.25rem 3rem;
+}
+
+.notice h1 {
+  outline: none;
+}
+
+.site-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  box-sizing: border-box;
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: 0.75rem 1.25rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-family: var(--title);
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: inherit;
+  text-decoration: none;
+}
+
+.brand svg {
+  width: 1.5rem;
+  fill: var(--mine);
+}
+
+.site-nav {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.site-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.8rem;
+  color: var(--muted);
+  text-decoration: none;
+  border-radius: var(--radius);
+}
+
+.site-nav a:hover {
+  color: var(--text);
+  background: var(--raised);
+}
+
+.site-nav a[aria-current] {
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.45em;
+}
+
+.hold-reminder {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  color: var(--mine-ink);
+  background: var(--mine);
+}
+
+.hold-reminder p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  max-width: 78rem;
+  min-height: 2.75rem;
+  margin: 0 auto;
+  padding: 0.4rem 1.25rem;
+}
+
+.hold-reminder a {
+  font-weight: 600;
+  color: inherit;
+}
+
+.hold-reminder a:focus-visible {
+  outline-color: var(--mine-ink);
+}
+
+.countdown {
+  /* Chữ số rộng bằng nhau thì đồng hồ không giật qua lại mỗi giây. */
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown.is-urgent {
+  color: var(--bad);
+}
+
+.hold-reminder .countdown.is-urgent {
+  color: inherit;
+  text-decoration: underline;
+}

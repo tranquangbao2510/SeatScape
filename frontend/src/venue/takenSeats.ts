@@ -19,3 +19,10 @@ export const TAKEN_SEATS: Record<TakenStatus, { label: string; color: string; ma
     mark: 'M-0.11 -0.11 L0.11 0.11 M0.11 -0.11 L-0.11 0.11',
   },
 }
+
+/** Ghế mình đang chọn, có dấu tích. */
+export const SELECTED_SEAT = {
+  label: 'bạn chọn',
+  color: '#35e0c8',
+  mark: 'M-0.14 0.01 L-0.04 0.12 L0.15 -0.12',
+}

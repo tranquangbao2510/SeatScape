@@ -1,0 +1,37 @@
+/* In vé: mực đen trên giấy trắng. Trình duyệt không in màu nền, nên chữ sáng của nền tối sẽ mờ tịt. */
+@media print {
+  :root {
+    color-scheme: light;
+  }
+
+  body,
+  .page p,
+  .page strong,
+  .ticket-list p {
+    color: #000;
+    background: none;
+  }
+
+  .page {
+    max-width: none;
+    padding: 0;
+  }
+
+  .site-bar,
+  .hold-reminder,
+  .screen-only {
+    display: none;
+  }
+
+  .page .simulation-note,
+  .ticket-list li {
+    background: none;
+    border: 1px solid #000;
+  }
+
+  /* Không để một vé bị cắt đôi giữa hai trang giấy. */
+  .ticket-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    break-inside: avoid;
+  }
+}

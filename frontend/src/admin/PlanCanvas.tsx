@@ -3,6 +3,7 @@ import { hasWebGL } from '../venue/hasWebGL'
 import { SeatMap } from '../venue/map/SeatMap'
 import { seatName } from '../venue/seatSelection'
 import type { TakenStatus } from '../venue/takenSeats'
+import { scoreColor } from '../venue/seatView'
 import type { Seat } from '../venue/venueLayout'
 import type { PlanPreview } from './plan'
 
@@ -59,7 +60,7 @@ export function PlanCanvas({ preview, name, onPickZone }: Props) {
                 taken={taken}
                 hoveredSeat={shown === hovered ? hovered : null}
                 viewedSeat={isSeated ? seat : null}
-                showsScores={showsScores && !isSeated}
+                tintOf={showsScores && !isSeated ? scoreColor : undefined}
                 overviewRequests={overviewRequests}
                 onHover={setHovered}
                 onToggle={pick}
@@ -71,6 +72,7 @@ export function PlanCanvas({ preview, name, onPickZone }: Props) {
             layout={layout}
             taken={taken}
             selectedIds={seat ? [seat.id] : []}
+            tintOf={showsScores ? scoreColor : undefined}
             showsScores={showsScores}
             onHover={setHovered}
             onToggle={pick}

@@ -80,6 +80,13 @@ export type Seat = {
 /** Mẫu ghế của một khu: ghế rạp phim, ghế cố định trong nhà hát, ghế gấp của sân tự dựng. */
 export type SeatType = 'ROCKER' | 'ARENA' | 'FOLDING'
 
+/** Màu vải của từng mẫu ghế, dùng trên sơ đồ 2D. Sáng hơn vải thật một chút vì sơ đồ không có đèn. */
+export const FABRIC_COLORS: Record<SeatType, string> = {
+  ROCKER: '#c23349',
+  ARENA: '#7450d0',
+  FOLDING: '#3f78b8',
+}
+
 export type VenueLayout = {
   code: string
   name: string

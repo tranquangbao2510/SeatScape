@@ -47,12 +47,11 @@ export function WishFields({ draft, problems, onChange }: Props) {
           />
         </div>
         <div className="wish-field wish-budget">
-          <label htmlFor={`${id}-budget`}>Ngân sách (đồng, bỏ trống là không giới hạn)</label>
+          <label htmlFor={`${id}-budget`}>Ngân sách (bỏ trống là không giới hạn)</label>
           <input
             id={`${id}-budget`}
-            inputMode="numeric"
             autoComplete="off"
-            placeholder="Ví dụ 500.000"
+            placeholder="Ví dụ 500k hoặc 1 triệu"
             value={draft.budget}
             aria-invalid={problems?.budget !== undefined}
             aria-describedby={problems?.budget && `${id}-budget-problem`}

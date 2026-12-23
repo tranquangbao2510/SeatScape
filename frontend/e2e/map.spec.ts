@@ -140,9 +140,9 @@ test('chỉ dùng bàn phím: mở sơ đồ, chọn ghế, ngồi thử, đứn
     await expect(target).toBeFocused()
   }
 
-  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
   while (!(await focused.evaluate((element) => element.matches('.map-seat')))) {
-    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
   }
   for (const key of ['ArrowDown', 'ArrowDown', 'End', 'ArrowLeft', 'Space']) {
     await page.keyboard.press(key)
@@ -172,7 +172,7 @@ test('phóng to giữ yên chỗ dưới con trỏ, kéo để dời mà không 
   const seat = seatIn(page, layout, 'Tầng 2 F1')
   const before = await centerOf(seatIn(page, layout, 'Sàn J15'))
   await page.mouse.move(before.x, before.y)
-  for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -200)
+  for (let i = 0; i < 5; i++) await page.mouse.wheel(0, -200)
   await expect
     .poll(async () => (await seatIn(page, layout, 'Sàn J15').boundingBox())!.width)
     .toBeGreaterThan(30)

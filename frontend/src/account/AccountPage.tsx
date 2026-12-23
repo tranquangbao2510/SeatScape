@@ -29,16 +29,14 @@ export function AccountPage() {
   return (
     <main className="page">
       <h1>Tài khoản</h1>
-      <p>Đang đăng nhập bằng {account?.email}.</p>
-      {account?.role === 'ADMIN' && (
-        <p>
-          <Link to="/admin">Trang quản trị</Link>
-        </p>
-      )}
+      <div className="account-bar">
+        <p>Đang đăng nhập bằng {account?.email}.</p>
+        {account?.role === 'ADMIN' && <Link to="/admin">Trang quản trị</Link>}
+        <button type="button" disabled={isLeaving} onClick={leave}>
+          Đăng xuất
+        </button>
+      </div>
       {hasFailed && <p role="alert">Chưa đăng xuất được. Hãy thử lại.</p>}
-      <button type="button" disabled={isLeaving} onClick={leave}>
-        Đăng xuất
-      </button>
       <h2>Vé của tôi</h2>
       <OrderList />
     </main>

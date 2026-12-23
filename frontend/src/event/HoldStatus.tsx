@@ -9,8 +9,8 @@ export function HoldStatus({ sale }: { sale: Sale }) {
     <div className="hold-status">
       <p>
         {/* Tên ghế nằm cuối, để màn hình hẹp có cắt bớt thì vẫn thấy đồng hồ. */}
-        Còn <Countdown endsAt={holdEndsAt} /> giữ{' '}
-        {isHoldingSelection ? 'các ghế này' : hold.seatIds.map(nameOf).join(', ')}
+        Giữ thêm <Countdown endsAt={holdEndsAt} />
+        {!isHoldingSelection && `: ${hold.seatIds.map(nameOf).join(', ')}`}
       </p>
       <button type="button" aria-disabled={isSending} onClick={release}>
         Bỏ giữ

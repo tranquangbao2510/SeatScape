@@ -1,0 +1,140 @@
+.plan-page {
+  max-width: 96rem;
+}
+
+.plan-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 25rem;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+/* Cuộn danh sách khu thì hình vẫn đứng yên, để vừa sửa vừa thấy. */
+.plan-preview {
+  position: sticky;
+  top: 1rem;
+}
+
+.plan-drawing {
+  position: relative;
+  height: min(62vh, 46rem);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+.plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.plan-actions button[aria-pressed='true'] {
+  border-color: var(--mine);
+}
+
+.plan-form > p:first-child {
+  margin-top: 0;
+}
+
+.plan-moved label {
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.plan-form > .plan-actions,
+.plan-form > button {
+  margin-bottom: 1rem;
+}
+
+.zone {
+  margin-bottom: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+.zone > summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.zone > summary span {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.zone details {
+  margin: 0.75rem 0;
+}
+
+.zone-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  align-items: start;
+  margin-top: 0.75rem;
+}
+
+.zone-field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.zone-field input,
+.zone-field select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  font: inherit;
+  color: inherit;
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: 0.5rem;
+}
+
+.zone-field input[aria-invalid='true'] {
+  border-color: var(--bad);
+}
+
+.zone-field select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.zone .zone-problem {
+  color: var(--bad);
+}
+
+.plan-leaving {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  left: 1rem;
+  z-index: 2;
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 1rem;
+  background: var(--raised);
+  border: 1px solid var(--field-line);
+  border-radius: 0.5rem;
+}
+
+.plan-leaving button {
+  margin-right: 0.5rem;
+}
+
+@media (max-width: 1000px) {
+  .plan-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plan-preview {
+    position: static;
+  }
+
+  .plan-drawing {
+    height: 55vh;
+  }
+}

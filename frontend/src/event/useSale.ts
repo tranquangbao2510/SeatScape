@@ -6,6 +6,7 @@ import type { CameFrom } from '../cameFrom'
 import { seatCode } from '../venue/seatSelection'
 import type { TakenStatus } from '../venue/takenSeats'
 import type { SessionData } from './events'
+import { saveHeldSession } from './heldSessions'
 import { fetchAvailability, holdSeats, releaseSeats, type Availability } from './holds'
 import { loadSelection, saveSelection } from './savedSelection'
 import { isHoldingSelection, receive, refuse, type SaleState } from './saleState'
@@ -85,6 +86,9 @@ export function useSale(
   const [isStale, setIsStale] = useState(false)
 
   useEffect(() => saveSelection(session.id, selectedIds), [session.id, selectedIds])
+
+  const isHolding = availability.myHold !== null
+  useEffect(() => saveHeldSession(session, isHolding), [session, isHolding])
 
   useEffect(() => {
     // Đang giữ hay bỏ giữ thì không hỏi: câu trả lời cũ về sau sẽ đè lên kết quả mới.

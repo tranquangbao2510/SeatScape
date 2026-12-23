@@ -5,9 +5,11 @@ type State = { kind: 'loading' } | { kind: 'loaded'; health: Health } | { kind: 
 
 function message(state: State): string {
   if (state.kind === 'loading') return 'Đang kiểm tra kết nối…'
-  if (state.kind === 'unreachable') return '✗ Không gọi được backend'
-  if (state.health.status === 'DOWN') return '✗ Backend chạy nhưng không hỏi được database'
-  return `✓ Backend và database đang chạy (database phiên bản ${state.health.schemaVersion})`
+  if (state.kind === 'unreachable')
+    return 'Không kết nối được tới máy chủ. Hãy kiểm tra mạng rồi tải lại.'
+  if (state.health.status === 'DOWN')
+    return 'Máy chủ đang chạy nhưng chưa lấy được dữ liệu. Hãy thử lại sau ít phút.'
+  return 'Máy chủ đang chạy bình thường. Hãy tải lại.'
 }
 
 /** Kiểm tra một lần khi hiện ra, để biết lỗi nằm ở backend hay ở database. */

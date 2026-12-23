@@ -1,0 +1,684 @@
+/* Các trang có chữ: danh sách, chi tiết, tài khoản, quản trị. */
+.page {
+  box-sizing: border-box;
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 4rem;
+  overflow-wrap: anywhere;
+}
+
+.page.narrow {
+  max-width: 26rem;
+}
+
+.page > h1:first-child {
+  margin-top: 1rem;
+}
+
+.page p {
+  color: var(--muted);
+}
+
+.page p[role='alert'],
+.page .field-problem {
+  color: var(--bad);
+}
+
+/* Trang chủ */
+
+.hero {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: min(58vh, 34rem);
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* Ảnh nằm bên phải và mờ dần về phía chữ, để chữ không che mất sân khấu. */
+.hero img {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 68%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  mask-image: linear-gradient(to right, transparent, #000 35%);
+}
+
+.hero-text {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem;
+}
+
+.hero-text > * {
+  max-width: 28rem;
+}
+
+.hero h1 {
+  font-size: clamp(2.4rem, 1.6rem + 3.2vw, 4.25rem);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.hero p {
+  margin-top: 0.75rem;
+  color: var(--text);
+}
+
+.hero-seats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.hero-seats button {
+  background: rgb(13 14 22 / 78%);
+}
+
+.hero-seats button[aria-pressed='true'] {
+  color: var(--mine-ink);
+  background: var(--mine);
+  border-color: transparent;
+}
+
+.home-events {
+  padding-top: 1rem;
+}
+
+.event-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+  gap: 2rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-card {
+  position: relative;
+}
+
+.event-card h3 {
+  margin: 0.8rem 0 0.35rem;
+  font-family: var(--title);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.event-card h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Bấm chỗ nào của thẻ cũng được, mà trình đọc màn hình chỉ thấy một link có tên sự kiện. */
+.event-card h3 a::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  content: '';
+}
+
+.event-card h3 a:focus-visible {
+  outline: none;
+}
+
+.event-card h3 a:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.event-card:hover h3 a {
+  text-decoration: underline;
+}
+
+.event-card p {
+  margin: 0.1rem 0;
+  font-size: 0.925rem;
+}
+
+.event-card .event-price {
+  margin-top: 0.35rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.poster {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--radius);
+}
+
+/* Trang sự kiện */
+
+.event-hero {
+  padding: 1.5rem 0;
+}
+
+.event-intro {
+  display: grid;
+  grid-template-columns: clamp(6.5rem, 25%, 15rem) minmax(0, 1fr);
+  gap: clamp(1rem, 4vw, 2.5rem);
+  align-items: center;
+  box-sizing: border-box;
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+.event-intro h1 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.9rem, 1.2rem + 3.4vw, 3.75rem);
+  font-weight: 800;
+  line-height: 1.02;
+}
+
+.event-intro p {
+  max-width: 38rem;
+  margin: 0.5rem 0 0;
+}
+
+.event-times h2 {
+  margin: 0 0 0.5rem;
+}
+
+.event-times section {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.event-times h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.session-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.session-list a {
+  display: grid;
+  gap: 0.1rem;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0.6rem 0.9rem 0.7rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+
+.session-list a:hover {
+  background: var(--raised);
+  border-color: var(--mine);
+}
+
+.session-list strong {
+  font-family: var(--title);
+  font-size: 1.55rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.session-list .is-few {
+  font-weight: 600;
+  color: var(--warn);
+}
+
+/* Hết ghế: ô rỗng nét đứt và giờ bị gạch, không chỉ khác ở dòng chữ nhỏ. */
+.session-list a.is-full {
+  background: none;
+  border: 1px dashed var(--line-strong);
+}
+
+.session-list .is-full strong {
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.session-list .is-full span:last-child {
+  font-weight: 600;
+}
+
+/* Đăng nhập, tạo tài khoản */
+
+.account-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.account-form p {
+  margin: 0;
+}
+
+.form-field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.account-form input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius);
+}
+
+.account-form input[aria-invalid='true'] {
+  border-color: var(--bad);
+}
+
+.password-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+
+.account-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  align-items: center;
+}
+
+.account-bar p {
+  margin: 0;
+}
+
+/* Vé và đơn trong trang tài khoản */
+
+.order-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(25rem, 100%), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.order-list a {
+  display: grid;
+  gap: 0.15rem;
+  align-content: center;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0.8rem 1rem;
+  font-size: 0.925rem;
+  color: var(--muted);
+  text-decoration: none;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+}
+
+.order-list a:hover {
+  background: var(--raised);
+}
+
+.order-list strong {
+  font-family: var(--title);
+  font-size: 1.25rem;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.order-list a.is-ticket {
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  column-gap: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.order-list a.is-ticket:hover {
+  background: var(--raised);
+}
+
+.order-list .poster {
+  grid-row: 1 / 5;
+  align-self: center;
+}
+
+.is-ticket .order-status {
+  color: var(--mine);
+}
+
+/* Trả tiền */
+
+.checkout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 1rem 2.5rem;
+  align-items: start;
+  max-width: 62rem;
+}
+
+.checkout h1 {
+  margin: 0;
+}
+
+.checkout-clock {
+  justify-self: end;
+  align-self: center;
+  margin: 0;
+}
+
+.checkout-clock .countdown {
+  margin-left: 0.35rem;
+  font-family: var(--title);
+  font-size: 1.75rem;
+  color: var(--text);
+}
+
+.checkout-clock .countdown.is-urgent {
+  color: var(--bad);
+}
+
+.checkout-order {
+  overflow: hidden;
+  background: var(--surface);
+  border-radius: 1rem;
+}
+
+.order-event {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+  padding: 1rem;
+}
+
+.order-event h2 {
+  margin: 0 0 0.4rem;
+}
+
+.order-event p {
+  margin: 0;
+  color: var(--text);
+}
+
+.bill {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.bill th,
+.bill td {
+  padding: 0.65rem 1rem;
+  font-weight: 400;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+.bill td {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.bill tfoot * {
+  font-size: 1.15rem;
+  font-weight: 600;
+  border-bottom: 0;
+}
+
+.simulation-note {
+  padding: 0.75rem 1rem;
+  background: var(--raised);
+  border: 1px solid var(--warn);
+  border-radius: var(--radius);
+}
+
+.checkout-form .simulation-note {
+  margin-top: 0;
+}
+
+.checkout-form fieldset {
+  display: grid;
+  margin: 0;
+  padding: 0.25rem 1rem 0.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+
+.checkout-form label {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.checkout-form input {
+  margin: 0 0.6rem 0 0;
+  accent-color: var(--mine);
+}
+
+.checkout-form button {
+  width: 100%;
+}
+
+/* Vé: tấm giấy sáng trên nền tối, cuống màu của sự kiện. */
+
+.ticket-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(33rem, 100%), 1fr));
+  gap: 1.25rem;
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ticket-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  overflow: hidden;
+  color: #1b1a24;
+  background: #fff;
+  border-radius: 1rem;
+}
+
+.ticket-event {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  color: #fff;
+}
+
+.ticket-event .poster {
+  height: 100%;
+  min-height: 9rem;
+  max-height: 15rem;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+.ticket-event p {
+  display: grid;
+  margin: 0;
+  padding: 0.75rem 1rem 0.9rem;
+  font-size: 0.875rem;
+  color: #fff;
+}
+
+.ticket-event strong {
+  font-family: var(--title);
+  font-size: 1.35rem;
+  line-height: 1.15;
+}
+
+.ticket-code {
+  padding: 1rem 1.1rem;
+  /* Đường xé vé. */
+  border-left: 3px dotted #8d8b99;
+  align-content: center;
+}
+
+.ticket-code h2 {
+  margin: 0;
+  text-align: center;
+}
+
+.ticket-code svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  /* Chế độ tương phản cao mà đảo màu thì máy quét không đọc được. */
+  forced-color-adjust: none;
+}
+
+.page .ticket-code p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #45434f;
+  text-align: center;
+}
+
+.table-scroller {
+  overflow-x: auto;
+}
+
+.table-scroller table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table-scroller th,
+.table-scroller td {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+
+@media (max-width: 760px) {
+  .checkout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .checkout-clock {
+    justify-self: start;
+  }
+}
+
+@media (max-width: 640px) {
+  .site-bar {
+    padding-block: 0.4rem;
+  }
+
+  .site-nav {
+    margin-right: -0.6rem;
+  }
+
+  .site-nav a {
+    padding: 0 0.6rem;
+  }
+
+  .hero {
+    min-height: 0;
+  }
+
+  .hero img {
+    position: static;
+    width: 100%;
+    height: 12rem;
+    mask-image: linear-gradient(#000 65%, transparent);
+  }
+
+  .hero-text {
+    margin-top: -1.5rem;
+    padding-block: 0 1rem;
+  }
+
+  .hero-seats {
+    flex-wrap: nowrap;
+  }
+
+  .hero-seats button {
+    flex: auto;
+    padding-inline: 0.4rem;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+
+  /* Áp phích nhỏ bên trái, chữ bên phải, để một màn hình thấy được vài sự kiện. */
+  .event-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.1rem;
+  }
+
+  .event-card {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 1rem;
+    align-items: center;
+  }
+
+  .event-card h3 {
+    margin-top: 0;
+  }
+
+  /* Tên nằm cạnh áp phích, đoạn giới thiệu xuống dưới để không bị bó hẹp. */
+  .event-intro {
+    grid-template-rows: auto 1fr auto;
+    gap: 0.25rem 1rem;
+    align-items: start;
+  }
+
+  .event-intro > div {
+    display: contents;
+  }
+
+  .event-intro .poster {
+    grid-row: 1 / 3;
+  }
+
+  .event-intro p:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .event-times section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
+  }
+
+  .session-list {
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  }
+
+  .ticket-list li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ticket-event {
+    grid-template-rows: auto;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .ticket-code {
+    border-top: 3px dotted #8d8b99;
+    border-left: 0;
+  }
+}

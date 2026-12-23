@@ -1,0 +1,789 @@
+/*
+ * Trang chọn ghế: một màn hình, không cuộn. Cảnh 3D nằm dưới cùng, chữ và nút xếp lên trên.
+ * Máy tính: cột trái (tên, giá, điểm), các nút xem ở trên, thanh mua vé ở dưới.
+ */
+.venue {
+  position: relative;
+  display: grid;
+  grid-template-rows: 4.25rem minmax(0, 1fr) auto;
+  grid-template-columns: 18rem minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* Trang này nhường chỗ cho phòng: chỉ còn các link ở góc phải. */
+body:has(.venue) .site-bar {
+  position: fixed;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  padding: 0.75rem 1rem;
+}
+
+body:has(.venue) .brand {
+  display: none;
+}
+
+.venue-scene {
+  position: absolute;
+  inset: 0;
+  /* Giữ nhãn ghế trong cảnh nằm dưới tiêu đề và các nút. */
+  isolation: isolate;
+}
+
+.venue-scene.is-hovering {
+  cursor: pointer;
+}
+
+.venue-scene.is-seated {
+  cursor: grab;
+}
+
+.venue-scene.is-seated:active {
+  cursor: grabbing;
+}
+
+/* Html của drei đặt góc trái trên của nhãn vào đúng điểm, nên phải kéo nhãn lên trên điểm đó. */
+.seat-marker {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 0.1rem 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--mine-ink);
+  white-space: nowrap;
+  background: var(--mine);
+  border-radius: 0.3rem;
+}
+
+/* Kéo chuột lên chữ vẫn xoay được phòng phía sau. */
+.venue-side,
+.venue-tools,
+.venue-footer {
+  position: relative;
+  pointer-events: none;
+}
+
+:is(.venue-side, .venue-tools, .venue-footer) :is(a, button) {
+  pointer-events: auto;
+}
+
+.venue-side {
+  display: flex;
+  flex-direction: column;
+  grid-row: 1 / 3;
+  grid-column: 1;
+  gap: 0.75rem;
+  min-height: 0;
+  padding: 0.75rem 0 0.75rem 1.25rem;
+}
+
+.venue-back {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.venue-back:hover .venue-back-text {
+  text-decoration: underline;
+}
+
+.venue-header h1 {
+  margin: 0.1rem 0 0.3rem;
+  font-size: 1.65rem;
+  font-weight: 800;
+}
+
+.venue-header p,
+.venue-footer p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.venue-header .venue-closed {
+  font-weight: 600;
+  color: var(--warn);
+}
+
+.venue-tools {
+  display: flex;
+  grid-row: 1;
+  grid-column: 2;
+  gap: 0.4rem;
+  align-items: center;
+  /* Chừa góc phải cho hai link. */
+  padding: 0 12.5rem 0 1rem;
+}
+
+.venue-tools button {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Hai cách xem là một cặp, nên nằm chung một khung. */
+.view-switch {
+  display: flex;
+  flex: none;
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+
+.view-switch button {
+  min-height: calc(2.75rem - 2px);
+  background: none;
+  border-color: transparent;
+}
+
+:is(.venue-tools, .plan-actions) button[aria-pressed='true'] {
+  color: var(--bg);
+  background: var(--text);
+}
+
+:is(.venue-tools, .plan-actions) button[aria-pressed='true']:hover {
+  background: #fff;
+}
+
+.venue-map {
+  grid-row: 2;
+  grid-column: 2;
+  min-height: 0;
+}
+
+/* Chú thích màu */
+
+.seat-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.9rem;
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+  list-style: none;
+}
+
+.seat-legend li {
+  white-space: nowrap;
+}
+
+.seat-legend strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.seat-legend span,
+.seat-legend svg {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin-right: 0.4rem;
+  vertical-align: -0.12rem;
+  border-radius: 0.22rem;
+}
+
+.seat-legend .is-free {
+  border: 1.5px solid var(--text);
+}
+
+.seat-legend .selected-mark {
+  fill: none;
+  stroke: var(--mine-ink);
+  stroke-width: 0.08;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.price-legend,
+.score-legend {
+  flex: none;
+  box-sizing: border-box;
+  padding: 0.6rem 0.75rem;
+  background: rgb(22 24 38 / 90%);
+  border-radius: var(--radius);
+}
+
+.price-legend {
+  flex-direction: column;
+}
+
+.price-legend li {
+  white-space: normal;
+}
+
+/* Bảng điểm */
+
+.seat-score {
+  box-sizing: border-box;
+  flex: 0 1 auto;
+  min-height: 3rem;
+  overflow-y: auto;
+  padding: 0.75rem;
+  font-size: 0.9rem;
+  background: rgb(22 24 38 / 90%);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  pointer-events: auto;
+  scrollbar-width: thin;
+}
+
+.seat-score p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.seat-score h2 {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 0.35rem;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.score-badge {
+  flex: none;
+  padding: 0.1rem 0.5rem;
+  border: 2px solid;
+  border-radius: 1rem;
+}
+
+.seat-score summary {
+  margin-top: 0.4rem;
+  cursor: pointer;
+}
+
+.seat-score table {
+  width: 100%;
+  margin: 0.4rem 0;
+  border-collapse: collapse;
+}
+
+.seat-score th,
+.seat-score td {
+  padding: 0.3rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.seat-score th {
+  font-weight: 600;
+  text-align: left;
+}
+
+.seat-score small {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.seat-score td {
+  padding-left: 0.75rem;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Thanh mua vé */
+
+.venue-footer {
+  display: grid;
+  grid-template-areas: 'seats seats seats' 'hint order actions';
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-row: 3;
+  grid-column: 1 / -1;
+  gap: 0.4rem 1.25rem;
+  align-items: center;
+  padding: 0.75rem 1.25rem 0.9rem;
+  /* Ngồi ở hàng sau thì ghế phía trước nằm ngay dưới chữ, không có nền này thì khó đọc. */
+  background: rgb(13 14 22 / 88%);
+  border-top: 1px solid var(--line);
+}
+
+/* Hai thứ thay chỗ nhau nên phải cao đúng bằng nhau, để chọn ghế thì sơ đồ không xê dịch. */
+.dock-seats {
+  display: flex;
+  grid-area: seats;
+  gap: 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  height: 2.75rem;
+}
+
+.dock-seats .no-seats {
+  flex: none;
+}
+
+.dock-seats .status-legend {
+  flex: none;
+}
+
+.selected-seats {
+  display: flex;
+  flex: 1;
+  /* Một dòng cuộn ngang: tám ghế trên điện thoại mà xuống dòng thì che gần hết phòng. */
+  overflow-x: auto;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: auto;
+  scrollbar-width: none;
+}
+
+.selected-seats li {
+  display: flex;
+  flex: none;
+  align-items: center;
+  overflow: hidden;
+  background: var(--raised);
+  border: 1px solid var(--mine);
+  border-radius: var(--radius);
+}
+
+.selected-seats button {
+  min-height: calc(2.75rem - 2px);
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.selected-seats button:last-child {
+  width: 2.75rem;
+  padding: 0;
+  font-size: 1.2rem;
+  border-left: 1px solid var(--line-strong);
+}
+
+.selected-seats span {
+  padding: 0 0.8rem;
+}
+
+.selected-seats button:focus-visible {
+  /* Viền nằm trong nút, vì khung cuộn sẽ cắt mất phần nằm ngoài. */
+  outline-offset: -3px;
+}
+
+.selected-seats button[aria-pressed='true'] {
+  font-weight: 600;
+  color: var(--mine-ink);
+  background: var(--mine);
+}
+
+.selected-seats button[aria-pressed='true']:focus-visible {
+  outline-color: var(--mine-ink);
+}
+
+.dock-hint {
+  display: flex;
+  grid-area: hint;
+  gap: 0.75rem;
+  align-items: center;
+  /* Câu dài hai dòng, tên ghế một dòng: luôn chừa hai dòng, để rê chuột thì sơ đồ không co giãn. */
+  min-height: 3rem;
+}
+
+.dock-hint > p:not(.visually-hidden) {
+  max-width: 46rem;
+}
+
+.dock-hint button {
+  flex: none;
+}
+
+.venue-footer .is-refusal {
+  font-weight: 600;
+  color: var(--warn);
+}
+
+.dock-order {
+  grid-area: order;
+  text-align: right;
+}
+
+.dock-order > p {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.hold-status {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.hold-status p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hold-status .countdown {
+  color: var(--text);
+}
+
+.hold-status .countdown.is-urgent {
+  color: var(--bad);
+}
+
+.hold-status button {
+  flex: none;
+  min-height: 1.75rem;
+  padding: 0 0.6rem;
+  font-size: 0.875rem;
+}
+
+.venue-actions {
+  grid-area: actions;
+}
+
+/* Chữ trên nút này đổi luôn. Rộng sẵn thì phần bên cạnh đứng yên. */
+.venue-actions .primary {
+  min-width: 13rem;
+  min-height: 3rem;
+}
+
+/* Nổi ngay trên thanh mua vé, không đẩy ghế chạy khỏi con trỏ và không che nút nào. */
+.sale-notice {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+}
+
+.sale-notice-box {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  box-sizing: border-box;
+  width: min(34rem, 100% - 1.5rem);
+  margin: 0 auto 0.6rem;
+  padding: 0.75rem 1rem;
+  background: var(--raised);
+  border: 1px solid var(--warn);
+  border-radius: var(--radius);
+}
+
+.sale-notice-box p {
+  flex: 1;
+  color: var(--text);
+}
+
+@media (max-width: 1340px) {
+  .venue {
+    grid-template-columns: 17rem minmax(0, 1fr);
+  }
+
+  .venue-tools button {
+    padding-inline: 0.6rem;
+    font-size: 0.9rem;
+  }
+}
+
+/* Cửa sổ vừa: các nút xem xuống dòng dưới hai link ở góc. */
+@media (max-width: 1240px) {
+  .venue {
+    grid-template-rows: 3.75rem 3rem minmax(0, 1fr) auto;
+  }
+
+  .venue-side {
+    grid-row: 1 / 4;
+  }
+
+  .venue-tools {
+    grid-row: 2;
+    padding-right: 1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .venue-map {
+    grid-row: 3;
+  }
+
+  .venue-footer {
+    grid-row: 4;
+  }
+
+  .dock-hint {
+    min-height: 4.5rem;
+  }
+}
+
+/*
+ * Điện thoại và cửa sổ thấp: tên một dòng ở trên, các nút xem một dòng cuộn ngang, thanh mua vé cao cố
+ * định ở dưới. Cảnh 3D chỉ vẽ trong khoảng giữa, nên phòng nằm giữa chỗ còn thấy được.
+ */
+@media (max-width: 640px), (max-height: 600px), (max-width: 900px) and (orientation: portrait) {
+  .venue {
+    --head: 3.5rem;
+    --dock: 11rem;
+
+    grid-template-rows: var(--head) 3rem auto minmax(0, 1fr) auto var(--dock);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .venue-scene {
+    inset: var(--head) 0 var(--dock);
+  }
+
+  body:has(.venue) .site-bar {
+    padding: 0.35rem 0.5rem;
+  }
+
+  body:has(.venue) .site-nav {
+    margin: 0;
+  }
+
+  /* Đã có mũi tên về sự kiện ở góc trái. */
+  body:has(.venue) .site-nav a[href='/'] {
+    display: none;
+  }
+
+  /* Tiêu đề, chú thích và bảng điểm nằm ở ba dòng khác nhau của trang. */
+  .venue-side {
+    display: contents;
+  }
+
+  .venue-header {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    grid-row: 1;
+    grid-column: 1;
+    align-items: center;
+    padding: 0 6.5rem 0 0.25rem;
+    pointer-events: none;
+  }
+
+  .venue-back {
+    justify-content: center;
+    font-size: 1.3rem;
+  }
+
+  .venue-back-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .venue-header h1,
+  .venue-header p {
+    overflow: hidden;
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .venue-header h1 {
+    font-size: 1.1rem;
+  }
+
+  .venue-tools {
+    grid-row: 2;
+    grid-column: 1;
+    gap: 0.4rem;
+    padding: 0 0.75rem;
+    overflow-x: auto;
+    pointer-events: auto;
+    scrollbar-width: none;
+  }
+
+  .venue-tools button {
+    padding-inline: 0.75rem;
+    font-size: 0.9rem;
+  }
+
+  .venue-side > .seat-legend {
+    position: relative;
+    grid-row: 3;
+    grid-column: 1;
+    flex-flow: row nowrap;
+    gap: 0.9rem;
+    overflow-x: auto;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.85rem;
+    pointer-events: auto;
+    border-radius: 0;
+    scrollbar-width: none;
+  }
+
+  .price-legend li {
+    white-space: nowrap;
+  }
+
+  /* Dòng 5 là dải cao bằng nút phóng to, để bảng điểm hiện ra thì sơ đồ không co lại. */
+  .is-map {
+    grid-template-rows: var(--head) 3rem auto minmax(0, 1fr) 3.5rem var(--dock);
+  }
+
+  .venue-map {
+    grid-row: 4;
+    grid-column: 1;
+  }
+
+  .seat-score {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-row: 4 / 6;
+    grid-column: 1;
+    gap: 0 0.75rem;
+    align-items: center;
+    align-self: end;
+    max-height: calc(100% - 0.5rem);
+    min-height: 2.75rem;
+    margin: 0 0.75rem 0.4rem;
+    padding: 0.4rem 0.75rem;
+    background: rgb(22 24 38 / 96%);
+  }
+
+  .is-map .seat-score {
+    margin-right: 6.75rem;
+  }
+
+  .is-map .seat-score:not(:has(details[open])) h2 {
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+  }
+
+  .seat-score h2 {
+    justify-content: flex-start;
+    margin: 0;
+    font-size: 0.9rem;
+  }
+
+  .seat-score summary {
+    display: flex;
+    align-items: center;
+    min-height: 2rem;
+    margin: 0;
+  }
+
+  /* Hai nút phóng to chiếm góc phải, nên chữ này xuống dòng để nhường chỗ cho tên ghế. */
+  .is-map .seat-score:not(:has(details[open])) summary {
+    width: 3.6rem;
+    font-size: 0.85rem;
+    line-height: 1.25;
+  }
+
+  /* Gập lại thì chỉ còn một dòng: tên ghế, điểm, và chữ để mở ra. */
+  .seat-score:not(:has(details[open])) > p {
+    display: none;
+  }
+
+  .seat-score:has(details[open]) {
+    display: block;
+  }
+
+  .is-map .seat-score:has(details[open]) {
+    margin-right: 0.75rem;
+  }
+
+  .venue-footer {
+    grid-template-areas: 'seats seats' 'hint hint' 'order actions';
+    grid-template-rows: 2.75rem minmax(0, 1fr) 3rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-row: 6;
+    grid-column: 1;
+    gap: 0.3rem 0.75rem;
+    padding: 0.5rem 0.75rem 0.6rem;
+    background: var(--bg);
+  }
+
+  /* Chưa chọn ghế thì chỗ này là chú thích, chọn rồi thì là các ghế. */
+  .dock-seats .no-seats,
+  .has-seats .status-legend {
+    display: none;
+  }
+
+  .dock-seats .status-legend {
+    flex: 1;
+    justify-content: space-between;
+    gap: 0.15rem 0.5rem;
+    font-size: 0.8rem;
+  }
+
+  .dock-seats .status-legend :is(svg) {
+    margin-right: 0.25rem;
+  }
+
+  .dock-hint {
+    justify-content: space-between;
+    min-height: 0;
+    font-size: 0.85rem;
+    line-height: 1.35;
+  }
+
+  .dock-order {
+    font-size: 0.85rem;
+    line-height: 1.3;
+    text-align: left;
+  }
+
+  .hold-status {
+    gap: 0.4rem;
+    justify-content: flex-start;
+    font-size: 0.8rem;
+  }
+
+  .venue-actions .primary {
+    min-width: 8.5rem;
+    padding-inline: 0.75rem;
+    font-size: 0.95rem;
+  }
+}
+
+/* Điện thoại xoay ngang: thanh mua vé còn hai dòng, tên ghế và lời nhắc nằm bên trái nút chính. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .venue {
+    --head: 3rem;
+    --dock: 6.6rem;
+
+    grid-template-rows: var(--head) minmax(0, 1fr) 0 auto 0 var(--dock);
+  }
+
+  .is-map {
+    grid-template-rows: var(--head) 0 auto minmax(0, 1fr) 0 var(--dock);
+  }
+
+  .venue-scene {
+    inset: var(--head) 0 var(--dock);
+  }
+
+  .venue-header {
+    padding-right: 0;
+    max-width: 38vw;
+  }
+
+  .venue-tools {
+    grid-row: 1;
+    margin: 0 7rem 0 calc(38vw + 0.5rem);
+    padding: 0;
+  }
+
+  /* Màn hình thấp thì bảng điểm nép vào góc trái, để không che khán đài ở giữa. */
+  .seat-score,
+  .is-map .seat-score {
+    justify-self: start;
+    margin-right: 0;
+  }
+
+  .venue-footer {
+    grid-template-areas: 'seats order actions' 'hint order actions';
+    grid-template-rows: 2.75rem minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+}

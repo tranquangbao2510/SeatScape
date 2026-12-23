@@ -1,0 +1,191 @@
+.advisor {
+  box-sizing: border-box;
+  width: 38rem;
+  max-width: calc(100% - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
+  padding: 0 1.25rem 1.25rem;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  /* Thanh cuộn hiện ra thì chữ không bị xô sang bên. */
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 0.75rem;
+}
+
+.advisor::backdrop {
+  background: rgb(13 14 22 / 60%);
+}
+
+.advisor p {
+  margin: 0;
+}
+
+.advisor-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* Kết quả nằm tận dưới mà nút Đóng vẫn phải với tới được. */
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: 0.75rem 0;
+  background: var(--surface);
+}
+
+.advisor-heading h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.advisor-sentence,
+.advisor-wishes {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.advisor-sentence {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.advisor small,
+.advisor-note {
+  color: var(--muted);
+}
+
+/* Dòng trống vẫn nằm đó để trình đọc màn hình đọc được lúc có chữ, nhưng không chiếm chỗ. */
+.advisor-note:not(:empty),
+.advisor-sentence + .advisor-note:empty {
+  padding: 0.75rem 0;
+}
+
+.advisor .wish-problem {
+  color: var(--bad);
+}
+
+.advisor .wish-problem:empty {
+  position: absolute;
+}
+
+.advisor :is(textarea, .wish-field input) {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: 0.5rem;
+}
+
+.advisor textarea {
+  resize: vertical;
+}
+
+.advisor ::placeholder {
+  color: var(--muted);
+}
+
+.advisor input[aria-invalid='true'] {
+  border-color: var(--bad);
+}
+
+.wish-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.wish-field {
+  display: grid;
+  flex: 0 1 6rem;
+  gap: 0.35rem;
+  align-content: end;
+}
+
+.wish-field.wish-budget {
+  flex: 1 1 16rem;
+}
+
+.wish-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.wish-choices legend {
+  padding: 0;
+  color: var(--muted);
+}
+
+.wish-choices label,
+.wish-together {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.advisor :is(.wish-choices, .wish-together) input {
+  margin: 0 0.5rem 0 0;
+  accent-color: var(--mine);
+}
+
+.advice {
+  /* Chừa chỗ cho dòng tiêu đề đứng yên ở trên. */
+  scroll-margin-top: 4.5rem;
+  outline: none;
+}
+
+.advice > p,
+.advice-fixes:not(:empty) {
+  margin-top: 1rem;
+}
+
+.advice-fixes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.advice ol {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.advice li {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+  padding: 0.75rem 1rem;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+.advice li button {
+  border-color: var(--field-line);
+}
+
+.advice h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--mine);
+}
+
+.advice li p {
+  color: var(--muted);
+}
+
+.advice li strong {
+  color: var(--text);
+}

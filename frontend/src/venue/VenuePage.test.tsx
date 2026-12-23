@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { openPage } from '../openPage'
@@ -14,14 +14,14 @@ vi.mock('./scene/VenueScene', () => ({
     layout,
     selectedSeats,
     viewedSeat,
-    showsScores,
+    tintOf,
     onToggle,
   }: ComponentProps<typeof VenueScene>) => (
     <>
       <p>cảnh 3D</p>
       <p>camera: {viewedSeat ? seatCode(viewedSeat) : 'toàn cảnh'}</p>
       <p>đang chọn: {selectedSeats.map(seatCode).join(' ')}</p>
-      <p>màu: {showsScores ? 'theo điểm' : 'thường'}</p>
+      <p>màu: {tintOf ? 'theo điểm' : 'thường'}</p>
       {layout.seats.map((seat) => (
         <button key={seat.id} onClick={() => onToggle(seat)}>
           {seatCode(seat)}
@@ -61,7 +61,7 @@ test('tải lỗi thì báo, bấm tải lại thì hiện phòng', async () => 
     ),
   )
   openPage('/venues/test')
-  expect(await screen.findByText(/Không gọi được backend/)).toBeInTheDocument()
+  expect(await screen.findByText(/Không kết nối được tới máy chủ/)).toBeInTheDocument()
 
   backendIsUp = true
   fireEvent.click(screen.getByRole('button', { name: 'Tải lại' }))
@@ -203,6 +203,23 @@ test('chọn ghế, ngồi thử, rồi quay lại bằng nút hoặc phím Esc 
   expect(screen.getByRole('list', { name: 'Ghế đang chọn' })).toBeInTheDocument()
 })
 
+test('đang ngồi thử mà bấm nút lùi của trình duyệt thì đứng dậy, không rời trang', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(cinemaLayout(3))))
+  const router = openPage('/venues/test')
+  await screen.findByText('cảnh 3D')
+  click('A1')
+  click('B2')
+  click('Xem từ: Hàng A, ghế 1')
+  // Đổi qua ghế khác không thêm bước lùi nào.
+  click('Xem từ: Hàng B, ghế 2')
+  expect(screen.getByText('camera: B2')).toBeInTheDocument()
+
+  await act(() => router.navigate(-1))
+  expect(screen.getByText('camera: toàn cảnh')).toBeInTheDocument()
+  expect(router.state.location.pathname).toBe('/venues/test')
+  expect(screen.getByText('đang chọn: A1 B2')).toBeInTheDocument()
+})
+
 test('bỏ chọn ghế đang ngồi thử thì quay lại toàn cảnh', async () => {
   await openVenue(3)
   click('A1')
@@ -218,7 +235,7 @@ test('chọn quá số ghế cho phép thì báo và giữ nguyên các ghế c�
   for (const code of ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'D1', 'D2', 'E1']) click(code)
 
   expect(screen.getByRole('status')).toHaveTextContent('Chỉ chọn được tối đa 8 ghế')
-  expect(screen.getAllByRole('listitem')).toHaveLength(8)
+  expect(screen.getAllByRole('button', { name: /^Bỏ chọn/ })).toHaveLength(8)
   expect(screen.queryByRole('button', { name: 'Xem từ: Hàng E, ghế 1' })).not.toBeInTheDocument()
 })
 
@@ -231,11 +248,12 @@ test('bảng điểm nói về ghế vừa chọn, khi ngồi thử thì nói v�
   expect(screen.getByRole('region', { name: 'Điểm ghế B2' })).toHaveTextContent(
     'Lý do: màn hình vừa tầm mắt, hơi lệch trái, ít bị che.',
   )
-  expect(screen.getByRole('group')).toHaveAttribute('open')
+  const details = () => screen.getByText('Chi tiết điểm').closest('details')
+  expect(details()).toHaveAttribute('open')
 
   click('Xem từ: Hàng A, ghế 1')
   expect(screen.getByRole('region', { name: 'Điểm ghế A1' })).toBeInTheDocument()
-  expect(screen.getByRole('group')).not.toHaveAttribute('open')
+  expect(details()).not.toHaveAttribute('open')
 })
 
 test('bật tô màu theo điểm thì có chú thích, ngồi vào ghế thì tạm tắt', async () => {

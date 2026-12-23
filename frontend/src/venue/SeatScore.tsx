@@ -4,8 +4,14 @@ import { seatCode, seatName } from './seatSelection'
 import { bandOf, distanceText, reasons, summarize } from './seatView'
 import type { Seat } from './venueLayout'
 
-/** Màn hình nhỏ hơn cỡ này (pixel) thì bảng gập lại lúc đầu, để không che mất phòng. */
-const ROOMY_SCREEN = { width: 640, height: 600 }
+/**
+ * Màn hình có cột bên trái cho bảng điểm. Không có thì bảng nằm đè lên phòng, nên phải gập lại lúc
+ * đầu. Giữ khớp với kiểu trang cho điện thoại ở styles/venue.css.
+ */
+function hasSideColumn(): boolean {
+  const { innerWidth: width, innerHeight: height } = window
+  return height > 600 && width > (width > height ? 640 : 900)
+}
 
 type Props = {
   seat: Seat
@@ -17,9 +23,7 @@ type Props = {
 
 /** Điểm của một ghế và lý do. */
 export function SeatScore({ seat, price, isSeated }: Props) {
-  const [isRoomy] = useState(
-    () => window.innerWidth >= ROOMY_SCREEN.width && window.innerHeight >= ROOMY_SCREEN.height,
-  )
+  const [isRoomy] = useState(hasSideColumn)
   const { view } = seat
   return (
     <section

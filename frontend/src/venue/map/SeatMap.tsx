@@ -11,9 +11,8 @@ import {
 } from 'react'
 import { formatMoney } from '../../format'
 import { seatName } from '../seatSelection'
-import { TAKEN_SEATS, type TakenStatus } from '../takenSeats'
-import { bandOf } from '../seatView'
-import type { Seat, VenueLayout } from '../venueLayout'
+import { SELECTED_SEAT, TAKEN_SEATS, type TakenStatus } from '../takenSeats'
+import { FABRIC_COLORS, type Seat, type VenueLayout } from '../venueLayout'
 import {
   frontArea,
   mapBounds,
@@ -43,6 +42,9 @@ type Props = {
   /** Đã ngừng bán: xem được, không chọn được. */
   isClosed?: boolean
   selectedIds: readonly number[]
+  /** Tô màu ghế theo giá hay theo điểm. Bỏ trống thì ghế có màu vải thật. */
+  tintOf?: (seat: Seat) => string | undefined
+  /** Ghi điểm trong ghế thay cho số ghế. */
   showsScores: boolean
   /** Ghế đang được chỉ tới, bằng chuột hoặc bằng bàn phím. */
   onHover: (seat: Seat | null) => void
@@ -67,11 +69,12 @@ export function SeatMap({
   taken,
   isClosed = false,
   selectedIds,
+  tintOf,
   showsScores,
   onHover,
   onToggle,
 }: Props) {
-  const { rows, labels, sections, bounds, front, seatsById } = useMemo(() => {
+  const { rows, labels, sections, bounds, front, seatsById, fabrics } = useMemo(() => {
     const rows = mapRows(layout)
     const labels = rowLabels(rows)
     const sections = sectionLabels(rows)
@@ -82,6 +85,7 @@ export function SeatMap({
       bounds: mapBounds(layout, [...labels, ...sections]),
       front: frontArea(layout),
       seatsById: new Map(layout.seats.map((seat) => [seat.id, seat])),
+      fabrics: new Map(layout.sections.map((it) => [it.code, FABRIC_COLORS[it.seatType]])),
     }
   }, [layout])
 
@@ -318,6 +322,8 @@ export function SeatMap({
                   <MapSeat
                     key={seat.id}
                     seat={seat}
+                    fabric={fabrics.get(seat.section)}
+                    tint={tintOf?.(seat)}
                     price={prices?.get(seat.id)}
                     status={taken?.get(seat.id)}
                     isDisabled={isClosed || taken?.has(seat.id) === true}
@@ -350,6 +356,8 @@ export function SeatMap({
 
 type SeatProps = {
   seat: Seat
+  fabric?: string
+  tint?: string
   price?: number
   status?: TakenStatus
   isDisabled: boolean
@@ -362,6 +370,8 @@ type SeatProps = {
 /** memo: phòng có hai nghìn ghế, rê chuột hay chọn một ghế thì chỉ ghế đó phải vẽ lại. */
 const MapSeat = memo(function MapSeat({
   seat,
+  fabric,
+  tint,
   price,
   status,
   isDisabled,
@@ -376,9 +386,9 @@ const MapSeat = memo(function MapSeat({
   const label = status ? `${priced}, ${TAKEN_SEATS[status].label}` : priced
   const color = status
     ? TAKEN_SEATS[status].color
-    : showsScores && !isSelected
-      ? bandOf(seat.view.score).color
-      : undefined
+    : isSelected
+      ? SELECTED_SEAT.color
+      : (tint ?? fabric)
   return (
     <g
       role="gridcell"
@@ -404,10 +414,12 @@ const MapSeat = memo(function MapSeat({
         {status ? (
           <path className="taken-mark" d={TAKEN_SEATS[status].mark} />
         ) : isSelected ? (
-          <path d="M-0.14 0.01 L-0.04 0.12 L0.15 -0.12" />
+          <path d={SELECTED_SEAT.mark} />
         ) : (
           showsText && (
-            <text style={{ fill: showsScores && seat.view.score >= 60 ? '#000' : '#fff' }}>
+            <text
+              style={{ fill: tint && !(showsScores && seat.view.score < 60) ? '#000' : '#fff' }}
+            >
               {showsScores ? seat.view.score : seat.number}
             </text>
           )

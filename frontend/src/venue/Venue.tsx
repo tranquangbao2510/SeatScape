@@ -1,21 +1,34 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { AdvisorDialog } from '../advisor/AdvisorDialog'
-import { APP_NAME } from '../config'
+import { BackLink } from '../BackLink'
 import { HoldButton } from '../event/HoldButton'
 import { HoldStatus } from '../event/HoldStatus'
 import { SaleNotice } from '../event/SaleNotice'
 import type { Sale } from '../event/useSale'
-import { formatDay, formatMoney, formatPriceRange, formatTime } from '../format'
+import { formatMoney, formatPriceRange, formatWhen } from '../format'
 import { hasWebGL } from './hasWebGL'
 import { SeatMap } from './map/SeatMap'
-import { loadViewMode, saveViewMode } from './viewMode'
+import { loadViewMode, saveViewMode, type ViewMode } from './viewMode'
 import { MAX_SELECTED_SEATS, seatName, toggleSeat } from './seatSelection'
+import { PriceLegend } from './PriceLegend'
 import { ScoreLegend } from './ScoreLegend'
+import { seatPrices } from './seatPrices'
 import { SeatScore } from './SeatScore'
 import { SeatStatusLegend } from './SeatStatusLegend'
 import { SelectedSeats } from './SelectedSeats'
+import { scoreColor } from './seatView'
 import { TAKEN_SEATS } from './takenSeats'
-import type { Seat, VenueLayout } from './venueLayout'
+import { useViewedSeat } from './useViewedSeat'
+import { FABRIC_COLORS, type Seat, type VenueLayout } from './venueLayout'
 
 // Three.js nặng, nên chỉ tải khi thật sự cần vẽ.
 const VenueScene = lazy(() => import('./scene/VenueScene'))
@@ -53,17 +66,20 @@ function saleSummary({ prices, selectedIds, hold, isHoldingSelection }: Sale): s
   return `Giá vé: ${formatPriceRange(Math.min(...all), Math.max(...all))}`
 }
 
+type Tint = 'fabric' | 'price' | 'score'
+
 /** Chọn ghế bằng cảnh 3D hoặc sơ đồ 2D, và ngồi thử. */
 export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
   const [canDraw3D] = useState(hasWebGL)
   const [isTouch] = useState(() => window.matchMedia('(pointer: coarse)').matches)
   const [preferredMode, setPreferredMode] = useState(loadViewMode)
   const mode = canDraw3D ? preferredMode : '2d'
-  const [viewedId, setViewedId] = useState<number | null>(null)
+  const { viewedId, sitAt, standUp } = useViewedSeat(selectedIds)
   const [hoveredSeat, setHoveredSeat] = useState<Seat | null>(null)
   /** Vì sao cú bấm vừa rồi không chọn được ghế. */
   const [refusal, setRefusal] = useState<string | null>(null)
-  const [showsScores, setShowsScores] = useState(false)
+  /** Tô ghế theo gì. `null` là người dùng chưa bấm nút nào. */
+  const [chosenTint, setChosenTint] = useState<Tint | null>(null)
   const [overviewRequests, setOverviewRequests] = useState(0)
 
   const seatsById = useMemo(() => new Map(layout.seats.map((seat) => [seat.id, seat])), [layout])
@@ -73,13 +89,19 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
   )
   const viewedSeat = viewedId === null ? null : (seatsById.get(viewedId) ?? null)
   const isSeated = viewedSeat !== null
-  // Ghế đang ngồi thử vừa có người khác lấy thì đứng dậy, vì nút của ghế đó không còn nữa.
-  if (viewedId !== null && !selectedIds.includes(viewedId)) setViewedId(null)
   /** Ngồi thử luôn là 3D. Đứng dậy thì về lại sơ đồ nếu trước đó đang xem sơ đồ. */
   const showsMap = mode === '2d' && !isSeated
   // Mở bằng sơ đồ thì chưa tải 3D. Đã dựng 3D rồi thì giữ lại, để không mất góc đang xem.
   const [has3D, setHas3D] = useState(!showsMap)
   if (!showsMap && !has3D) setHas3D(true)
+
+  const prices = sale?.prices
+  const byPrice = useMemo(() => prices && seatPrices(layout, prices), [layout, prices])
+  const priceColor = useCallback((seat: Seat) => byPrice?.colorOf(seat.id), [byPrice])
+  // Sơ đồ mở ra là thấy ngay khu nào giá bao nhiêu. Phòng 3D thì để màu vải thật.
+  const tint = chosenTint ?? (showsMap && byPrice ? 'price' : 'fabric')
+  const showsScores = tint === 'score'
+  const tintOf = { fabric: undefined, price: priceColor, score: scoreColor }[tint]
 
   const pageRef = useRef<HTMLElement>(null)
   const advisorRef = useRef<HTMLDialogElement>(null)
@@ -100,18 +122,21 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
 
   const priceOf = (seat: Seat) => sale?.prices.get(seat.id)
 
-  function standUp() {
+  function leaveSeat() {
     nextFocusRef.current = `[data-view="${viewedId}"]`
-    setViewedId(null)
+    standUp()
   }
 
+  const leaveSeatRef = useRef(leaveSeat)
+  useEffect(() => {
+    leaveSeatRef.current = leaveSeat
+  })
   useEffect(() => {
     if (viewedId === null) return
     const leaveOnEscape = (event: KeyboardEvent) => {
       // Đang mở hộp tư vấn thì Esc chỉ đóng hộp đó.
       if (event.key !== 'Escape' || advisorRef.current?.open) return
-      nextFocusRef.current = `[data-view="${viewedId}"]`
-      setViewedId(null)
+      leaveSeatRef.current()
     }
     window.addEventListener('keydown', leaveOnEscape)
     return () => window.removeEventListener('keydown', leaveOnEscape)
@@ -138,7 +163,9 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
     const neighbor = selectedIds[index + 1] ?? selectedIds[index - 1]
     nextFocusRef.current =
       neighbor === undefined
-        ? '.map-seat[tabindex="0"], .view-switch'
+        ? mode === '2d'
+          ? '.map-seat[tabindex="0"]'
+          : '.view-switch [aria-pressed="false"]'
         : `[data-remove="${neighbor}"]`
     toggle(seat)
   }
@@ -152,7 +179,8 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
     setHoveredSeat(null)
     setRefusal(null)
     // Bấm lại nút của ghế đang ngồi thì đứng dậy.
-    setViewedId(seat.id === viewedId ? null : seat.id)
+    if (seat.id === viewedId) standUp()
+    else sitAt(seat.id)
   }
 
   function showOverview() {
@@ -167,7 +195,7 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
     setRefusal(null)
     onSelect(seats.map((seat) => seat.id))
     const middle = seats[Math.floor((seats.length - 1) / 2)]!
-    setViewedId(canDraw3D ? middle.id : null)
+    if (canDraw3D) sitAt(middle.id)
     // Máy không vẽ được 3D thì chỉ có sơ đồ, đang phóng to thì phải kéo tới chỗ vừa chọn.
     if (!canDraw3D) {
       pageRef.current
@@ -176,13 +204,16 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
     }
   }
 
-  function switchMode() {
-    const next = mode === '2d' ? '3d' : '2d'
+  function switchMode(next: ViewMode) {
+    if (next === mode) return
     setHoveredSeat(null)
     setRefusal(null)
     setPreferredMode(next)
     saveViewMode(next)
   }
+
+  /** Bấm lại nút đang bật thì ghế về màu vải thật. */
+  const toggleTint = (next: Tint) => setChosenTint(tint === next ? 'fabric' : next)
 
   function hint(): string {
     if (viewedSeat) return `${seatName(viewedSeat)}. Kéo để nhìn quanh.`
@@ -199,16 +230,19 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
         ? 'Chạm vào ghế để chọn. Ghế còn nhỏ thì chạm lần đầu để phóng to.'
         : 'Bấm vào ghế để chọn. Lăn chuột hoặc bấm + để phóng to, kéo để dời. Bàn phím: mũi tên và phím cách.'
     }
-    return 'Bấm vào ghế để chọn. Kéo để xoay. Lăn chuột hoặc dùng hai ngón để phóng to và dời phòng.'
+    return isTouch
+      ? 'Chạm vào ghế để chọn. Kéo để xoay, hai ngón để phóng to và dời phòng.'
+      : 'Bấm vào ghế để chọn. Kéo để xoay, lăn chuột để phóng to.'
   }
 
   const isClosed = sale?.onSale === false
   const canPick = hoveredSeat && !isClosed && !sale?.taken.has(hoveredSeat.id)
   const sceneClass = isSeated ? ' is-seated' : canPick ? ' is-hovering' : ''
+  const freeColor = tint === 'fabric' ? FABRIC_COLORS[layout.sections[0]!.seatType] : undefined
   return (
     <main
       ref={pageRef}
-      className={showsMap ? 'venue is-map' : 'venue'}
+      className={`venue${showsMap ? ' is-map' : ''}${isSeated ? ' is-seated' : ''}`}
       onFocus={(event) => (focusedRef.current = event.target)}
       onBlur={() => (focusedRef.current = null)}
     >
@@ -228,7 +262,7 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
               // Đang ẩn sau sơ đồ thì khỏi tô lại cả phòng theo từng ghế con trỏ đi qua.
               hoveredSeat={showsMap ? null : hoveredSeat}
               viewedSeat={viewedSeat}
-              showsScores={showsScores && !isSeated}
+              tintOf={showsMap || isSeated ? undefined : tintOf}
               overviewRequests={overviewRequests}
               onHover={hover}
               onToggle={toggle}
@@ -236,29 +270,63 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
           </Suspense>
         </div>
       )}
-      <header className="venue-header">
-        <p>{APP_NAME}</p>
-        {sale ? (
-          <>
-            <h1>{sale.session.title}</h1>
-            <p>
-              {formatTime(sale.session.startsAt)}, {formatDay(sale.session.startsAt)}, {layout.name}
-            </p>
-            {isClosed && <p>Suất này đã ngừng bán.</p>}
-            <p aria-live="polite">{saleSummary(sale)}</p>
-            <HoldStatus sale={sale} />
-          </>
-        ) : (
-          <>
-            <h1>{layout.name}</h1>
-            <p>{summary(layout)}</p>
-          </>
-        )}
-        {!canDraw3D && <p>Trình duyệt này không vẽ được 3D nên chỉ có sơ đồ.</p>}
-        {scoredSeat && !showsMap && (
+      <div className="venue-side">
+        <header className="venue-header">
+          <BackLink to={sale ? `/events/${sale.session.eventId}` : '/'} className="venue-back">
+            <span aria-hidden="true">←</span>
+            <span className="venue-back-text">{sale ? 'Đổi suất' : 'Về trang chủ'}</span>
+          </BackLink>
+          <div>
+            <h1>{sale ? sale.session.title : layout.name}</h1>
+            <p>{sale ? `${formatWhen(sale.session.startsAt)}, ${layout.name}` : summary(layout)}</p>
+            {isClosed && <p className="venue-closed">Suất này đã ngừng bán.</p>}
+            {!canDraw3D && <p>Trình duyệt này không vẽ được 3D nên chỉ có sơ đồ.</p>}
+          </div>
+        </header>
+        {tint === 'price' && byPrice && !isSeated && <PriceLegend tiers={byPrice.tiers} />}
+        {showsScores && !isSeated && <ScoreLegend />}
+        {scoredSeat && (
           <SeatScore seat={scoredSeat} price={priceOf(scoredSeat)} isSeated={isSeated} />
         )}
-      </header>
+      </div>
+      <div className="venue-tools">
+        {!isSeated && canDraw3D && (
+          <div className="view-switch" role="group" aria-label="Cách xem phòng">
+            <button type="button" aria-pressed={!showsMap} onClick={() => switchMode('3d')}>
+              Phòng 3D
+            </button>
+            <button type="button" aria-pressed={showsMap} onClick={() => switchMode('2d')}>
+              Sơ đồ 2D
+            </button>
+          </div>
+        )}
+        {sale?.onSale && (
+          <button type="button" onClick={() => advisorRef.current?.showModal()}>
+            Tư vấn ghế
+          </button>
+        )}
+        {!isSeated && (
+          <>
+            {byPrice && (
+              <button
+                type="button"
+                aria-pressed={tint === 'price'}
+                onClick={() => toggleTint('price')}
+              >
+                Tô màu theo giá
+              </button>
+            )}
+            <button type="button" aria-pressed={showsScores} onClick={() => toggleTint('score')}>
+              Tô màu theo điểm
+            </button>
+            {!showsMap && (
+              <button type="button" onClick={showOverview}>
+                Về góc ban đầu
+              </button>
+            )}
+          </>
+        )}
+      </div>
       {mode === '2d' && (
         // Ngồi thử thì ẩn, để lúc đứng dậy vẫn đúng chỗ đang phóng to.
         <div className="venue-map" hidden={isSeated}>
@@ -268,71 +336,57 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
             taken={sale?.taken}
             isClosed={isClosed}
             selectedIds={selectedIds}
+            tintOf={tintOf}
             showsScores={showsScores}
             onHover={hover}
             onToggle={toggle}
           />
         </div>
       )}
-      {scoredSeat && showsMap && (
-        <SeatScore seat={scoredSeat} price={priceOf(scoredSeat)} isSeated={false} />
-      )}
-      {sale && <SaleNotice sale={sale} />}
-      <footer className="venue-footer">
-        <SelectedSeats
-          seats={selectedSeats}
-          viewedSeatId={viewedId}
-          onView={canDraw3D ? view : undefined}
-          onRemove={remove}
-        />
-        {showsMap && selectedSeats.length === 0 && (
-          // Giữ sẵn chỗ, để chọn ghế đầu tiên thì sơ đồ không co lại dưới con trỏ.
-          <p className="no-seats">Chưa chọn ghế nào.</p>
-        )}
-        {sale && !isSeated && <SeatStatusLegend />}
-        {showsScores && !isSeated && <ScoreLegend />}
-        {/* Trong sơ đồ, trình đọc màn hình đã đọc tên từng ghế, đọc thêm ở đây là hai lần. */}
-        <p role="status" aria-live={showsMap ? 'off' : 'polite'}>
-          {hint()}
-        </p>
-        {showsMap && refusal && (
-          <p role="alert" className="visually-hidden">
-            {refusal}
+      <footer className={selectedSeats.length > 0 ? 'venue-footer has-seats' : 'venue-footer'}>
+        {sale && <SaleNotice sale={sale} />}
+        <div className="dock-seats">
+          <SelectedSeats
+            seats={selectedSeats}
+            viewedSeatId={viewedId}
+            onView={canDraw3D ? view : undefined}
+            onRemove={remove}
+          />
+          {selectedSeats.length === 0 && <p className="no-seats">Chưa chọn ghế nào.</p>}
+          {!isSeated && <SeatStatusLegend freeColor={freeColor} isOnSale={sale !== undefined} />}
+        </div>
+        <div className="dock-hint">
+          {/* Trong sơ đồ, trình đọc màn hình đã đọc tên từng ghế, đọc thêm ở đây là hai lần. */}
+          <p
+            role="status"
+            aria-live={showsMap ? 'off' : 'polite'}
+            className={refusal ? 'is-refusal' : undefined}
+          >
+            {hint()}
           </p>
-        )}
-        <div className="venue-actions">
-          {sale && <HoldButton sale={sale} />}
-          {sale?.onSale && (
-            <button type="button" onClick={() => advisorRef.current?.showModal()}>
-              Tư vấn ghế
-            </button>
+          {showsMap && refusal && (
+            <p role="alert" className="visually-hidden">
+              {refusal}
+            </p>
           )}
-          {isSeated ? (
-            <button type="button" onClick={standUp}>
-              {mode === '2d' ? 'Về sơ đồ (Esc)' : 'Về toàn cảnh (Esc)'}
+          {isSeated && (
+            <button type="button" onClick={leaveSeat}>
+              {mode === '2d' ? 'Về sơ đồ' : 'Về toàn cảnh'}
+              {!isTouch && ' (Esc)'}
             </button>
-          ) : (
-            <>
-              {canDraw3D && (
-                <button type="button" className="view-switch" onClick={switchMode}>
-                  {mode === '2d' ? 'Phòng 3D' : 'Sơ đồ 2D'}
-                </button>
-              )}
-              <button
-                type="button"
-                aria-pressed={showsScores}
-                onClick={() => setShowsScores(!showsScores)}
-              >
-                Tô màu theo điểm
-              </button>
-              {!showsMap && (
-                <button type="button" onClick={showOverview}>
-                  Về góc ban đầu
-                </button>
-              )}
-            </>
           )}
         </div>
+        {sale && (
+          <div className="dock-order">
+            <p aria-live="polite">{saleSummary(sale)}</p>
+            <HoldStatus sale={sale} />
+          </div>
+        )}
+        {sale && (
+          <div className="venue-actions">
+            <HoldButton sale={sale} onRefuse={setRefusal} />
+          </div>
+        )}
       </footer>
       {sale?.onSale && (
         <AdvisorDialog

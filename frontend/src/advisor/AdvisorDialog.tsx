@@ -183,6 +183,12 @@ export function AdvisorDialog({
               // Đang đọc câu cũ mà sửa câu thì đừng điền theo câu cũ nữa.
               if (busy === 'reading') forget()
             }}
+            onKeyDown={(event) => {
+              // Shift+Enter để xuống dòng. Đang gõ dấu tiếng Việt thì Enter chỉ để chốt chữ.
+              if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
+              event.preventDefault()
+              event.currentTarget.form?.requestSubmit()
+            }}
           />
           <button
             type="submit"

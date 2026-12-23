@@ -1,16 +1,15 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { Color } from 'three'
-import { TAKEN_SEATS, type TakenStatus } from '../takenSeats'
-import { bandOf } from '../seatView'
+import { SELECTED_SEAT, TAKEN_SEATS, type TakenStatus } from '../takenSeats'
 import type { Seat, VenueLayout } from '../venueLayout'
 import { SeatField } from './seatField'
 import type { SeatModels } from './useSeatModels'
 
-const SELECTED = new Color('#35e0c8')
+const SELECTED = new Color(SELECTED_SEAT.color)
 const HOVERED = new Color('#ff8fa0')
-/** Đang tô màu theo điểm thì hồng dễ lẫn với màu của một mức điểm. */
-const HOVERED_SCORE = new Color('#ffffff')
+/** Đang tô màu theo điểm hay theo giá thì hồng dễ lẫn với màu của một mức. */
+const HOVERED_TINTED = new Color('#ffffff')
 /** Tay run hay ngón tay lăn nhẹ vẫn là bấm. Xa hơn số pixel này là đang kéo để xoay phòng. */
 const MAX_CLICK_TRAVEL = 8
 
@@ -20,14 +19,15 @@ type Props = {
   selectedSeats: Seat[]
   taken?: ReadonlyMap<number, TakenStatus>
   hoveredSeat: Seat | null
-  showsScores: boolean
+  /** Tô màu ghế theo giá hay theo điểm. Bỏ trống thì ghế có màu vải. */
+  tintOf?: (seat: Seat) => string | undefined
   interactive: boolean
   onHover: (seat: Seat | null) => void
   onToggle: (seat: Seat) => void
 }
 
 export function Seats(props: Props) {
-  const { layout, models, selectedSeats, taken, hoveredSeat, showsScores } = props
+  const { layout, models, selectedSeats, taken, hoveredSeat, tintOf } = props
   const fields = useMemo(
     () =>
       [...models].map(([seatType, model]) => {
@@ -63,12 +63,13 @@ export function Seats(props: Props) {
         const status = taken?.get(seat.id)
         if (status) return color.set(TAKEN_SEATS[status].color)
         if (selected.has(seat)) return SELECTED
-        if (seat === hoveredSeat) return showsScores ? HOVERED_SCORE : HOVERED
-        return showsScores ? color.set(bandOf(seat.view.score).color) : field.fabricColor
+        if (seat === hoveredSeat) return tintOf ? HOVERED_TINTED : HOVERED
+        const tint = tintOf?.(seat)
+        return tint ? color.set(tint) : field.fabricColor
       })
     }
     getThree().invalidate()
-  }, [fields, selectedSeats, taken, hoveredSeat, showsScores, getThree])
+  }, [fields, selectedSeats, taken, hoveredSeat, tintOf, getThree])
 
   const { interactive, onHover, onToggle } = props
   const canvas = useThree((three) => three.gl.domElement)

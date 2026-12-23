@@ -14,6 +14,13 @@ const day = new Intl.DateTimeFormat('vi-VN', {
 /** Ví dụ "115.000 ₫". */
 export const formatMoney = (dong: number) => money.format(dong)
 
+const shortDay = new Intl.DateTimeFormat('vi-VN', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'numeric',
+  timeZone,
+})
+
 /** Ví dụ "90.000 ₫ đến 115.000 ₫", hoặc một số nếu hai đầu bằng nhau. */
 export const formatPriceRange = (min: number, max: number) =>
   min === max ? formatMoney(min) : `${formatMoney(min)} đến ${formatMoney(max)}`
@@ -23,6 +30,9 @@ export const formatTime = (iso: string) => time.format(new Date(iso))
 
 /** Ví dụ "Thứ Bảy, 26/12/2026". */
 export const formatDay = (iso: string) => day.format(new Date(iso))
+
+/** Ví dụ "Thứ Bảy, 26/12". Dùng cho suất trong vài tuần tới, khỏi cần năm. */
+export const formatShortDay = (iso: string) => shortDay.format(new Date(iso))
 
 /** Ví dụ "19:30, Thứ Bảy, 26/12/2026". */
 export const formatWhen = (iso: string) => `${formatTime(iso)}, ${formatDay(iso)}`
