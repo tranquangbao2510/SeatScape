@@ -1,12 +1,16 @@
 import { useState, type SubmitEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import { ApiError } from '../api'
+import { formatWait } from '../format'
 import { usePageTitle } from '../usePageTitle'
 import { logIn, register, useAccount } from './account'
 
 const MIN_PASSWORD_LENGTH = 8
 
 function explain(error: unknown): string {
+  if (error instanceof ApiError && error.status === 429) {
+    return `Đã nhập sai mật khẩu quá nhiều lần. Hãy thử lại sau ${formatWait(error.retryAfter)}.`
+  }
   const status = error instanceof ApiError ? error.status : null
   if (status === 401) return 'Email hoặc mật khẩu không đúng.'
   if (status === 409) return 'Email này đã có tài khoản. Hãy đăng nhập.'

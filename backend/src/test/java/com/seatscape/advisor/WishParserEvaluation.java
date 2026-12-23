@@ -90,7 +90,7 @@ class WishParserEvaluation {
 
       List<Result> results = new ArrayList<>();
       for (Example example : readExamples(json)) {
-        results.add(ask(parser, example));
+        results.add(ask(parser, settings, example));
         System.out.printf("%d. %s%n", results.size(), results.getLast().isAllRight());
       }
       Files.writeString(
@@ -110,7 +110,8 @@ class WishParserEvaluation {
     }
   }
 
-  private static Result ask(WishParser parser, Example example) throws InterruptedException {
+  private static Result ask(WishParser parser, AiSettings settings, Example example)
+      throws InterruptedException {
     ParsedWishes actual = null;
     int failedCalls = 0;
     long ms = 0;
@@ -118,7 +119,7 @@ class WishParserEvaluation {
       Thread.sleep(PAUSE_MS * (attempt + 1));
       long start = System.nanoTime();
       try {
-        actual = parser.parse(SentenceReader.withoutContacts(example.text()));
+        actual = parser.parse(SentenceReader.withoutContacts(example.text()), settings.timeout());
       } catch (AiUnavailableException e) {
         System.out.println(e.getMessage());
         failedCalls++;
@@ -146,7 +147,7 @@ class WishParserEvaluation {
     long failed = results.stream().filter(result -> result.actual() == null).count();
     long[] times = results.stream().mapToLong(Result::ms).sorted().toArray();
     text.append(
-        "\nLần gọi đầu bị lỗi hoặc quá chậm: %d câu. App không gọi lại mà bảo người dùng điền bộ lọc, còn ở đây thì gọi tối đa %d lần để đo được khả năng hiểu. Gọi mãi không được: %d câu. Thời gian trả lời: một nửa số câu dưới %d ms, chậm nhất %d ms.\n"
+        "\nLần gọi đầu bị lỗi hoặc quá chậm: %d câu. App chỉ gọi lại một lần, còn ở đây thì gọi tối đa %d lần để đo được khả năng hiểu. Gọi mãi không được: %d câu. Thời gian trả lời: một nửa số câu dưới %d ms, chậm nhất %d ms.\n"
             .formatted(
                 failedFirst, ATTEMPTS, failed, times[times.length / 2], times[times.length - 1]));
 

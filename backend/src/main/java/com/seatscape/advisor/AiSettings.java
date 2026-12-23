@@ -6,7 +6,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * @param provider bỏ trống là không dùng AI
- * @param timeout chờ AI trả lời tối đa bao lâu
+ * @param timeout một lần gọi chờ tối đa bao lâu
+ * @param totalTimeout người dùng chờ tối đa bao lâu, tính cả lần gọi lại
+ * @param retryPause AI báo bận thì nghỉ bao lâu rồi gọi lại
+ * @param totalCallsPerMinute cả app được gọi AI mấy lần một phút
  * @param callsPerMinute mỗi người được hỏi AI mấy lần một phút
  * @param callsPerPersonPerDay mỗi người được hỏi AI mấy lần một ngày
  * @param callsPerDay cả app được hỏi AI mấy lần một ngày
@@ -15,6 +18,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 record AiSettings(
     Provider provider,
     Duration timeout,
+    Duration totalTimeout,
+    Duration retryPause,
+    int totalCallsPerMinute,
     int callsPerMinute,
     int callsPerPersonPerDay,
     int callsPerDay,

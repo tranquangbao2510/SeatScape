@@ -58,19 +58,16 @@ class GeminiWishParser implements WishParser {
               "distancePreference",
               "priorities"));
 
+  private final HttpClient connections =
+      HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
   private final RestClient http;
   private final String model;
   private final JsonMapper json;
   private final String instructions;
 
-  GeminiWishParser(Gemini settings, Duration timeout, JsonMapper json) {
-    var requests =
-        new JdkClientHttpRequestFactory(
-            HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build());
-    requests.setReadTimeout(timeout);
+  GeminiWishParser(Gemini settings, JsonMapper json) {
     this.http =
         RestClient.builder()
-            .requestFactory(requests)
             .baseUrl(settings.url())
             .defaultHeader("x-goog-api-key", settings.apiKey())
             .build();
@@ -80,10 +77,15 @@ class GeminiWishParser implements WishParser {
   }
 
   @Override
-  public ParsedWishes parse(String sentence) {
+  public ParsedWishes parse(String sentence, Duration timeout) {
+    var requests = new JdkClientHttpRequestFactory(connections);
+    requests.setReadTimeout(timeout);
     try {
       String answer =
-          http.post()
+          http.mutate()
+              .requestFactory(requests)
+              .build()
+              .post()
               .uri("/v1beta/models/{model}:generateContent", model)
               .contentType(MediaType.APPLICATION_JSON)
               .body(json.writeValueAsString(question(sentence)))
@@ -94,8 +96,15 @@ class GeminiWishParser implements WishParser {
       return parsed;
     } catch (RestClientResponseException e) {
       // Không kèm nội dung trả về, vì trong đó có thể có câu của người dùng.
-      throw new AiUnavailableException("Gemini trả về lỗi HTTP " + e.getStatusCode().value());
+      String message = "Gemini trả về lỗi HTTP " + e.getStatusCode().value();
+      // 429 là hết lượt miễn phí, gọi lại chỉ tốn thêm lượt.
+      throw e.getStatusCode().is5xxServerError()
+          ? new AiBusyException(message)
+          : new AiUnavailableException(message);
     } catch (RestClientException | JacksonException | IllegalArgumentException e) {
+      if (e.getCause() instanceof IOException) {
+        throw new AiBusyException("Gemini quá chậm hoặc mất mạng");
+      }
       // Chỉ ghi loại lỗi: nội dung lỗi có thể chép lại câu của người dùng hoặc API key.
       throw new AiUnavailableException("Gọi Gemini hỏng: " + e.getClass().getSimpleName());
     }

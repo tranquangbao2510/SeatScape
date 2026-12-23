@@ -48,6 +48,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Account' }
         '401': { description: 'Sai email hoặc mật khẩu, không nói rõ sai cái nào' }
+        '429': { $ref: '#/components/responses/TooManyCalls' }
   /api/auth/logout:
     post:
       summary: Đăng xuất
@@ -228,6 +229,7 @@ paths:
         '400': { $ref: '#/components/responses/Problem' }
         '404': { description: Không có suất này }
         '410': { description: Suất đã ngừng bán }
+        '429': { $ref: '#/components/responses/TooManyCalls' }
   /api/advisor:
     get:
       summary: Có gõ câu nói được không, hay chỉ có bộ lọc
@@ -259,8 +261,8 @@ paths:
           content:
             application/json: { schema: { $ref: '#/components/schemas/ParsedWishes' } }
         '400': { $ref: '#/components/responses/Problem' }
-        '429': { description: Hỏi quá nhiều lần }
-        '503': { description: Chưa bật AI hoặc AI không trả lời được. Bộ lọc vẫn dùng được }
+        '429': { $ref: '#/components/responses/TooManyCalls' }
+        '503': { description: 'Chưa bật AI, hoặc AI không trả lời được dù đã gọi lại một lần. Bộ lọc vẫn dùng được' }
   /api/orders:
     post:
       summary: Trả tiền cho các ghế đang giữ, bằng thanh toán mô phỏng
@@ -448,6 +450,14 @@ components:
   responses:
     Problem:
       description: Dữ liệu gửi lên không hợp lệ
+      content:
+        application/problem+json: { schema: { type: object } }
+    TooManyCalls:
+      description: Gọi quá nhiều lần. Số lần được phép nằm trong `application.yml`
+      headers:
+        Retry-After:
+          description: Phải chờ bao nhiêu giây
+          schema: { type: integer }
       content:
         application/problem+json: { schema: { type: object } }
     CurrentPlan:

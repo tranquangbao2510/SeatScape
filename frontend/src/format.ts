@@ -32,3 +32,11 @@ export function formatCountdown(ms: number): string {
   const seconds = Math.max(0, Math.ceil(ms / 1000))
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
+
+/** Ví dụ "40 giây", "15 phút", "3 giờ". Làm tròn lên. `null` là không rõ phải chờ bao lâu. */
+export function formatWait(seconds: number | null): string {
+  if (seconds === null) return 'một lát'
+  if (seconds < 60) return `${seconds} giây`
+  if (seconds < 3600) return `${Math.ceil(seconds / 60)} phút`
+  return `${Math.ceil(seconds / 3600)} giờ`
+}

@@ -1,8 +1,40 @@
 # Tiến độ
 
-**Task hiện tại:** nâng cấp giao diện: ghế 3D, sân ngoài trời và trang chỉnh sơ đồ đã có code, còn phần kiểm tra trên máy Windows. T0 đến T9 đã đạt nghiệm thu.
+**Task hiện tại:** nâng cấp giao diện: ghế 3D, sân ngoài trời, trang chỉnh sơ đồ và phần giới hạn số lần gọi đã có code, còn phần kiểm tra trên máy Windows. T0 đến T9 đã đạt nghiệm thu.
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
+
+## Giới hạn số lần gọi và gọi lại AI, 24/12/2026
+
+| Việc | Bằng chứng |
+|---|---|
+| Sai mật khẩu 5 lần thì phải chờ 15 phút, đúng mật khẩu cũng chưa vào được | Gửi 200 lần dò cùng lúc vào app đang chạy: 5 lần được thử, 195 lần nhận 429 |
+| Chủ tài khoản ở mạng khác vẫn vào được, email không có thật cũng bị chặn y như vậy | Test qua API |
+| Mỗi người tìm ghế tối đa 30 lần một phút | Tìm 35 lần liên tục trong phòng 2.059 ghế: 30 lần được, 5 lần nhận 429 |
+| AI bận hay quá chậm thì tự gọi lại một lần | Chạy app với một Gemini giả, bảng dưới |
+
+| Gemini giả làm gì | Người dùng nhận được | Sau |
+|---|---|---|
+| Lần đầu báo bận (503) | Bộ lọc đã điền | 1,3 giây |
+| Lần đầu không trả lời | Bộ lọc đã điền | 9,2 giây |
+| Báo bận cả hai lần | Lời mời điền bộ lọc | 1,3 giây |
+| Không trả lời cả hai lần | Lời mời điền bộ lọc | 14,1 giây |
+| Báo hết lượt (429) | Lời mời điền bộ lọc, không gọi lại | 0,3 giây |
+
+Đã thử phá bốn chỗ rồi chạy lại test, lần nào test cũng báo lỗi: đăng nhập đúng thì xoá luôn số lần của địa chỉ mạng, bỏ bước chặn, gọi lại mà không tính lượt, lần gọi hai được chờ quá thời gian còn lại.
+
+Test: 237 test backend, 166 test giao diện, 28 test trên trình duyệt, chạy qua trên máy cloud (Linux) với backend và PostgreSQL thật. Không đổi database.
+
+**Chưa làm:**
+- Chưa đo lại với Gemini thật, vì trên cloud không có key. Theo lần đo trước (7 trên 60 câu hỏng ở lần gọi đầu, gọi lại thì được hết), số câu hỏng sẽ giảm nhiều, nhưng chưa có số đo.
+- Chưa chạy test trên máy Windows, chưa có ChatGPT và Gemini soi chéo.
+
+**Phải xử lý ở T10:** sau một proxy thì mọi người có chung một địa chỉ mạng, nên một người dò mật khẩu có thể làm người khác không đăng nhập được. Phải cấu hình để backend thấy địa chỉ thật, và chỉ tin địa chỉ do proxy của mình gửi. Địa chỉ IPv6 thì nên đếm theo cả dải mạng.
+
+**Biết trước, chưa xử lý:**
+- Chưa giới hạn số lần tạo tài khoản. Trang này cũng cho biết email nào đã có tài khoản.
+- Có nhiều máy thì vẫn thử được khoảng 1.200 mật khẩu một ngày vào một tài khoản, và cố tình làm vậy thì chủ tài khoản phải chờ tới một giờ mới đăng nhập được. Người đang đăng nhập sẵn không bị ảnh hưởng.
+- Khách chưa đăng nhập dùng chung một mạng thì chung số lần tìm ghế.
 
 ## Sân ngoài trời và trang chỉnh sơ đồ, 24/12/2026
 
@@ -76,12 +108,9 @@ Test: 190 test backend, 142 test giao diện, 27 test trên trình duyệt, ch�
 - Gemini soi giao diện, 14 điểm. Đã sửa: câu trả lời cũ về muộn làm nút bật lại sớm, sửa câu trong lúc AI đang đọc mà vẫn điền theo câu cũ, Esc đóng hộp làm người đang ngồi thử đứng dậy, ô tiền hiểu sai "500.00", lăn chuột làm đổi số người, lời giải thích sai khi đi một mình, nút "Đóng" bị cuộn mất, vùng chạm nhỏ trên điện thoại, máy không có 3D thì sơ đồ không kéo tới ghế vừa chọn.
 
 **Biết trước, chưa xử lý:**
-- Gemini báo bận thì app không gọi lại, người dùng phải bấm lại hoặc điền bộ lọc. Lúc đo là khoảng 1 trên 8 câu.
 - Cùng một câu, AI có thể lúc hiểu đúng lúc hiểu sai. Người dùng phải nhìn lại bộ lọc đã điền.
 - 60 câu đo là do ChatGPT và Gemini viết, câu của người dùng thật có thể khó hơn.
 - Cho ngồi tách thì chỉ tìm các nhóm quây gần nhau, xem DECISIONS.
-- Khách chưa đăng nhập ở sau cùng một proxy bị tính chung lượt hỏi AI. Phải xử lý ở T10.
-- Ai cũng gọi được phần tìm ghế, chưa giới hạn số lần. Mỗi lần tìm trong phòng 2.059 ghế mất dưới 0,1 giây. Nên làm chung với giới hạn số lần thử mật khẩu ở T10.
 - Che thông tin cá nhân không bắt được tên người.
 - Chưa thử trên điện thoại thật và trình đọc màn hình thật.
 
@@ -169,7 +198,6 @@ Test: 97 test backend, 65 test giao diện, 23 test trên trình duyệt, chạy
 **Để lại cho T8:** CHECK của `session_seats` chỉ cho ghế `SOLD` gắn với đơn. Nếu đơn chờ thanh toán cần nhớ ghế của nó thì phải thêm bảng, hoặc sửa CHECK.
 
 **Biết trước, chưa xử lý:**
-- Chưa giới hạn số lần thử mật khẩu. Phải có trước khi đưa lên mạng ở T10.
 - Email không được xác minh, chưa có quên mật khẩu hay đổi mật khẩu.
 - Suất mới chỉ được mở thêm lúc backend khởi động.
 - Màn hình rộng 320 pixel mà bật tô màu trong cảnh 3D thì bảng điểm chỉ còn thấy một phần, phải cuộn. Sơ đồ 2D không bị.

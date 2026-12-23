@@ -3,11 +3,19 @@ export class ApiError extends Error {
   readonly status: number
   /** Phần giải thích của backend, `null` nếu không có hoặc không phải JSON. */
   readonly body: unknown
+  /** Phải chờ bao nhiêu giây mới được gọi tiếp, `null` nếu backend không nói. */
+  readonly retryAfter: number | null
 
-  constructor(path: string, status: number, body: unknown = null) {
+  constructor(
+    path: string,
+    status: number,
+    body: unknown = null,
+    retryAfter: number | null = null,
+  ) {
     super(`${path} failed with HTTP ${status}`)
     this.status = status
     this.body = body
+    this.retryAfter = retryAfter
   }
 }
 
@@ -42,7 +50,13 @@ async function send(
     body: isForm ? body : body && JSON.stringify(body),
   })
   if (!response.ok) {
-    throw new ApiError(path, response.status, await response.json().catch(() => null))
+    const body: unknown = await response.json().catch(() => null)
+    throw new ApiError(
+      path,
+      response.status,
+      body,
+      Number(response.headers.get('Retry-After')) || null,
+    )
   }
   return response
 }

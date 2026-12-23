@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.seatscape.advisor.AiSettings.Gemini;
 import com.seatscape.advisor.AiSettings.Provider;
+import com.seatscape.advisor.WishParser.AiBusyException;
 import com.seatscape.advisor.WishParser.AiUnavailableException;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -36,6 +38,7 @@ class GeminiWishParserTest {
   private int status = 200;
   private String answer;
   private boolean isSlow;
+  private boolean isSlowHalfway;
 
   private String path;
   private String key;
@@ -51,21 +54,29 @@ class GeminiWishParserTest {
           path = exchange.getRequestURI().getPath();
           key = exchange.getRequestHeaders().getFirst("x-goog-api-key");
           question = json.readTree(exchange.getRequestBody().readAllBytes());
-          if (isSlow) {
-            try {
-              finished.await();
-            } catch (InterruptedException e) {
-              Thread.currentThread().interrupt();
-            }
-          }
+          if (isSlow) waitForTheEnd();
           byte[] body = answer.getBytes(StandardCharsets.UTF_8);
           exchange.getResponseHeaders().set("Content-Type", "application/json");
           exchange.sendResponseHeaders(status, body.length);
           try (var out = exchange.getResponseBody()) {
+            if (isSlowHalfway) {
+              out.write(body, 0, 1);
+              out.flush();
+              waitForTheEnd();
+              return;
+            }
             out.write(body);
           }
         });
     server.start();
+  }
+
+  private void waitForTheEnd() {
+    try {
+      finished.await();
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+    }
   }
 
   @AfterEach
@@ -77,7 +88,7 @@ class GeminiWishParserTest {
   private ParsedWishes parse(String sentence) {
     URI url = URI.create("http://127.0.0.1:" + server.getAddress().getPort());
     var gemini = new Gemini(url, "model-thu", "key-thu");
-    return new GeminiWishParser(gemini, Duration.ofMillis(500), json).parse(sentence);
+    return new GeminiWishParser(gemini, json).parse(sentence, Duration.ofMillis(500));
   }
 
   /** Cùng khuôn với câu trả lời thật của Gemini. */
@@ -196,16 +207,18 @@ class GeminiWishParserTest {
     assertThatThrownBy(() -> parse("a")).isInstanceOf(AiUnavailableException.class);
   }
 
+  /** 429 là hết lượt miễn phí, 400 và 403 là gửi sai: gọi lại không ích gì. */
   @ParameterizedTest
-  @ValueSource(ints = {400, 403, 429, 503})
-  void anErrorFromGeminiMeansUnavailable(int error) {
+  @CsvSource({"400, false", "403, false", "429, false", "500, true", "503, true"})
+  void anErrorFromGeminiMeansUnavailable(int error, boolean isWorthRetrying) {
     status = error;
     answer = "{\"error\": {\"message\": \"câu của người dùng\"}}";
 
     assertThatThrownBy(() -> parse("a"))
         .isInstanceOf(AiUnavailableException.class)
         .hasMessageContaining(String.valueOf(error))
-        .hasMessageNotContaining("câu của người dùng");
+        .hasMessageNotContaining("câu của người dùng")
+        .satisfies(e -> assertThat(e instanceof AiBusyException).isEqualTo(isWorthRetrying));
   }
 
   @Test
@@ -213,13 +226,29 @@ class GeminiWishParserTest {
     isSlow = true;
     answerWith("{}");
 
-    assertThatThrownBy(() -> parse("a")).isInstanceOf(AiUnavailableException.class);
+    assertThatThrownBy(() -> parse("a")).isInstanceOf(AiBusyException.class);
+  }
+
+  @Test
+  void doesNotWaitForeverForTheRestOfAnAnswer() {
+    isSlowHalfway = true;
+    answerWith("{}");
+
+    assertThatThrownBy(() -> parse("a")).isInstanceOf(AiBusyException.class);
+  }
+
+  @Test
+  void noConnectionIsWorthRetrying() {
+    server.stop(0);
+
+    assertThatThrownBy(() -> parse("a")).isInstanceOf(AiBusyException.class);
   }
 
   @Test
   void aMissingKeyStopsTheAppInsteadOfFailingLater() {
     var gemini = new Gemini(URI.create("http://127.0.0.1"), "model-thu", " ");
-    var settings = new AiSettings(Provider.GEMINI, Duration.ofSeconds(1), 1, 1, 1, gemini);
+    var second = Duration.ofSeconds(1);
+    var settings = new AiSettings(Provider.GEMINI, second, second, second, 1, 1, 1, 1, gemini);
 
     assertThatThrownBy(() -> AiConfig.parser(settings, json))
         .hasMessageContaining("GEMINI_API_KEY");

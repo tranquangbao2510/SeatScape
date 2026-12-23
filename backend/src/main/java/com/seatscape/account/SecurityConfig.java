@@ -4,6 +4,8 @@ import com.seatscape.account.AccountController.AccountResponse;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.time.InstantSource;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -17,15 +19,21 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Ai được gọi API nào. API mới mà quên khai ở đây thì mặc định phải đăng nhập mới gọi được. */
 @Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(LoginLimits.class)
 class SecurityConfig {
 
+  private static final String LOGIN = "/api/auth/login";
+
   @Bean
-  SecurityFilterChain securityFilterChain(HttpSecurity http, JsonMapper json) {
+  SecurityFilterChain securityFilterChain(HttpSecurity http, JsonMapper json, LoginLimits limits) {
+    var attempts = new LoginAttempts(limits, InstantSource.system());
     http.authorizeHttpRequests(requests ->
             requests
                 // Trang báo lỗi của Spring. Yêu cầu gốc đã được kiểm tra quyền rồi.
@@ -58,12 +66,19 @@ class SecurityConfig {
         .csrf(CsrfConfigurer::spa)
         .formLogin(login ->
             login
-                .loginProcessingUrl("/api/auth/login")
+                .loginProcessingUrl(LOGIN)
                 .usernameParameter("email")
-                .successHandler((request, response, user) -> writeAccount(response, user, json))
+                .successHandler((request, response, user) -> {
+                  attempts.succeeded(user.getName(), request.getRemoteAddr());
+                  writeAccount(response, user, json);
+                })
                 .failureHandler(
                     (request, response, e) -> response.sendError(HttpStatus.UNAUTHORIZED.value()))
                 .permitAll())
+        .addFilterBefore(
+            new LoginAttemptFilter(
+                PathPatternRequestMatcher.pathPattern(HttpMethod.POST, LOGIN), attempts, json),
+            UsernamePasswordAuthenticationFilter.class)
         .logout(logout ->
             logout
                 .logoutUrl("/api/auth/logout")

@@ -3,14 +3,17 @@ package com.seatscape.advisor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.seatscape.advisor.SentenceReader.TooManyCallsException;
+import com.seatscape.advisor.WishParser.AiBusyException;
 import com.seatscape.advisor.WishParser.AiUnavailableException;
+import com.seatscape.limit.TooManyCallsException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.time.ZoneOffset;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -25,16 +28,32 @@ class SentenceReaderTest {
   private Instant now = Instant.parse("2026-12-23T15:00:10Z");
 
   private final List<String> sent = new ArrayList<>();
+  private final List<Duration> timeouts = new ArrayList<>();
+
+  /** Các lần gọi đầu hỏng vì những lý do này, hết danh sách thì trả lời được. */
+  private final Deque<AiUnavailableException> failures = new ArrayDeque<>();
 
   private SentenceReader reader(int perMinute, int perDay) {
+    return reader(100, perMinute, perDay, Duration.ofSeconds(14));
+  }
+
+  /** Một lần gọi chờ tối đa 8 giây, nghỉ 1 phần nghìn giây trước khi gọi lại. */
+  private SentenceReader reader(
+      int totalPerMinute, int perMinute, int perDay, Duration totalTimeout) {
     Clock ticking = ((InstantSource) () -> now).withZone(ZoneOffset.UTC);
     WishParser parser =
-        sentence -> {
+        (sentence, timeout) -> {
           sent.add(sentence);
+          timeouts.add(timeout);
+          if (!failures.isEmpty()) throw failures.remove();
           return NOTHING;
         };
     return new SentenceReader(
-        Optional.of(parser), new AiCallLimiter(perMinute, 4, perDay, ticking));
+        Optional.of(parser),
+        new AiCallLimiter(totalPerMinute, perMinute, 4, perDay, ticking),
+        Duration.ofSeconds(8),
+        totalTimeout,
+        Duration.ofMillis(1));
   }
 
   @Test
@@ -96,9 +115,92 @@ class SentenceReaderTest {
   }
 
   @Test
+  void limitsTheWholeAppPerMinute() {
+    var reader = reader(2, 100, 100, Duration.ofSeconds(14));
+    reader.read("a", "an");
+    reader.read("a", "binh");
+
+    // Lúc này là giây thứ 10 của phút.
+    assertThatThrownBy(() -> reader.read("a", "chi"))
+        .isInstanceOfSatisfying(
+            TooManyCallsException.class,
+            e -> assertThat(e.toResponse().getHeaders().getFirst("Retry-After")).isEqualTo("50"));
+  }
+
+  @Test
+  void asksAgainOnceWhenTheAiIsBusy() {
+    var reader = reader(100, 100);
+    failures.add(new AiBusyException("bận"));
+
+    assertThat(reader.read("gọi 0912345678", "an")).isEqualTo(NOTHING);
+    assertThat(sent).containsExactly("gọi [số điện thoại]", "gọi [số điện thoại]");
+
+    failures.add(new AiBusyException("bận"));
+    failures.add(new AiBusyException("vẫn bận"));
+    assertThatThrownBy(() -> reader.read("a", "binh")).hasMessage("vẫn bận");
+    assertThat(sent).hasSize(4);
+  }
+
+  @Test
+  void doesNotAskAgainWhenThatCannotHelp() {
+    failures.add(new AiUnavailableException("hết lượt miễn phí"));
+
+    assertThatThrownBy(() -> reader(100, 100).read("a", "an")).hasMessage("hết lượt miễn phí");
+    assertThat(sent).hasSize(1);
+  }
+
+  /** Người dùng không phải chờ quá tổng thời gian, nên lần hai chỉ được chờ phần còn lại. */
+  @Test
+  void theSecondCallOnlyGetsTheTimeThatIsLeft() {
+    failures.add(new AiBusyException("bận"));
+    reader(100, 100, 100, Duration.ofSeconds(5)).read("a", "an");
+
+    assertThat(timeouts.getFirst()).isEqualTo(Duration.ofSeconds(8));
+    assertThat(timeouts.getLast()).isBetween(Duration.ofSeconds(4), Duration.ofSeconds(5));
+
+    failures.add(new AiBusyException("bận"));
+    assertThatThrownBy(() -> reader(100, 100, 100, Duration.ZERO).read("a", "an"))
+        .hasMessage("bận");
+    assertThat(sent).hasSize(3);
+  }
+
+  /** Lượt gọi lại là lượt thật của Google. Hết lượt thì thôi, không gọi lại. */
+  @Test
+  void askingAgainUsesUpTheFreeCalls() {
+    failures.add(new AiBusyException("bận"));
+    var twoPerDay = reader(100, 2);
+    twoPerDay.read("a", "an");
+    assertThatThrownBy(() -> twoPerDay.read("a", "binh")).isInstanceOf(TooManyCallsException.class);
+
+    failures.add(new AiBusyException("bận"));
+    assertThatThrownBy(() -> reader(100, 1).read("a", "an")).hasMessage("bận");
+    failures.add(new AiBusyException("bận"));
+    assertThatThrownBy(() -> reader(1, 100, 100, Duration.ofSeconds(14)).read("a", "an"))
+        .hasMessage("bận");
+    assertThat(sent).hasSize(4);
+  }
+
+  /** Người dùng chỉ bấm một lần thì chỉ mất một lần hỏi trong phút đó. */
+  @Test
+  void askingAgainDoesNotCountAsAnotherQuestion() {
+    var reader = reader(2, 100);
+    failures.add(new AiBusyException("bận"));
+    reader.read("a", "an");
+    reader.read("a", "an");
+
+    assertThatThrownBy(() -> reader.read("a", "an")).isInstanceOf(TooManyCallsException.class);
+    assertThat(sent).hasSize(3);
+  }
+
+  @Test
   void withoutAiItIsOffInsteadOfBroken() {
     var reader =
-        new SentenceReader(Optional.empty(), new AiCallLimiter(1, 1, 1, Clock.systemUTC()));
+        new SentenceReader(
+            Optional.empty(),
+            new AiCallLimiter(1, 1, 1, 1, Clock.systemUTC()),
+            Duration.ofSeconds(1),
+            Duration.ofSeconds(1),
+            Duration.ZERO);
 
     assertThat(reader.isEnabled()).isFalse();
     assertThatThrownBy(() -> reader.read("a", "an")).isInstanceOf(AiUnavailableException.class);

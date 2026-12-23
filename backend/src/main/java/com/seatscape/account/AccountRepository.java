@@ -101,7 +101,7 @@ class AccountRepository implements UserDetailsService {
         Role.valueOf(rs.getString("role")));
   }
 
-  private static String normalize(String email) {
+  static String normalize(String email) {
     return email.strip().toLowerCase(Locale.ROOT);
   }
 }

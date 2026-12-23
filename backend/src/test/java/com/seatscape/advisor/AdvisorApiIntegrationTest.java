@@ -43,6 +43,7 @@ class AdvisorApiIntegrationTest {
   private LoggedInUser an;
   private long cinema;
   private long concert;
+  private int guests;
 
   @BeforeEach
   void findSessions() {
@@ -200,6 +201,21 @@ class AdvisorApiIntegrationTest {
   }
 
   @Test
+  void limitsHowOftenEachPersonSearches() {
+    String wishes = wishes(2, null, null, true);
+    for (int i = 0; i < 30; i++) {
+      assertThat(recommend(cinema, null, "10.0.0.1", wishes)).hasStatusOk();
+    }
+
+    var refused = recommend(cinema, null, "10.0.0.1", wishes);
+    assertThat(refused).hasStatus(429);
+    assertThat(Integer.parseInt(refused.getResponse().getHeader("Retry-After"))).isBetween(1, 60);
+    // Người đã đăng nhập được đếm riêng, không dính tới khách cùng mạng.
+    assertThat(recommend(cinema, an, "10.0.0.1", wishes)).hasStatusOk();
+    assertThat(recommend(cinema, null, "10.0.0.2", wishes)).hasStatusOk();
+  }
+
+  @Test
   void saysThatTextIsNotUnderstoodWhileAiIsOff() {
     assertThat(mvc.get().uri("/api/advisor"))
         .hasStatusOk()
@@ -224,11 +240,20 @@ class AdvisorApiIntegrationTest {
         .exchange();
   }
 
+  /** Mỗi lần là một khách ở địa chỉ khác, để các test không đụng giới hạn số lần tìm. */
   private MvcTestResult recommend(long session, LoggedInUser user, String wishes) {
+    return recommend(session, user, "khách " + guests++, wishes);
+  }
+
+  private MvcTestResult recommend(long session, LoggedInUser user, String address, String wishes) {
     var request =
         mvc.post()
             .uri("/api/sessions/%d/recommendations".formatted(session))
             .with(csrf())
+            .with(sent -> {
+              sent.setRemoteAddr(address);
+              return sent;
+            })
             .contentType(MediaType.APPLICATION_JSON)
             .content(wishes);
     return (user == null ? request : request.with(user(user))).exchange();

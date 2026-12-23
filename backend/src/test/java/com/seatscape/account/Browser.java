@@ -16,9 +16,18 @@ class Browser {
   final Map<String, Cookie> cookies = new HashMap<>();
 
   private final MockMvcTester mvc;
+  private final String address;
 
   Browser(MockMvcTester mvc) {
+    this(mvc, "127.0.0.1");
+  }
+
+  /**
+   * @param address địa chỉ mạng của máy này
+   */
+  Browser(MockMvcTester mvc, String address) {
     this.mvc = mvc;
+    this.address = address;
     me();
   }
 
@@ -53,6 +62,10 @@ class Browser {
     if (!cookies.isEmpty()) request.cookie(cookies.values().toArray(Cookie[]::new));
     Cookie csrf = cookies.get("XSRF-TOKEN");
     if (csrf != null) request.header("X-XSRF-TOKEN", csrf.getValue());
+    request.with(sent -> {
+      sent.setRemoteAddr(address);
+      return sent;
+    });
     MvcTestResult result = request.exchange();
     for (Cookie cookie : result.getResponse().getCookies()) {
       if (cookie.getMaxAge() == 0) cookies.remove(cookie.getName());

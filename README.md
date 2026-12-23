@@ -188,6 +188,7 @@ Test backend tự bật một PostgreSQL riêng rồi tắt, không đụng dữ
 | Backend dừng với lỗi có tên file `.json` | Sửa mục được nêu trong file đó, ở `backend/src/main/resources/venues` hoặc `events` |
 | Backend dừng với lỗi `Cần đủ ADMIN_EMAIL và ADMIN_PASSWORD` | Điền cả hai trong `.env`, hoặc bỏ trống cả hai |
 | Backend dừng với lỗi nhắc tới `GEMINI_API_KEY` | Điền key trong `.env`, hoặc đổi `AI_PROVIDER=none` |
+| Trang đăng nhập báo nhập sai quá nhiều lần | Chờ đủ thời gian ghi trên trang. Trên máy mình thì khởi động lại backend là đếm lại từ đầu |
 | "Tư vấn ghế" không có ô gõ câu | Chưa bật AI, xem mục "Bật AI cho phần tư vấn ghế" |
 | Gõ câu mà báo AI không trả lời được | Xem dòng `Không đọc được câu bằng AI` ở cửa sổ backend. Thường do key sai hoặc hết lượt miễn phí trong ngày. Bộ lọc vẫn dùng được |
 | Trang trắng hoặc báo không tìm thấy `react-router` | Thiếu thư viện mới, đứng ở `D:\seatscape\frontend` chạy lại `npm.cmd ci` |

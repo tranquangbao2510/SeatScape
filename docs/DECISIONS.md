@@ -295,3 +295,31 @@ Các mốc C-value này viết cho sân vận động và mới có nguồn th�
 **Nhắc khi có hơn 17 ghế liền nhau,** theo [hướng dẫn sự kiện cộng đồng của City of Wanneroo, Úc](https://www.wanneroo.wa.gov.au/info/20108/public_community_events/372/public_community_events/9). Chỉ nhắc chứ không chặn, vì chưa đối chiếu với quy định của Việt Nam.
 
 **Ghế gấp đổi từ xanh đen sang xanh dương.** Trong cảnh 3D, xanh đen gần như trùng với màu ghế đã bán.
+
+## 24/12/2026, giới hạn số lần đăng nhập, tìm ghế và gọi lại AI
+
+**Nhập sai mật khẩu bị đếm theo ba cách cùng lúc.** Số lần được phép nằm trong `application.yml`, do dự án tự chọn:
+
+| Đếm theo | Được sai | Chặn kiểu dò nào |
+|---|---|---|
+| Một địa chỉ mạng vào một tài khoản | 5 lần mỗi 15 phút | Một người ngồi dò một tài khoản |
+| Mọi địa chỉ mạng vào một tài khoản | 50 lần mỗi giờ | Nhiều máy chia nhau dò một tài khoản |
+| Một địa chỉ mạng vào mọi tài khoản | 50 lần mỗi 15 phút | Lấy một mật khẩu hay gặp thử từng tài khoản |
+
+**Khoá có thời hạn, không khoá hẳn.** [NIST](https://pages.nist.gov/800-63-4/sp800-63b/authenticators) đòi khoá hẳn sau tối đa 100 lần sai liên tiếp. App chưa có quên mật khẩu nên khoá hẳn là mất tài khoản, và ai cũng khoá được tài khoản người khác, điều mà [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) dặn phải tránh. Cái giá: có nhiều máy và kiên nhẫn thì vẫn thử được khoảng 1.200 mật khẩu một ngày vào một tài khoản. Cũng cần ít nhất ba địa chỉ mạng mới khoá được chủ tài khoản ở ngoài.
+
+**Tính lượt trước khi xem mật khẩu, đúng thì trả lại.** Nếu biết sai rồi mới tính thì gửi 200 lần cùng lúc sẽ lọt hết, vì lúc đó chưa lần nào được đếm. Đã hết lượt thì mật khẩu đúng cũng bị từ chối, nếu không người dò vẫn biết mình đoán trúng.
+
+**Email không có tài khoản cũng bị đếm và chặn y như vậy,** để không lộ email nào có thật.
+
+**Đếm trong bộ nhớ, không ghi vào database.** Mỗi lần dò mà ghi một dòng thì chính người dò làm database bận. Cái giá: khởi động lại backend là đếm lại, và chạy hai backend thì mỗi bên đếm riêng.
+
+**Tìm ghế được 30 lần mỗi phút cho mỗi người.** Bấm tay không tới, còn chạy script thì bị chặn. Khách đếm theo địa chỉ mạng, người đã đăng nhập đếm theo tài khoản.
+
+**Bị chặn thì trả 429 kèm `Retry-After`,** và giao diện nói rõ phải chờ bao lâu.
+
+**AI báo bận (lỗi 5xx), quá chậm hay mất mạng thì gọi lại đúng một lần.** Lỗi 429 là hết lượt miễn phí, 400 và 403 là gửi sai, nên không gọi lại. Google khuyên thử lại cả 429 và nghỉ lâu dần ([hướng dẫn](https://ai.google.dev/gemini-api/docs/troubleshooting)), nhưng ở đây có người đang ngồi chờ, và bộ lọc luôn dùng được.
+
+**Người dùng chờ tối đa 14 giây:** mỗi lần gọi tối đa 8 giây, nghỉ 1 giây, lần hai chỉ được phần thời gian còn lại. Không rút lần đầu xuống ngắn hơn, vì trong 60 câu đã đo có 18 câu trả lời ở giây thứ 5 tới thứ 8. Quá 4 giây thì giao diện báo AI đang chậm.
+
+**Lần gọi lại tính vào lượt của Google, không tính vào số lần hỏi mỗi phút của người dùng,** vì họ chỉ bấm một lần. Cả app gọi AI tối đa 12 lần mỗi phút, thấp hơn mức 15 của bản miễn phí (số do bên thứ ba đo, Google không công bố). Hết lượt thì không gọi lại.

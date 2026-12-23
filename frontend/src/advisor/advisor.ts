@@ -49,8 +49,8 @@ export type AdviceProblem = {
 export type SeatAdvice = { options: SeatOption[]; problem: AdviceProblem | null }
 
 const TIMEOUT_MS = 10_000
-/** Backend chờ AI tối đa 8 giây. */
-const AI_TIMEOUT_MS = 12_000
+/** Backend chờ AI tối đa 14 giây, tính cả lần gọi lại. */
+const AI_TIMEOUT_MS = 17_000
 
 /** Có gõ câu nói được không, hay chỉ có bộ lọc. */
 export const fetchUnderstandsText = async (_: null, signal: AbortSignal) =>

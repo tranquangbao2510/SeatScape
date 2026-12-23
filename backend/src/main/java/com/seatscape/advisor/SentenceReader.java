@@ -1,11 +1,21 @@
 package com.seatscape.advisor;
 
+import com.seatscape.advisor.WishParser.AiBusyException;
 import com.seatscape.advisor.WishParser.AiUnavailableException;
+import com.seatscape.limit.TooManyCallsException;
+import java.time.Duration;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-/** Đứng giữa người dùng và AI: giới hạn số lần gọi và che bớt thông tin cá nhân trong câu. */
+/**
+ * Đứng giữa người dùng và AI: giới hạn số lần gọi, che bớt thông tin cá nhân trong câu, và gọi lại
+ * một lần khi AI bận.
+ */
 class SentenceReader {
+
+  private static final Logger log = LoggerFactory.getLogger(SentenceReader.class);
 
   private static final Pattern EMAIL = Pattern.compile("[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+");
 
@@ -15,19 +25,25 @@ class SentenceReader {
 
   private final Optional<WishParser> parser;
   private final AiCallLimiter limiter;
+  private final Duration timeout;
+  private final Duration totalTimeout;
+  private final Duration retryPause;
 
-  SentenceReader(Optional<WishParser> parser, AiCallLimiter limiter) {
+  /**
+   * @param timeout một lần gọi chờ tối đa bao lâu
+   * @param totalTimeout chờ tối đa bao lâu, tính cả lần gọi lại
+   */
+  SentenceReader(
+      Optional<WishParser> parser,
+      AiCallLimiter limiter,
+      Duration timeout,
+      Duration totalTimeout,
+      Duration retryPause) {
     this.parser = parser;
     this.limiter = limiter;
-  }
-
-  static class TooManyCallsException extends RuntimeException {
-
-    private static final long serialVersionUID = 1L;
-
-    TooManyCallsException() {
-      super("Đã hỏi quá nhiều lần, hãy chờ một lát");
-    }
+    this.timeout = timeout;
+    this.totalTimeout = totalTimeout;
+    this.retryPause = retryPause;
   }
 
   boolean isEnabled() {
@@ -36,11 +52,32 @@ class SentenceReader {
 
   /**
    * @param caller ai đang hỏi, chỉ dùng để đếm số lần
+   * @throws TooManyCallsException nếu hết lượt hỏi
    */
   ParsedWishes read(String sentence, String caller) {
     WishParser ai = parser.orElseThrow(() -> new AiUnavailableException("AI đang tắt"));
-    if (!limiter.tryCall(caller)) throw new TooManyCallsException();
-    return ai.parse(withoutContacts(sentence));
+    limiter.ask(caller);
+    String safe = withoutContacts(sentence);
+    long start = System.nanoTime();
+    try {
+      return ai.parse(safe, timeout);
+    } catch (AiBusyException e) {
+      Duration used = Duration.ofNanos(System.nanoTime() - start);
+      Duration left = totalTimeout.minus(used).minus(retryPause);
+      if (!left.isPositive() || !limiter.tryAgain(caller)) throw e;
+      log.info("Gọi AI lần hai vì: {}", e.getMessage());
+      pause(e);
+      return ai.parse(safe, left.compareTo(timeout) < 0 ? left : timeout);
+    }
+  }
+
+  private void pause(AiBusyException reason) {
+    try {
+      Thread.sleep(retryPause);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw reason;
+    }
   }
 
   static String withoutContacts(String sentence) {

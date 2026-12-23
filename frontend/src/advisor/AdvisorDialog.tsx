@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type Ref } from 'react'
 import { ApiError } from '../api'
+import { formatWait } from '../format'
 import { useLoaded } from '../useLoaded'
 import type { TakenStatus } from '../venue/takenSeats'
 import type { Seat } from '../venue/venueLayout'
@@ -23,6 +24,16 @@ import {
 } from './wishForm'
 
 const MAX_SENTENCE = 500
+/** Phần lớn câu được đọc xong trong một giây. Lâu hơn chừng này thì nói cho người dùng biết. */
+const SLOW_AFTER_MS = 4_000
+
+function explainSearch(error: unknown): string {
+  if (error instanceof ApiError && error.status === 410) return 'Suất này đã ngừng bán.'
+  if (error instanceof ApiError && error.status === 429) {
+    return `Đã tìm nhiều lần quá. Chờ ${formatWait(error.retryAfter)} rồi bấm tìm lại.`
+  }
+  return 'Không gọi được máy chủ. Hãy bấm tìm lại lần nữa.'
+}
 
 type Props = {
   ref: Ref<HTMLDialogElement>
@@ -55,6 +66,7 @@ export function AdvisorDialog({
   const [busy, setBusy] = useState<'reading' | 'searching' | null>(null)
   /** Chuyện vừa xảy ra với câu nói hay với lần tìm. */
   const [readingNote, setReadingNote] = useState<string | null>(null)
+  const [isSlow, setIsSlow] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const [found, setFound] = useState<{ wishes: SeatWishes; advice: SeatAdvice } | null>(null)
   /** Sửa bộ lọc giữa chừng thì câu trả lời cho bộ lọc cũ phải bỏ đi. */
@@ -66,6 +78,15 @@ export function AdvisorDialog({
     if (!problems) return
     wishesRef.current?.querySelector<HTMLElement>('[aria-describedby$="problem"]')?.focus()
   }, [problems])
+
+  useEffect(() => {
+    if (busy !== 'reading') return
+    const timer = setTimeout(() => setIsSlow(true), SLOW_AFTER_MS)
+    return () => {
+      clearTimeout(timer)
+      setIsSlow(false)
+    }
+  }, [busy])
 
   // Rời trang giữa chừng thì thôi, không tìm tiếp.
   useEffect(
@@ -104,10 +125,7 @@ export function AdvisorDialog({
       setFound({ wishes, advice })
     } catch (error) {
       if (turn !== latest.current) return
-      const isClosed = error instanceof ApiError && error.status === 410
-      setFailure(
-        isClosed ? 'Suất này đã ngừng bán.' : 'Không gọi được máy chủ. Hãy bấm tìm lại lần nữa.',
-      )
+      setFailure(explainSearch(error))
     }
     setBusy(null)
   }
@@ -137,7 +155,7 @@ export function AdvisorDialog({
       setBusy(null)
       setReadingNote(
         error instanceof ApiError && error.status === 429
-          ? 'Đã hỏi nhiều lần quá. Chờ một phút, hoặc điền bộ lọc bên dưới.'
+          ? `Đã hỏi nhiều lần quá. Chờ ${formatWait(error.retryAfter)}, hoặc điền bộ lọc bên dưới.`
           : 'Chưa đọc được câu này. Hãy điền bộ lọc bên dưới, gợi ý vẫn đầy đủ như vậy.',
       )
     }
@@ -179,7 +197,9 @@ export function AdvisorDialog({
         </form>
       )}
       <p role="status" className="advisor-note">
-        {readingNote}
+        {isSlow
+          ? 'AI trả lời hơi chậm. Chờ thêm vài giây, hoặc điền bộ lọc bên dưới.'
+          : readingNote}
       </p>
 
       <form

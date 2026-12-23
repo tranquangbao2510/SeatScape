@@ -95,6 +95,47 @@ class AccountApiIntegrationTest {
     assertThat(browser.me()).bodyJson().extractingPath("$.user").isNull();
   }
 
+  /** Đúng mật khẩu cũng phải chờ, nếu không thì người dò vẫn biết lần nào trúng. */
+  @Test
+  void makesYouWaitAfterFiveWrongPasswords() {
+    var guesser = new Browser(mvc, "10.0.0.1");
+    guesser.register("a@example.com", PASSWORD);
+    for (int i = 0; i < 5; i++) {
+      assertThat(guesser.login("a@example.com", "sai-lan-" + i)).hasStatus(401);
+    }
+
+    var refused = guesser.login("A@Example.com ", PASSWORD);
+    assertThat(refused).hasStatus(429);
+    assertThat(refused).bodyJson().extractingPath("$.status").isEqualTo(429);
+    assertThat(Integer.parseInt(refused.getResponse().getHeader("Retry-After")))
+        .isBetween(14 * 60, 15 * 60);
+    assertThat(guesser.me()).bodyJson().extractingPath("$.user").isNull();
+
+    // Chủ tài khoản ở máy khác vẫn vào được.
+    assertThat(new Browser(mvc, "10.0.0.2").login("a@example.com", PASSWORD)).hasStatusOk();
+  }
+
+  @Test
+  void limitsUnknownEmailsTheSameWay() {
+    var guesser = new Browser(mvc, "10.0.0.3");
+    for (int i = 0; i < 5; i++) {
+      assertThat(guesser.login("khong-co@example.com", PASSWORD)).hasStatus(401);
+    }
+    assertThat(guesser.login("khong-co@example.com", PASSWORD)).hasStatus(429);
+  }
+
+  @Test
+  void loggingInStartsTheCountAgain() {
+    var browser = new Browser(mvc, "10.0.0.4");
+    browser.register("a@example.com", PASSWORD);
+    for (int round = 0; round < 3; round++) {
+      for (int i = 0; i < 4; i++) {
+        assertThat(browser.login("a@example.com", "sai-mat-khau")).hasStatus(401);
+      }
+      assertThat(browser.login("a@example.com", PASSWORD)).hasStatusOk();
+    }
+  }
+
   @Test
   void rejectsAnEmailThatIsTakenWhateverTheCase() {
     var browser = new Browser(mvc);

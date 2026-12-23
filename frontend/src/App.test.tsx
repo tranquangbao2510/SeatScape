@@ -818,7 +818,7 @@ test('câu nói thiếu thì hỏi lại, trả lời xong mới tìm', async ()
 
 test.each([
   [503, /Chưa đọc được câu này/],
-  [429, /Chờ một phút/],
+  [429, /Chờ một lát/],
 ])('AI trả lỗi %i thì bộ lọc vẫn dùng được', async (status, message) => {
   parsed = status
   const dialog = await openAdvisor()

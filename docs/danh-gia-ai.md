@@ -12,7 +12,7 @@ Model `gemini-3.5-flash-lite`, đo ngày 2026-12-23, 60 câu. File này do `Wish
 | Ưu tiên | 60/60 (100%) | 30/30 (100%) | 30/30 (100%) |
 | **Đúng hết cả câu** | 59/60 (98%) | 30/30 (100%) | 29/30 (97%) |
 
-Lần gọi đầu bị lỗi hoặc quá chậm: 7 câu. App không gọi lại mà bảo người dùng điền bộ lọc, còn ở đây thì gọi tối đa 3 lần để đo được khả năng hiểu. Gọi mãi không được: 0 câu. Thời gian trả lời: một nửa số câu dưới 828 ms, chậm nhất 7976 ms.
+Lần gọi đầu bị lỗi hoặc quá chậm: 7 câu. App chỉ gọi lại một lần, còn ở đây thì gọi tối đa 3 lần để đo được khả năng hiểu. Gọi mãi không được: 0 câu. Thời gian trả lời: một nửa số câu dưới 828 ms, chậm nhất 7976 ms.
 
 ## Các câu hiểu sai
 

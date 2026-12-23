@@ -49,10 +49,29 @@ seatscape:
   admin:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}
+  login:
+    # Được nhập sai mật khẩu mấy lần trong bao lâu. Hết lượt thì phải chờ, đúng mật khẩu cũng chưa
+    # vào được. Đăng nhập được thì đếm lại từ đầu.
+    # Một địa chỉ mạng thử vào một tài khoản:
+    person: { calls: 5, window: 15m }
+    # Mọi địa chỉ mạng thử vào một tài khoản. Một địa chỉ chỉ thử được khoảng 20 lần một giờ, nên một người
+    # phá không khoá được tài khoản của người khác.
+    account: { calls: 50, window: 1h }
+    # Một địa chỉ mạng thử vào mọi tài khoản:
+    address: { calls: 50, window: 15m }
+  advisor:
+    # Mỗi người được tìm ghế mấy lần trong bao lâu.
+    searches: { calls: 30, window: 1m }
   ai:
     # Đổi câu nói thành bộ lọc tư vấn ghế: none hoặc gemini. Tắt đi thì vẫn tư vấn được bằng bộ lọc.
     provider: ${AI_PROVIDER:none}
+    # Một lần gọi chờ tối đa 8 giây. AI báo bận hay quá chậm thì gọi lại đúng một lần, và người dùng
+    # không phải chờ quá 14 giây. Đổi số này thì đổi cả AI_TIMEOUT_MS ở frontend.
     timeout: 8s
+    total-timeout: 14s
+    retry-pause: 1s
+    # Bản miễn phí khoảng 15 lần một phút, chừa lại một ít. Gọi lại cũng tính là một lần.
+    total-calls-per-minute: 12
     # Để một người bấm liên tục không dùng hết lượt miễn phí của mọi người.
     calls-per-minute: 6
     calls-per-person-per-day: 100
