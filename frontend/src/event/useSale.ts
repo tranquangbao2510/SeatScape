@@ -12,13 +12,15 @@ import { isHoldingSelection, receive, refuse, type SaleState } from './saleState
 const ASK_EVERY_MS = 4000
 /** Hỏi hỏng chừng này lần liền thì báo là tình trạng ghế có thể đã cũ. */
 const MAX_MISSED_ANSWERS = 2
+const LOGGED_OUT = 'Bạn đã đăng xuất. Đăng nhập lại để tiếp tục với các ghế đang giữ.'
 
 type Action =
   | { type: 'select'; seatIds: readonly number[] }
   | { type: 'answer'; availability: Availability; now: number }
+  | { type: 'loggedOut'; availability: Availability; now: number }
   | { type: 'held'; availability: Availability; now: number }
   | { type: 'released'; availability: Availability; now: number }
-  | { type: 'refused'; error: unknown }
+  | { type: 'refused'; error: unknown; wanted: readonly number[] }
   | { type: 'closeNotice' }
 
 /** Chọn, giữ và bỏ giữ ghế của một suất, và luôn biết ghế nào vừa có người lấy. */
@@ -26,7 +28,7 @@ export function useSale(
   { session, layout, prices, availability: first }: SessionData,
   firstNotice: string | null,
 ) {
-  const { account, setAccount } = useAccount()
+  const { account, setAccount, refreshAccount } = useAccount()
   const navigate = useNavigate()
   const { pathname } = useLocation()
 
@@ -41,6 +43,9 @@ export function useSale(
         return { ...state, selectedIds: action.seatIds }
       case 'answer':
         return receive(state, action.availability, action.now, nameOf)
+      case 'loggedOut':
+        // Các ghế đang giữ giờ trông như của người khác, đừng báo là bị người khác lấy.
+        return { ...receive(state, action.availability, action.now, nameOf), notice: LOGGED_OUT }
       case 'held': {
         const { availability, now } = action
         const taken = new Set([...availability.held, ...availability.sold])
@@ -51,9 +56,11 @@ export function useSale(
       case 'released':
         return { ...receive(state, action.availability, action.now, nameOf), notice: null }
       case 'refused':
-        return refuse(state, action.error, nameOf)
+        return refuse(state, action.error, action.wanted, nameOf)
       case 'closeNotice':
-        return state.notice === null ? state : { ...state, notice: null }
+        return state.notice === null && state.unanswered === null
+          ? state
+          : { ...state, notice: null, unanswered: null }
     }
   }
   const [state, dispatch] = useReducer(reduce, null, (): SaleState => {
@@ -65,6 +72,7 @@ export function useSale(
         selectedIds: saved.slice(0, first.maxSeats),
         holdEndsAt: null,
         notice: firstNotice,
+        unanswered: null,
       },
       first,
       performance.now(),
@@ -100,10 +108,17 @@ export function useSale(
       isAsking = true
       try {
         const next = await fetchAvailability(session.id, controller.signal)
+        // Tự nhiên không còn giữ ghế nào thì có thể là vừa đăng xuất ở tab khác.
+        const isLoggedOut =
+          holdEndsAt !== null && next.myHold === null && (await refreshAccount()) === null
         if (controller.signal.aborted) return
         missed = 0
         setIsStale(false)
-        dispatch({ type: 'answer', availability: next, now: performance.now() })
+        dispatch({
+          type: isLoggedOut ? 'loggedOut' : 'answer',
+          availability: next,
+          now: performance.now(),
+        })
       } catch {
         if (controller.signal.aborted) return
         missed += 1
@@ -119,7 +134,7 @@ export function useSale(
       window.clearTimeout(timer)
       document.removeEventListener('visibilitychange', ask)
     }
-  }, [session.id, isSending, holdEndsAt])
+  }, [session.id, isSending, holdEndsAt, refreshAccount])
 
   /** Rời trang rồi thì câu trả lời về muộn không được đụng tới trang khác hay tài khoản. */
   const leftRef = useRef<AbortController>(null)
@@ -134,6 +149,7 @@ export function useSale(
   async function send(
     request: () => Promise<Availability>,
     type: 'held' | 'released',
+    wanted: readonly number[],
   ): Promise<void> {
     const left = leftRef.current?.signal
     if (isSending || !left) return
@@ -149,7 +165,7 @@ export function useSale(
         logIn()
         return
       }
-      dispatch({ type: 'refused', error })
+      dispatch({ type: 'refused', error, wanted })
       // Không rõ backend đã làm tới đâu, nên hỏi lại ngay.
       await fetchAvailability(session.id, left).then(
         (next) => dispatch({ type: 'answer', availability: next, now: performance.now() }),
@@ -191,9 +207,11 @@ export function useSale(
     closeNotice: () => dispatch({ type: 'closeNotice' }),
     nameOf,
     holdSelection: () =>
-      account === null ? logIn() : void send(() => holdSeats(session.id, selectedIds), 'held'),
+      account === null
+        ? logIn()
+        : void send(() => holdSeats(session.id, selectedIds), 'held', selectedIds),
     pay: () => void navigate(`/sessions/${session.id}/checkout`),
-    release: () => void send(() => releaseSeats(session.id), 'released'),
+    release: () => void send(() => releaseSeats(session.id), 'released', []),
   }
 }
 

@@ -45,6 +45,8 @@ seatscape:
   hold:
     # Giữ ghế được bao lâu, và mỗi người giữ được mấy ghế trong một suất.
     duration: 10m
+    # Giữ hết giờ thì ghế phải để trống chừng này rồi chính người đó mới được giữ lại. 0s là không phải chờ.
+    rest: 1m
     max-seats: 8
   admin:
     email: ${ADMIN_EMAIL:}

@@ -1,7 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { AccountContext, fetchAccount, type Account } from './account'
 
-/** Hỏi backend một lần xem ai đang đăng nhập, rồi cho mọi trang dùng chung. */
+/** Hỏi backend lúc mở app xem ai đang đăng nhập, rồi cho mọi trang dùng chung. */
 export function AccountProvider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<Account | null>()
 
@@ -12,5 +12,11 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     fetchAccount().then(answer, () => answer(null))
   }, [])
 
-  return <AccountContext value={{ account, setAccount }}>{children}</AccountContext>
+  const refreshAccount = useCallback(async () => {
+    const found = await fetchAccount()
+    setAccount(found)
+    return found
+  }, [])
+
+  return <AccountContext value={{ account, setAccount, refreshAccount }}>{children}</AccountContext>
 }

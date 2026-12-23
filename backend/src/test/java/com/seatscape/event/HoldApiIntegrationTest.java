@@ -146,11 +146,99 @@ class HoldApiIntegrationTest {
     assertThat(seenBy(an).myHold()).isNull();
 
     assertThat(hold(binh, seats.get(0))).hasStatusOk();
-    // Chính người cũ giữ lại thì được đủ 10 phút mới, nhưng không lấy lại được ghế đã mất.
-    assertThat(hold(an, seats.get(0), seats.get(1))).hasStatus(409);
-    assertThat(hold(an, seats.get(1))).hasStatusOk();
+    // Người giữ mới không dính gì tới lượt của người cũ.
+    assertThat(seenBy(binh).myHold().msLeft()).isBetween(TEN_MINUTES - SLACK, TEN_MINUTES);
+    assertThat(hold(an, seats.get(0), seats.get(1)))
+        .bodyJson()
+        .extractingPath("$.seatIds")
+        .convertTo(Long[].class)
+        .isEqualTo(new Long[] {seats.get(0)});
+  }
+
+  @Test
+  void releasingAndHoldingAgainContinuesTheSameTurn() {
+    hold(an, seats.get(0), seats.get(1));
+    expireIn(an, "3 minutes");
+    release(an);
+
+    // Kèm thêm ghế mới cũng không kéo dài được.
+    assertThat(hold(an, seats.get(1), seats.get(2))).hasStatusOk();
+    assertThat(seenBy(an).myHold().msLeft()).isBetween(180_000 - SLACK, 180_000L);
+
+    // Giữ ghế khác trước rồi mới đổi về ghế cũ cũng vậy.
+    release(an);
+    hold(an, seats.get(5));
     assertThat(seenBy(an).myHold().msLeft()).isBetween(TEN_MINUTES - SLACK, TEN_MINUTES);
-    assertThat(seenBy(an).held()).containsExactly(seats.get(0));
+    hold(an, seats.get(0));
+    assertThat(seenBy(an).myHold().msLeft()).isBetween(180_000 - SLACK, 180_000L);
+  }
+
+  @Test
+  void aSeatLeftFreeForAMinuteGetsANewTurn() {
+    hold(an, seats.get(0));
+    expireIn(an, "3 minutes");
+    release(an);
+    jdbc.sql("UPDATE session_seats SET released_at = released_at - interval '61 seconds'").update();
+
+    assertThat(hold(an, seats.get(0))).hasStatusOk();
+    assertThat(seenBy(an).myHold().msLeft()).isBetween(TEN_MINUTES - SLACK, TEN_MINUTES);
+  }
+
+  @Test
+  void aSeatHeldByTheBuyerUntilTimeRanOutMustRestFirst() {
+    hold(an, seats.get(0), seats.get(1));
+    expireIn(an, "0 minutes");
+
+    var tooSoon = hold(an, seats.get(1), seats.get(2));
+
+    assertThat(tooSoon).hasStatus(409);
+    assertThat(tooSoon)
+        .bodyJson()
+        .extractingPath("$.restingSeatIds")
+        .convertTo(Long[].class)
+        .isEqualTo(new Long[] {seats.get(1)});
+    assertThat(Integer.parseInt(tooSoon.getResponse().getHeader("Retry-After"))).isBetween(40, 60);
+    assertThat(seenBy(an).myHold()).isNull();
+
+    // Ghế khác thì giữ được ngay, và lượt cũ không ảnh hưởng gì.
+    assertThat(hold(an, seats.get(2))).hasStatusOk();
+    assertThat(seenBy(an).myHold().msLeft()).isBetween(TEN_MINUTES - SLACK, TEN_MINUTES);
+    // Lấy ghế khác rồi vẫn chưa quay lại ghế cũ được, và ghế đang giữ không mất.
+    assertThat(hold(an, seats.get(0))).hasStatus(409);
+    assertThat(seenBy(an).myHold().seatIds()).containsExactly(seats.get(2));
+  }
+
+  @Test
+  void aTurnThatRanOutOverAMinuteAgoIsForgotten() {
+    hold(an, seats.get(0));
+    expireIn(an, "-61 seconds");
+
+    assertThat(hold(an, seats.get(0))).hasStatusOk();
+    assertThat(seenBy(an).myHold().msLeft()).isBetween(TEN_MINUTES - SLACK, TEN_MINUTES);
+  }
+
+  @Test
+  void releasingJustBeforeTheEndDoesNotSkipTheRest() {
+    hold(an, seats.get(0));
+    expireIn(an, "3 minutes");
+    release(an);
+    // Bỏ giữ 30 giây trước, và lượt đó hết giờ 10 giây trước.
+    jdbc.sql(
+            """
+            UPDATE session_seats
+            SET released_at = statement_timestamp() - interval '30 seconds',
+                released_turn_ends_at = statement_timestamp() - interval '10 seconds'
+            WHERE released_by = :user
+            """)
+        .param("user", an.getId())
+        .update();
+
+    assertThat(hold(an, seats.get(0))).hasStatus(409);
+    assertThat(hold(binh, seats.get(0))).hasStatusOk();
+    release(binh);
+    // Đã qua tay người khác thì lượt cũ không còn tính nữa.
+    assertThat(hold(an, seats.get(0))).hasStatusOk();
+    assertThat(seenBy(an).myHold().msLeft()).isBetween(TEN_MINUTES - SLACK, TEN_MINUTES);
   }
 
   @Test
@@ -158,14 +246,7 @@ class HoldApiIntegrationTest {
     hold(an, seats.get(0), seats.get(1));
     hold(binh, seats.get(2));
 
-    var response =
-        mvc.delete()
-            .uri("/api/sessions/%d/holds".formatted(session))
-            .with(user(an))
-            .with(csrf())
-            .exchange();
-
-    assertThat(response).hasStatusOk();
+    assertThat(release(an)).hasStatusOk();
     assertThat(seenBy(an).myHold()).isNull();
     assertThat(seenBy(an).held()).containsExactly(seats.get(2));
   }
@@ -236,6 +317,14 @@ class HoldApiIntegrationTest {
         .with(csrf())
         .contentType(MediaType.APPLICATION_JSON)
         .content(body)
+        .exchange();
+  }
+
+  private MvcTestResult release(LoggedInUser user) {
+    return mvc.delete()
+        .uri("/api/sessions/%d/holds".formatted(session))
+        .with(user(user))
+        .with(csrf())
         .exchange();
   }
 

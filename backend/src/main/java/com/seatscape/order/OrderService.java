@@ -98,16 +98,22 @@ class OrderService {
       throw new HoldChangedException();
     }
 
-    long orderId = orders.create(userId, purchase, purchase.payment().orderStatus);
-    switch (purchase.payment()) {
-      case SUCCESS -> {
-        holds.sell(sessionId, userId, hold.seatIds(), orderId);
-        orders.issueTickets(orderId);
-      }
-      case TIMED_OUT -> holds.releaseAll(sessionId, userId);
-      // Ghế vẫn được giữ tới hết giờ, để thử trả tiền lại.
-      case DECLINED -> {}
-    }
+    String status = purchase.payment().orderStatus;
+    long orderId =
+        switch (purchase.payment()) {
+          case SUCCESS -> {
+            long id = orders.create(userId, purchase, status);
+            holds.sell(sessionId, userId, hold.seatIds(), id);
+            orders.issueTickets(id);
+            yield id;
+          }
+          case TIMED_OUT -> {
+            holds.releaseAll(sessionId, userId);
+            yield orders.recordFailure(userId, purchase, status);
+          }
+          // Ghế vẫn được giữ tới hết giờ, để thử trả tiền lại.
+          case DECLINED -> orders.recordFailure(userId, purchase, status);
+        };
     return orders.findByIdAndUser(orderId, userId);
   }
 }

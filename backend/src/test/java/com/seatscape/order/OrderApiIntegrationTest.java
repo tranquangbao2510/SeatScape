@@ -163,6 +163,53 @@ class OrderApiIntegrationTest {
   }
 
   @Test
+  void failedPaymentsOfOneSessionShareOneOrder() {
+    Hold hold = hold(an, seats.get(0), seats.get(1));
+    var first = pay(an, hold, "k1", "DECLINED");
+    var second = pay(an, hold, "k2", "DECLINED");
+    // Gửi lại lần trước cũng không tạo thêm đơn.
+    assertThat(pay(an, hold, "k1", "DECLINED")).hasStatusOk();
+    pay(binh, hold(binh, seats.get(5)), "k1", "DECLINED");
+    var last = pay(an, hold(an, seats.get(2)), "k3", "TIMED_OUT");
+
+    var order = onlyOrderOf(an).order();
+    assertThat(order.status()).isEqualTo("EXPIRED");
+    assertThat(order.seats()).hasSize(1);
+    for (var response : List.of(first, second, last)) {
+      assertThat(response).bodyJson().extractingPath("$.order.id").isEqualTo((int) order.id());
+    }
+    assertThat(onlyOrderOf(binh).order().status()).isEqualTo("FAILED");
+
+    // Đơn đã trả tiền thì không bao giờ bị ghi đè.
+    Hold bought = hold(an, seats.get(3));
+    pay(an, bought, "k4", "SUCCESS");
+    pay(an, hold(an, seats.get(4)), "k5", "DECLINED");
+    assertThat(orders.findByUser(an.getId()))
+        .extracting(OrderRepository.Order::status)
+        .containsExactlyInAnyOrder("PAID", "FAILED");
+    assertThat(pay(an, bought, "k4", "SUCCESS"))
+        .bodyJson()
+        .extractingPath("$.tickets.length()")
+        .isEqualTo(1);
+  }
+
+  @Test
+  void failedPaymentsOfDifferentSessionsAreSeparate() {
+    long other = jdbc.sql("SELECT max(id) FROM event_sessions").query(Long.class).single();
+    long seat =
+        jdbc.sql("SELECT min(seat_id) FROM session_seats WHERE session_id = :id")
+            .param("id", other)
+            .query(Long.class)
+            .single();
+    pay(an, hold(an, seats.get(0)), "k1", "DECLINED");
+
+    Hold hold = holds.hold(other, an.getId(), Set.of(seat)).orElseThrow().myHold();
+    assertThat(post(an, bodyOf(other, hold, "k2", "DECLINED"))).hasStatusOk();
+
+    assertThat(orders.findByUser(an.getId())).hasSize(2);
+  }
+
+  @Test
   void aPaymentThatTimesOutFreesTheSeats() {
     var response = pay(an, hold(an, seats.get(0)), "k1", "TIMED_OUT");
 

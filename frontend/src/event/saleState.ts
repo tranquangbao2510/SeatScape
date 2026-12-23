@@ -1,4 +1,5 @@
 import { ApiError } from '../api'
+import { formatWait } from '../format'
 import type { Availability } from './holds'
 
 /** Ghế đang chọn và những gì backend nói về các ghế. */
@@ -9,6 +10,11 @@ export type SaleState = {
   holdEndsAt: number | null
   /** Chuyện vừa xảy ra mà người dùng cần biết. Còn hiện tới khi đóng hoặc có chuyện mới hơn. */
   notice: string | null
+  /**
+   * Nhóm ghế muốn có ở lần giữ hay bỏ giữ bị mất câu trả lời, rỗng nếu là bỏ giữ. Backend có thể đã làm
+   * xong rồi, lần hỏi sau mới biết. `null` là không có lần nào như vậy.
+   */
+  unanswered: readonly number[] | null
 }
 
 /** Backend đã báo hết giờ mà đồng hồ ở đây còn chừng này thì vẫn coi là hết giờ. */
@@ -50,15 +56,23 @@ export function receive(
   const isFollowing = isSame(state.selectedIds, before?.seatIds ?? [])
   if (after && isFollowing && !isSame(selectedIds, after.seatIds)) selectedIds = after.seatIds
 
-  let notice = state.notice
-  if (before && !after) {
-    const isExpired = state.holdEndsAt !== null && state.holdEndsAt - now <= CLOCK_TOLERANCE_MS
+  const isExpired = state.holdEndsAt !== null && state.holdEndsAt - now <= CLOCK_TOLERANCE_MS
+  // Lần bấm bị mất câu trả lời hoá ra đã xong, nên không còn gì phải báo.
+  const isGone = before !== null && after === null
+  const isDone =
+    state.unanswered !== null &&
+    isSame(state.unanswered, after?.seatIds ?? []) &&
+    !(isGone && isExpired)
+  const unanswered = isDone || isGone ? null : state.unanswered
+
+  let notice = isDone ? null : state.notice
+  if (isGone && !isDone) {
     if (before.seatIds.every((id) => next.sold.includes(id))) {
       // Thường là chính mình vừa trả tiền ở tab khác, nhưng ở đây không biết chắc.
       notice = 'Các ghế này đã được bán. Nếu bạn vừa thanh toán thì vé nằm ở trang Tài khoản.'
     } else {
       notice = isExpired
-        ? 'Đã hết giờ giữ ghế. Muốn lấy tiếp thì bấm giữ lại.'
+        ? 'Đã hết giờ giữ ghế. Muốn giữ lại các ghế này thì chờ một lát, ghế khác thì giữ được ngay.'
         : 'Các ghế này không còn được giữ nữa.'
       if (lost.length) notice += ` ${seatsText(lost.map(nameOf))} đã có người khác lấy.`
     }
@@ -70,12 +84,13 @@ export function receive(
   const isUnchanged =
     selectedIds === state.selectedIds &&
     notice === state.notice &&
+    unanswered === state.unanswered &&
     // Câu trả lời đi đường lúc nhanh lúc chậm, lệch chưa tới một giây thì giữ đồng hồ đang chạy.
     (holdEndsAt === null
       ? state.holdEndsAt === null
       : state.holdEndsAt !== null && Math.abs(holdEndsAt - state.holdEndsAt) < 1000) &&
     sameAvailability(state.availability, next)
-  return isUnchanged ? state : { availability: next, selectedIds, holdEndsAt, notice }
+  return isUnchanged ? state : { availability: next, selectedIds, holdEndsAt, notice, unanswered }
 }
 
 const sameAvailability = (a: Availability, b: Availability) =>
@@ -86,10 +101,15 @@ const sameAvailability = (a: Availability, b: Availability) =>
   isIdentical(a.sold, b.sold) &&
   isIdentical(a.myHold?.seatIds ?? [], b.myHold?.seatIds ?? [])
 
-/** Backend không cho giữ. Ghế đã mất thì bỏ khỏi lựa chọn. */
+/**
+ * Backend không cho giữ, hoặc không có câu trả lời. Ghế đã mất thì bỏ khỏi lựa chọn.
+ *
+ * @param wanted nhóm ghế muốn có, rỗng nếu là bỏ giữ
+ */
 export function refuse(
   state: SaleState,
   error: unknown,
+  wanted: readonly number[],
   nameOf: (seatId: number) => string,
 ): SaleState {
   if (error instanceof ApiError && error.status === 410) {
@@ -99,8 +119,18 @@ export function refuse(
       notice: 'Suất này đã ngừng bán nên không giữ ghế được nữa.',
     }
   }
-  const taken = takenSeats(error)
-  if (!taken) return { ...state, notice: 'Không gọi được máy chủ. Hãy thử lại.' }
+  const resting = conflictingSeats(error, 'restingSeatIds')
+  if (resting) {
+    const wait = formatWait((error as ApiError).retryAfter)
+    return {
+      ...state,
+      notice: `Bạn vừa giữ hết giờ ${resting.map(nameOf).join(', ')} nên phải nhường cho người khác. Sau ${wait} mới giữ lại được, ghế khác thì giữ được ngay.`,
+    }
+  }
+  const taken = conflictingSeats(error, 'seatIds')
+  if (!taken) {
+    return { ...state, notice: 'Không gọi được máy chủ. Hãy thử lại.', unanswered: wanted }
+  }
   const lost = `${seatsText(taken.map(nameOf))} vừa có người khác lấy`
   return {
     ...state,
@@ -111,9 +141,9 @@ export function refuse(
   }
 }
 
-/** Giữ không được vì có người lấy trước thì backend kể tên các ghế đó. */
-function takenSeats(error: unknown): number[] | null {
+/** Các ghế làm cho cả nhóm không giữ được: `seatIds` đã có người lấy, `restingSeatIds` mình vừa giữ hết giờ. */
+function conflictingSeats(error: unknown, reason: 'seatIds' | 'restingSeatIds'): number[] | null {
   if (!(error instanceof ApiError) || error.status !== 409) return null
-  const { seatIds } = (error.body ?? {}) as { seatIds?: number[] }
+  const seatIds = ((error.body ?? {}) as Record<string, number[] | undefined>)[reason]
   return seatIds?.length ? seatIds : null
 }

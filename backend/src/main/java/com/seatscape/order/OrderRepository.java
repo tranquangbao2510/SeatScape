@@ -95,6 +95,33 @@ class OrderRepository {
         .single();
   }
 
+  /**
+   * Ghi lại một lần không trả được tiền. Mỗi người chỉ có một đơn hỏng trong mỗi suất: hỏng lần nữa
+   * thì ghi đè lên đơn hỏng trước, không thì bấm bao nhiêu lần có bấy nhiêu đơn. Phải khoá người dùng
+   * trước, để hai yêu cầu cùng lúc không tạo ra hai đơn.
+   */
+  long recordFailure(long userId, Purchase purchase, String status) {
+    return jdbc.sql(
+            """
+            UPDATE orders
+            SET seat_ids = :seatIds, status = :status, total = :total, idempotency_key = :key,
+                created_at = now()
+            WHERE id = (SELECT max(id) FROM orders
+                        WHERE user_id = :userId AND session_id = :sessionId
+                          AND status IN ('FAILED', 'EXPIRED'))
+            RETURNING id
+            """)
+        .param("userId", userId)
+        .param("sessionId", purchase.sessionId())
+        .param("seatIds", purchase.seatIds().toArray(Long[]::new))
+        .param("status", status)
+        .param("total", purchase.total())
+        .param("key", purchase.idempotencyKey())
+        .query(Long.class)
+        .optional()
+        .orElseGet(() -> create(userId, purchase, status));
+  }
+
   /** Mỗi ghế đã bán trong đơn này một vé, mã QR do database sinh ngẫu nhiên. */
   void issueTickets(long orderId) {
     jdbc.sql(

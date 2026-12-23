@@ -20,6 +20,8 @@ type AccountState = {
   /** `null` là chưa đăng nhập, `undefined` là chưa hỏi xong backend. */
   account: Account | null | undefined
   setAccount: (account: Account | null) => void
+  /** Hỏi lại backend ai đang đăng nhập, vì có thể vừa đăng xuất hay đổi người ở tab khác. */
+  refreshAccount: () => Promise<Account | null>
 }
 
 export const AccountContext = createContext<AccountState | null>(null)

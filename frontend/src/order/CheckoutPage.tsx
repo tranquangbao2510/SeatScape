@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { useAccount } from '../account/account'
+import { fetchAccount, useAccount } from '../account/account'
 import { ApiError } from '../api'
 import { Countdown } from '../event/Countdown'
 import { fetchSession, type SessionData } from '../event/events'
@@ -22,20 +22,39 @@ const PAYMENTS: { value: SimulatedPayment; label: string }[] = [
 const CLOSED = 'Suất này đã ngừng bán'
 const LOST = 'Các ghế này không còn được giữ cho bạn'
 
+/**
+ * Hỏi kèm ai đang đăng nhập: vừa đăng xuất ở tab khác thì backend chỉ nói là không giữ ghế nào, chứ
+ * không báo lỗi.
+ */
+const fetchCheckout = async (id: string, signal: AbortSignal) => {
+  const [data, account] = await Promise.all([fetchSession(id, signal), fetchAccount()])
+  return { data, account }
+}
+
 /** Trả tiền cho các ghế đang giữ của một suất. */
 export function CheckoutPage() {
   const { id } = useParams<'id'>()
-  const [data, retry] = useLoaded(fetchSession, id!)
+  const [checkout, retry] = useLoaded(fetchCheckout, id!)
+  const { setAccount } = useAccount()
+  const account = checkout.kind === 'loaded' ? checkout.value.account : undefined
   usePageTitle('Thanh toán')
 
-  if (data.kind === 'loading') return <main className="notice">Đang tải…</main>
-  if (data.kind === 'failed') {
-    return <LoadFailed what="suất diễn" error={data.error} onRetry={retry} />
+  // Đã đăng xuất thì RequireAccount tự đưa tới trang đăng nhập rồi quay lại đây.
+  useEffect(() => {
+    if (account !== undefined) setAccount(account)
+  }, [account, setAccount])
+
+  if (checkout.kind === 'failed') {
+    return <LoadFailed what="suất diễn" error={checkout.error} onRetry={retry} />
   }
-  const { session, availability } = data.value
+  if (checkout.kind === 'loading' || !account) {
+    return <main className="notice">Đang tải…</main>
+  }
+  const { data } = checkout.value
+  const { session, availability } = data
   if (!availability.onSale) return <NothingToPay sessionId={session.id} reason={CLOSED} />
   return availability.myHold ? (
-    <Checkout key={session.id} data={data.value} hold={availability.myHold} />
+    <Checkout key={session.id} data={data} hold={availability.myHold} />
   ) : (
     <NothingToPay sessionId={session.id} reason="Bạn không giữ ghế nào của suất này" />
   )
@@ -43,7 +62,7 @@ export function CheckoutPage() {
 
 function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
   const { session, layout, prices } = data
-  const { setAccount } = useAccount()
+  const { setAccount, refreshAccount } = useAccount()
   const navigate = useNavigate()
   const [endsAt, setEndsAt] = useState(() => performance.now() + hold.msLeft)
   const [payment, setPayment] = useState<SimulatedPayment>('SUCCESS')
@@ -80,6 +99,11 @@ function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
       if (document.hidden) return
       const next = await fetchAvailability(session.id, controller.signal).catch(() => null)
       if (!next || controller.signal.aborted) return
+      if (!next.myHold) {
+        // Đã đăng xuất ở tab khác thì RequireAccount đưa tới trang đăng nhập, không phải mất ghế.
+        const account = await refreshAccount().catch(() => undefined)
+        if (account === null || controller.signal.aborted) return
+      }
       if (!next.onSale) setEnded(CLOSED)
       else if (next.myHold?.seatIds.join() !== hold.seatIds.join()) setEnded(LOST)
       else setEndsAt(performance.now() + next.myHold.msLeft)
@@ -89,7 +113,7 @@ function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
       controller.abort()
       document.removeEventListener('visibilitychange', check)
     }
-  }, [session.id, hold, isSending, isUnknown])
+  }, [session.id, hold, isSending, isUnknown, refreshAccount])
 
   /** Mất lượt giữ thì vẫn nhớ các ghế này, để quay lại giữ tiếp cho nhanh. */
   function giveUp(reason: string) {

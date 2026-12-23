@@ -194,7 +194,7 @@ Các mốc C-value này viết cho sân vận động và mới có nguồn th�
 
 **Lúc nạp dữ liệu mẫu, backend khoá cả bảng `session_seats`.** Người bấm giữ ghế đúng lúc đó chờ một chút. Không khoá thì suất sắp bị bỏ vẫn có thể vừa có người giữ, và hai bên có thể chờ nhau mãi.
 
-**Mỗi người có một nhóm ghế đang giữ trong mỗi suất, giữ nhóm mới là thay nhóm cũ.** Ghế mới bị người khác lấy mất thì nhóm cũ vẫn còn nguyên, không có lúc nào tay trắng. Nhóm mới dùng tiếp thời gian còn lại nên không kéo dài giờ giữ bằng cách đổi ghế được. Gửi lại đúng nhóm cũ thì không có gì thay đổi, nên mạng chập chờn mà gửi hai lần vẫn đúng. Bỏ giữ rồi giữ lại thì vẫn được 10 phút mới, bản 1 chưa chặn.
+**Mỗi người có một nhóm ghế đang giữ trong mỗi suất, giữ nhóm mới là thay nhóm cũ.** Ghế mới bị người khác lấy mất thì nhóm cũ vẫn còn nguyên, không có lúc nào tay trắng. Nhóm mới dùng tiếp thời gian còn lại nên không kéo dài giờ giữ bằng cách đổi ghế được. Gửi lại đúng nhóm cũ thì không có gì thay đổi, nên mạng chập chờn mà gửi hai lần vẫn đúng. Bỏ giữ rồi giữ lại thì cũng vậy, xem mục ngày 24/12/2026 về lượt giữ.
 
 **Backend gửi số mili giây còn lại, không gửi giờ hết hạn,** vì đồng hồ máy người xem có thể sai. Trình duyệt đếm lùi từ số đó, và chỉnh lại sau mỗi lần hỏi.
 
@@ -323,3 +323,17 @@ Các mốc C-value này viết cho sân vận động và mới có nguồn th�
 **Người dùng chờ tối đa 14 giây:** mỗi lần gọi tối đa 8 giây, nghỉ 1 giây, lần hai chỉ được phần thời gian còn lại. Không rút lần đầu xuống ngắn hơn, vì trong 60 câu đã đo có 18 câu trả lời ở giây thứ 5 tới thứ 8. Quá 4 giây thì giao diện báo AI đang chậm.
 
 **Lần gọi lại tính vào lượt của Google, không tính vào số lần hỏi mỗi phút của người dùng,** vì họ chỉ bấm một lần. Cả app gọi AI tối đa 12 lần mỗi phút, thấp hơn mức 15 của bản miễn phí (số do bên thứ ba đo, Google không công bố). Hết lượt thì không gọi lại.
+
+## 24/12/2026, sửa lỗi giữ ghế và mua vé
+
+**Mỗi ghế có một lượt giữ dài 10 phút cho mỗi người, bỏ giữa chừng rồi giữ lại vẫn là lượt đó.** Lượt vừa bỏ được nhớ ngay trên dòng của ghế trong `session_seats`. Giữ một nhóm có ghế thuộc nhiều lượt thì lấy lượt hết sớm nhất, nên thêm ghế mới hay đổi vòng qua ghế khác cũng không kéo dài được.
+
+**Muốn có lượt mới thì ghế phải được để trống ít nhất 1 phút,** kể cả khi giữ hết giờ. Chỉ chặn trò bỏ giữ thì chưa đủ: chờ hết giờ rồi bấm giữ lại ngay là vẫn ôm ghế mãi. Trang chọn ghế hỏi lại 4 giây một lần nên 1 phút là đủ để người khác thấy ghế trống. Cái giá: ai trả tiền chậm quá 10 phút thì phải chờ 1 phút hoặc chọn ghế khác. Số này do dự án tự chọn, nằm ở `seatscape.hold.rest`, đặt `0s` là bỏ luật chờ.
+
+**Tính theo từng ghế, không theo cả suất.** Bỏ nhóm này để chọn ghế khác hẳn thì vẫn được 10 phút mới, vì ghế cũ đã trả lại cho mọi người. Có hai tài khoản thì vẫn thay nhau giữ được một ghế, muốn chặn thì phải xác minh người dùng.
+
+**Mỗi người chỉ có một đơn hỏng trong mỗi suất, lần sau ghi đè lần trước.** Không chặn số lần thử, vì đây là thanh toán mô phỏng và người dùng được mời thử. Đơn hỏng không giữ tiền hay vé nào nên không cần lưu từng lần. Đơn đã trả tiền không bao giờ bị ghi đè. Các đơn hỏng dư có sẵn trong database thì để nguyên, không tự xoá.
+
+**Mất câu trả lời lúc giữ hay bỏ giữ thì trang nhớ là mình đã muốn nhóm ghế nào.** Lần hỏi sau thấy đúng nhóm đó thì coi như đã xong và bỏ dòng báo lỗi, chưa đúng thì vẫn báo để người dùng bấm lại.
+
+**Thấy không còn giữ ghế nào thì hỏi xem ai đang đăng nhập rồi mới kết luận.** `/availability` mở cho cả khách nên không báo lỗi khi đã đăng xuất ở tab khác, chỉ nói là không giữ ghế nào.

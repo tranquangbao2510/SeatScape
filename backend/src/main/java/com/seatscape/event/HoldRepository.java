@@ -15,6 +15,9 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Giữ ghế trong lúc chờ thanh toán. Mỗi người có tối đa một nhóm ghế đang giữ trong mỗi suất.
  *
+ * <p>Mỗi lượt giữ một ghế kéo dài tối đa {@code duration}, kể cả khi bỏ giữa chừng rồi giữ lại. Muốn
+ * có lượt mới thì ghế đó phải được để trống ít nhất {@code rest}, cho người khác còn kịp lấy.
+ *
  * <p>Mọi giao dịch đụng tới ghế đang giữ phải khoá theo cùng một thứ tự: dòng của người dùng trước,
  * rồi các ghế theo {@code seat_id} tăng dần. Khoá khác thứ tự thì hai giao dịch có thể chờ nhau
  * mãi.
@@ -27,14 +30,17 @@ public class HoldRepository {
 
   private final JdbcClient jdbc;
   private final Duration duration;
+  private final Duration rest;
   private final int maxSeats;
 
   HoldRepository(
       JdbcClient jdbc,
       @Value("${seatscape.hold.duration}") Duration duration,
+      @Value("${seatscape.hold.rest}") Duration rest,
       @Value("${seatscape.hold.max-seats}") int maxSeats) {
     this.jdbc = jdbc;
     this.duration = duration;
+    this.rest = rest;
     this.maxSeats = maxSeats;
   }
 
@@ -79,6 +85,30 @@ public class HoldRepository {
     }
   }
 
+  /** Vừa giữ hết giờ các ghế này, phải để trống một lúc rồi mới được giữ tiếp. */
+  public static class SeatsRestingException extends RuntimeException {
+
+    private static final long serialVersionUID = 1L;
+
+    private final transient List<Long> seatIds;
+    private final transient Duration wait;
+
+    SeatsRestingException(List<Long> seatIds, Duration wait) {
+      super("Bạn vừa giữ hết giờ các ghế này: " + seatIds);
+      this.seatIds = seatIds;
+      this.wait = wait;
+    }
+
+    List<Long> seatIds() {
+      return seatIds;
+    }
+
+    /** Còn bao lâu nữa thì giữ lại được. */
+    Duration waitTime() {
+      return wait;
+    }
+  }
+
   public static class NotOnSaleException extends RuntimeException {
 
     private static final long serialVersionUID = 1L;
@@ -101,10 +131,12 @@ public class HoldRepository {
   /**
    * Giữ đúng các ghế này, được hết hoặc không được ghế nào. Đang giữ nhóm khác trong cùng suất thì
    * nhóm này thay nhóm đó và dùng tiếp thời gian còn lại, nên đổi ghế không kéo dài được giờ giữ.
-   * Gọi lại với cùng các ghế thì không có gì thay đổi.
+   * Bỏ giữ rồi giữ lại cũng vậy. Gọi lại với cùng các ghế thì không có gì thay đổi.
    *
    * @return rỗng nếu không có suất này
    * @throws SeatsTakenException nếu có ghế không còn trống. Các ghế đang giữ từ trước vẫn còn.
+   * @throws SeatsRestingException nếu vừa giữ hết giờ một trong các ghế này. Các ghế đang giữ từ
+   *     trước vẫn còn.
    * @throws IllegalArgumentException nếu quá nhiều ghế, hoặc có ghế không thuộc suất này
    */
   @Transactional
@@ -125,8 +157,21 @@ public class HoldRepository {
     List<Long> taken = wanted.stream().filter(LockedSeat::isTaken).map(LockedSeat::id).toList();
     if (!taken.isEmpty()) throw new SeatsTakenException(taken);
 
-    OffsetDateTime currentExpiry =
-        locked.stream().map(LockedSeat::myExpiry).filter(Objects::nonNull).findFirst().orElse(null);
+    List<LockedSeat> resting = wanted.stream().filter(seat -> seat.restMsLeft() > 0).toList();
+    if (!resting.isEmpty()) {
+      long wait = resting.stream().mapToLong(LockedSeat::restMsLeft).max().getAsLong();
+      throw new SeatsRestingException(
+          resting.stream().map(LockedSeat::id).toList(), Duration.ofMillis(wait));
+    }
+
+    // Nhóm đang giữ và các ghế vừa bỏ giữ có thể thuộc nhiều lượt, lấy lượt hết sớm nhất.
+    OffsetDateTime currentTurnEndsAt =
+        locked.stream()
+            .filter(seat -> seat.isMine() || seatIds.contains(seat.id()))
+            .map(LockedSeat::turnEndsAt)
+            .filter(Objects::nonNull)
+            .min(OffsetDateTime::compareTo)
+            .orElse(null);
     release(sessionId, userId);
     jdbc.sql(
             """
@@ -135,12 +180,15 @@ public class HoldRepository {
                 held_by = :userId,
                 hold_expires_at =
                   coalesce(
-                    :currentExpiry::timestamptz,
-                    statement_timestamp() + :ms * interval '1 millisecond')
+                    :currentTurnEndsAt::timestamptz,
+                    statement_timestamp() + :ms * interval '1 millisecond'),
+                released_by = NULL,
+                released_at = NULL,
+                released_turn_ends_at = NULL
             WHERE session_id = :sessionId AND seat_id = ANY(:seatIds)
             """)
         .param("userId", userId)
-        .param("currentExpiry", currentExpiry)
+        .param("currentTurnEndsAt", currentTurnEndsAt)
         .param("ms", duration.toMillis())
         .param("sessionId", sessionId)
         .param("seatIds", seatIds.toArray(Long[]::new))
@@ -197,9 +245,13 @@ public class HoldRepository {
 
   /**
    * @param isTaken đã bán, hoặc người khác đang giữ và chưa hết hạn
-   * @param myExpiry {@code null} nếu mình không giữ ghế này, hoặc đã hết hạn
+   * @param isMine mình đang giữ và chưa hết hạn
+   * @param turnEndsAt lượt giữ gần nhất của mình kéo dài tới lúc nào. {@code null} nếu chưa giữ bao
+   *     giờ, hoặc ghế đã được để trống đủ lâu để có lượt mới.
+   * @param restMsLeft lượt đó đã hết, còn phải để trống bao nhiêu mili giây. 0 là giữ được ngay.
    */
-  private record LockedSeat(long id, boolean isTaken, OffsetDateTime myExpiry) {}
+  private record LockedSeat(
+      long id, boolean isTaken, boolean isMine, OffsetDateTime turnEndsAt, long restMsLeft) {}
 
   /**
    * Khoá các ghế muốn lấy và các ghế mình đang giữ, trong cùng một câu để thứ tự khoá luôn tăng
@@ -228,19 +280,36 @@ public class HoldRepository {
     return jdbc.sql(
             """
             SELECT seat_id,
-                   status = 'SOLD' OR (status = 'HELD' AND held_by <> :userId) AS is_taken,
-                   CASE WHEN held_by = :userId THEN hold_expires_at END AS my_expiry
-            FROM session_seat_states
-            WHERE session_id = :sessionId AND (seat_id = ANY(:seatIds) OR held_by = :userId)
+                   state.status = 'SOLD'
+                     OR (state.status = 'HELD' AND state.held_by <> :userId) AS is_taken,
+                   state.held_by IS NOT DISTINCT FROM :userId AS is_mine,
+                   CASE WHEN turn.rested_at > statement_timestamp() THEN turn.ends_at END
+                     AS turn_ends_at,
+                   CASE WHEN turn.ends_at <= statement_timestamp()
+                        THEN extract(epoch FROM turn.rested_at - statement_timestamp()) * 1000
+                        END AS rest_ms_left
+            FROM session_seat_states state
+            JOIN session_seats seat USING (session_id, seat_id)
+            CROSS JOIN LATERAL (
+              SELECT CASE WHEN seat.held_by = :userId THEN seat.hold_expires_at
+                          WHEN seat.released_by = :userId THEN seat.released_turn_ends_at
+                          END AS ends_at,
+                     CASE WHEN seat.held_by = :userId THEN seat.hold_expires_at
+                          WHEN seat.released_by = :userId THEN seat.released_at
+                          END + :restMs * interval '1 millisecond' AS rested_at) AS turn
+            WHERE session_id = :sessionId AND (seat_id = ANY(:seatIds) OR seat.held_by = :userId)
             """)
         .param("userId", userId)
+        .param("restMs", rest.toMillis())
         .param("sessionId", sessionId)
         .param("seatIds", seatIds.toArray(Long[]::new))
         .query((rs, rowNum) ->
             new LockedSeat(
                 rs.getLong("seat_id"),
                 rs.getBoolean("is_taken"),
-                rs.getObject("my_expiry", OffsetDateTime.class)))
+                rs.getBoolean("is_mine"),
+                rs.getObject("turn_ends_at", OffsetDateTime.class),
+                Math.max(0, rs.getLong("rest_ms_left"))))
         .list();
   }
 
@@ -248,7 +317,12 @@ public class HoldRepository {
     jdbc.sql(
             """
             UPDATE session_seats
-            SET status = 'AVAILABLE', held_by = NULL, hold_expires_at = NULL
+            SET status = 'AVAILABLE',
+                held_by = NULL,
+                hold_expires_at = NULL,
+                released_by = held_by,
+                released_at = least(statement_timestamp(), hold_expires_at),
+                released_turn_ends_at = hold_expires_at
             WHERE session_id = :sessionId AND held_by = :userId
             """)
         .param("sessionId", sessionId)

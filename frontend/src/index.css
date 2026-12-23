@@ -1298,3 +1298,38 @@ body:has(.page) .site-nav {
     padding-block: 0.5rem;
   }
 }
+
+/* In vé: mực đen trên giấy trắng. Trình duyệt không in màu nền, nên chữ sáng của nền tối sẽ mờ tịt. */
+@media print {
+  :root {
+    color-scheme: light;
+  }
+
+  body,
+  .page p,
+  .page strong {
+    color: #000;
+    background: none;
+  }
+
+  .page {
+    max-width: none;
+    padding: 0;
+  }
+
+  .site-nav,
+  .screen-only {
+    display: none;
+  }
+
+  .page .simulation-note,
+  .ticket-list li {
+    background: none;
+    border-color: #000;
+  }
+
+  /* Không để một vé bị cắt đôi giữa hai trang giấy. */
+  .ticket-list li {
+    break-inside: avoid;
+  }
+}

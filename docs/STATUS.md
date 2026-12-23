@@ -1,8 +1,30 @@
 # Tiến độ
 
-**Task hiện tại:** nâng cấp giao diện: ghế 3D, sân ngoài trời, trang chỉnh sơ đồ và phần giới hạn số lần gọi đã có code, còn phần kiểm tra trên máy Windows. T0 đến T9 đã đạt nghiệm thu.
+**Task hiện tại:** nâng cấp giao diện: ghế 3D, sân ngoài trời, trang chỉnh sơ đồ, phần giới hạn số lần gọi và phần sửa lỗi mua vé đã có code, còn phần kiểm tra trên máy Windows. T0 đến T9 đã đạt nghiệm thu.
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
+
+## Sửa lỗi giữ ghế và mua vé, 24/12/2026
+
+| Lỗi cũ | Bây giờ | Bằng chứng |
+|---|---|---|
+| Bỏ giữ rồi giữ lại thì được 10 phút mới | Dùng tiếp thời gian còn lại. Giữ hết giờ thì ghế phải để trống 1 phút, chính người đó mới giữ lại được | Test API, và thử trên trình duyệt |
+| Mất mạng lúc giữ mà backend đã giữ xong thì dòng "Không gọi được máy chủ" vẫn còn | Dòng đó tự mất khi biết đã giữ được | Test giao diện, và cắt câu trả lời thật trên trình duyệt |
+| Đăng xuất ở tab khác rồi bấm "Thanh toán" thì trang báo không giữ ghế nào | Đưa tới trang đăng nhập, xong thì về trang trả tiền. Đang ở trang chọn ghế thì báo là đã đăng xuất | Test giao diện, và thử hai tab trên trình duyệt |
+| Mỗi lần thử "bị từ chối" để lại một đơn lỗi | Mỗi người một đơn hỏng trong mỗi suất | Test 100 lần bị từ chối cùng lúc: một đơn |
+| In vé ra chữ xám mờ, vé bị cắt đôi giữa hai trang | Chữ đen, không in nút, vé nằm trọn trong một trang | In thử 8 vé ra PDF khổ A4 |
+
+Đã thử phá bốn chỗ rồi chạy lại test, lần nào test cũng báo lỗi: quên lượt vừa bỏ, bỏ luật để trống 1 phút, lấy lượt hết muộn nhất thay vì sớm nhất, đơn quá hạn không tính là đơn hỏng.
+
+Test: 245 test backend, 173 test giao diện, 28 test trên trình duyệt, chạy qua trên máy cloud (Linux) với backend và PostgreSQL thật. Test tạo tài khoản trên trình duyệt có lúc rớt vì gõ chữ trước khi trang đăng ký hiện ra, đã sửa và chạy lại 15 lần đều qua.
+
+**Chưa làm:**
+- Migration V10 chỉ thêm ba cột vào `session_seats`, sẽ tự chạy khi bật backend trên máy Windows.
+- Chưa chạy test trên máy Windows, chưa in ra máy in thật, chưa có ChatGPT và Gemini soi chéo.
+
+**Biết trước, chưa xử lý:**
+- Một người có hai tài khoản thì vẫn thay nhau giữ được một ghế.
+- Đơn hỏng dư từ trước còn nguyên trong danh sách.
 
 ## Giới hạn số lần gọi và gọi lại AI, 24/12/2026
 
@@ -135,11 +157,7 @@ Test: 131 test backend, 90 test giao diện, 25 test trên trình duyệt, chạ
 
 **Biết trước, chưa xử lý:**
 - Chưa có huỷ vé, hoàn tiền hay soát vé. Trạng thái vé `CANCELLED` có sẵn nhưng chưa có cách nào đặt.
-- Mỗi lần bấm thử "bị từ chối" để lại một đơn lỗi trong danh sách, chưa giới hạn số lần.
 - Một người mua được nhiều đơn trong cùng một suất, mỗi đơn tối đa 8 ghế.
-- Mất mạng lúc giữ ghế mà backend đã giữ xong thì dòng "Không gọi được máy chủ" vẫn còn, phải tự đóng.
-- Đăng xuất ở tab khác rồi bấm "Thanh toán" ở tab này thì trang báo là không giữ ghế nào, thay vì bảo đăng nhập lại.
-- In vé ra giấy chưa có kiểu chữ riêng nên có thể mờ.
 - Màn hình điện thoại tối thì máy quét có thể khó đọc mã, app chưa tự tăng độ sáng.
 
 ## T7. Giữ ghế, 23/12/2026
@@ -167,7 +185,6 @@ Test: 116 test backend, 79 test giao diện, 24 test trên trình duyệt, chạ
 - Chưa có nút đi tiếp để thanh toán.
 
 **Biết trước, chưa xử lý:**
-- Bỏ giữ rồi giữ lại thì được 10 phút mới, nên một người có thể ôm ghế mãi nếu chịu khó bấm.
 - Ghế trống trở lại hay vừa có người giữ thì người khác thấy sau tối đa khoảng 4 giây.
 - Chưa thử trên điện thoại thật và chưa nghe thử bằng trình đọc màn hình thật.
 

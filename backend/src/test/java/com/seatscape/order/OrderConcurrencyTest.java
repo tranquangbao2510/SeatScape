@@ -84,8 +84,9 @@ class OrderConcurrencyTest {
     jdbc.sql(
             """
             UPDATE session_seats
-            SET status = 'AVAILABLE', held_by = NULL, hold_expires_at = NULL, order_id = NULL
-            WHERE status <> 'AVAILABLE'
+            SET status = 'AVAILABLE', held_by = NULL, hold_expires_at = NULL, order_id = NULL,
+                released_by = NULL, released_at = NULL, released_turn_ends_at = NULL
+            WHERE status <> 'AVAILABLE' OR released_by IS NOT NULL
             """)
         .update();
     jdbc.sql("DELETE FROM orders").update();
@@ -137,6 +138,22 @@ class OrderConcurrencyTest {
     assertThat(race(requests)).filteredOn(isBought -> isBought).hasSize(1);
     assertThat(count("orders")).isEqualTo(1);
     assertThat(count("tickets")).isEqualTo(2);
+  }
+
+  @Test
+  void manyDeclinedPaymentsAtOnceLeaveOneOrder() throws Exception {
+    LoggedInUser person = people.getFirst();
+    Hold hold = hold(person, seats.get(0));
+    List<Callable<Long>> requests = new ArrayList<>();
+    for (int tab = 0; tab < 100; tab++) {
+      var purchase =
+          new Purchase(
+              session, hold.seatIds(), hold.total(), "tab-" + tab, SimulatedPayment.DECLINED);
+      requests.add(() -> orders.buy(person.getId(), purchase).orElseThrow().order().id());
+    }
+
+    assertThat(Set.copyOf(race(requests))).hasSize(1);
+    assertThat(count("orders")).isEqualTo(1);
   }
 
   /**

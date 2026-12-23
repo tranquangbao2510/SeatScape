@@ -90,8 +90,10 @@ class HoldConcurrencyTest {
   void cleanUp() {
     jdbc.sql(
             """
-            UPDATE session_seats SET status = 'AVAILABLE', held_by = NULL, hold_expires_at = NULL
-            WHERE status = 'HELD'
+            UPDATE session_seats
+            SET status = 'AVAILABLE', held_by = NULL, hold_expires_at = NULL,
+                released_by = NULL, released_at = NULL, released_turn_ends_at = NULL
+            WHERE status = 'HELD' OR released_by IS NOT NULL
             """)
         .update();
     jdbc.sql("DELETE FROM users WHERE email LIKE 'dong-%'").update();

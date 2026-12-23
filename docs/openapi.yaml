@@ -178,6 +178,9 @@ paths:
         Mỗi người chỉ có một nhóm ghế đang giữ trong mỗi suất. Gọi lần nữa thì nhóm mới thay nhóm cũ
         và dùng tiếp thời gian còn lại. Gửi lại đúng nhóm đang giữ thì không có gì thay đổi, nên mạng
         chập chờn thì cứ gửi lại.
+
+        Bỏ giữ rồi giữ lại một ghế thì cũng dùng tiếp lượt cũ của ghế đó, trừ khi ghế đã được để trống
+        đủ một phút. Giữ hết giờ thì cũng phải để trống một phút rồi mới giữ lại được.
       security: [{ session: [] }]
       requestBody:
         required: true
@@ -194,14 +197,23 @@ paths:
         '401': { description: Chưa đăng nhập }
         '404': { description: Không có suất này }
         '409':
-          description: Có ghế đã bán hoặc người khác đang giữ. Nhóm đang giữ từ trước vẫn còn
+          description: |
+            Có ghế đã bán hoặc người khác đang giữ (kèm `seatIds`), hoặc mình vừa giữ hết giờ (kèm
+            `restingSeatIds`). Nhóm đang giữ từ trước vẫn còn.
+          headers:
+            Retry-After:
+              description: Phải chờ bao nhiêu giây, chỉ có khi kèm `restingSeatIds`
+              schema: { type: integer }
           content:
             application/problem+json:
               schema:
                 type: object
-                required: [seatIds]
                 properties:
                   seatIds: { type: array, items: { type: integer }, description: Các ghế bị mất }
+                  restingSeatIds:
+                    type: array
+                    items: { type: integer }
+                    description: Các ghế phải để trống thêm một lúc
         '410': { description: Suất đã ngừng bán }
     delete:
       summary: Bỏ giữ mọi ghế của mình trong suất này
@@ -276,6 +288,9 @@ paths:
 
         Không nhận được câu trả lời thì gửi lại cùng `idempotencyKey`: đơn đã có thì trả về đúng đơn đó,
         không tạo đơn thứ hai.
+
+        Mỗi người chỉ có một đơn `FAILED` hoặc `EXPIRED` trong mỗi suất: không trả được lần nữa thì ghi đè
+        lên đơn đó và giữ nguyên mã đơn.
       security: [{ session: [] }]
       requestBody:
         required: true

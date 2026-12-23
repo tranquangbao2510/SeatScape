@@ -70,7 +70,7 @@ export function OrderPage() {
           ))}
         </ul>
       )}
-      <p>
+      <p className="screen-only">
         <Link to="/account">Tất cả vé của tôi</Link>
       </p>
     </main>

@@ -3,10 +3,12 @@ package com.seatscape.event;
 import com.seatscape.account.LoggedInUser;
 import com.seatscape.event.HoldRepository.Availability;
 import com.seatscape.event.HoldRepository.NotOnSaleException;
+import com.seatscape.event.HoldRepository.SeatsRestingException;
 import com.seatscape.event.HoldRepository.SeatsTakenException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.Set;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -57,6 +59,17 @@ class HoldController {
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     problem.setProperty("seatIds", e.seatIds());
     return problem;
+  }
+
+  /** {@code Retry-After} là số giây phải chờ. */
+  @ExceptionHandler
+  ResponseEntity<ProblemDetail> seatsResting(SeatsRestingException e) {
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    problem.setProperty("restingSeatIds", e.seatIds());
+    return ResponseEntity.status(HttpStatus.CONFLICT)
+        // Làm tròn lên, để chờ đúng chừng đó giây thì chắc chắn giữ được.
+        .header(HttpHeaders.RETRY_AFTER, String.valueOf((e.waitTime().toMillis() + 999) / 1000))
+        .body(problem);
   }
 
   @ExceptionHandler

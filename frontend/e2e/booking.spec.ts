@@ -30,6 +30,8 @@ test('tạo tài khoản, tải lại trang vẫn còn đăng nhập, rồi đă
   await page.goto('/')
   await page.getByRole('link', { name: 'Đăng nhập' }).click()
   await page.getByRole('link', { name: 'Tạo tài khoản' }).click()
+  // Hai trang có cùng các ô. Gõ sớm quá thì chữ nằm ở ô của trang đăng nhập rồi mất theo.
+  await expect(page.getByRole('heading', { name: 'Tạo tài khoản' })).toBeVisible()
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Mật khẩu').fill('mat-khau-thu')
   await page.getByRole('button', { name: 'Tạo tài khoản' }).click()

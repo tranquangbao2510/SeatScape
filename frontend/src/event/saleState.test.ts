@@ -20,6 +20,7 @@ const start = (selectedIds: number[]): SaleState => ({
   selectedIds,
   holdEndsAt: null,
   notice: null,
+  unanswered: null,
 })
 const nameOf = (id: number) => `G${id}`
 const answer = (state: SaleState, next: Availability, now = 0) => receive(state, next, now, nameOf)
@@ -59,7 +60,7 @@ test('mất lượt giữ sớm hơn đồng hồ thì không nói là hết gi�
 
 test('đổi ghế không được thì nói rõ là ghế đang giữ vẫn còn', () => {
   const state = { ...answer(start([1]), holding([1])), selectedIds: [1, 2, 3] }
-  const refused = refuse(state, new ApiError('/', 409, { seatIds: [2] }), nameOf)
+  const refused = refuse(state, new ApiError('/', 409, { seatIds: [2] }), [1, 2, 3], nameOf)
   expect(refused.selectedIds).toEqual([1, 3])
   expect(refused.notice).toBe(
     'Ghế G2 vừa có người khác lấy nên chưa đổi được. Các ghế đang giữ vẫn còn nguyên.',
@@ -67,7 +68,7 @@ test('đổi ghế không được thì nói rõ là ghế đang giữ vẫn cò
 })
 
 test('suất vừa ngừng bán thì khoá luôn, không chờ lần hỏi sau', () => {
-  const refused = refuse(start([1]), new ApiError('/', 410), nameOf)
+  const refused = refuse(start([1]), new ApiError('/', 410), [1], nameOf)
   expect(refused.availability.onSale).toBe(false)
   expect(refused.notice).toContain('ngừng bán')
 })
@@ -78,8 +79,42 @@ test('lỗi khác thì không đụng tới lựa chọn', () => {
     [new ApiError('/', 409), 'thử lại'],
     [new TypeError('mất mạng'), 'thử lại'],
   ] as const) {
-    const refused = refuse(start([1]), error, nameOf)
+    const refused = refuse(start([1]), error, [1], nameOf)
     expect(refused.selectedIds).toEqual([1])
     expect(refused.notice).toContain(text)
   }
+})
+
+test('mất câu trả lời mà backend đã giữ xong thì thôi báo lỗi, chưa giữ thì vẫn báo', () => {
+  const cut = refuse(start([1, 2]), new TypeError('mất mạng'), [1, 2], nameOf)
+  expect(answer(cut, FREE).notice).toMatch(/^Không gọi được máy chủ/)
+  // Yêu cầu đi lạc một lúc mới tới nơi.
+  const late = answer(answer(cut, FREE), holding([2, 1]))
+  expect(late.notice).toBeNull()
+  expect(late.unanswered).toBeNull()
+
+  const swap = { ...answer(start([1]), holding([1])), selectedIds: [2] }
+  const cutSwap = refuse(swap, new TypeError('mất mạng'), [2], nameOf)
+  expect(answer(cutSwap, holding([1])).notice).toMatch(/^Không gọi được máy chủ/)
+  expect(answer(cutSwap, holding([2])).notice).toBeNull()
+})
+
+test('mất câu trả lời lúc bỏ giữ mà đã bỏ xong thì không báo gì', () => {
+  const cut = refuse(answer(start([1]), holding([1])), new TypeError('mất mạng'), [], nameOf)
+  expect(answer(cut, holding([1])).notice).toMatch(/^Không gọi được máy chủ/)
+  const released = answer(cut, FREE, 5000)
+  expect(released.notice).toBeNull()
+  expect(released.selectedIds).toEqual([1])
+
+  // Hết giờ thật thì vẫn phải báo, và lần hỏi sau không được xoá mất dòng đó.
+  const expired = answer(cut, FREE, 600_000)
+  expect(expired.notice).toMatch(/^Đã hết giờ giữ ghế/)
+  expect(answer(expired, FREE, 604_000).notice).toMatch(/^Đã hết giờ giữ ghế/)
+})
+
+test('vừa giữ hết giờ thì nói phải chờ bao lâu, và không bỏ lựa chọn', () => {
+  const error = new ApiError('/', 409, { restingSeatIds: [2] }, 40)
+  const refused = refuse(start([1, 2]), error, [1, 2], nameOf)
+  expect(refused.notice).toMatch(/^Bạn vừa giữ hết giờ G2 .* Sau 40 giây mới giữ lại được/)
+  expect(refused.selectedIds).toEqual([1, 2])
 })

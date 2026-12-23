@@ -374,6 +374,31 @@ test('hết phiên lúc bấm giữ thì đăng nhập lại rồi về đúng c
   expect(seat('Hàng A, ghế 1')).toHaveAttribute('aria-selected', 'true')
 })
 
+test('mất mạng lúc giữ mà backend đã giữ xong thì không còn dòng báo lỗi', async () => {
+  account = { email: 'an@example.com', role: 'USER' }
+  openPage('/sessions/1')
+  await screen.findByRole('grid')
+  pick('Hàng A, ghế 1')
+  const normalFetch = vi.mocked(fetch).getMockImplementation()!
+  let answerNext = () => {}
+  vi.mocked(fetch)
+    .mockImplementationOnce(async (...args) => {
+      await normalFetch(...args)
+      throw new TypeError('mất mạng')
+    })
+    .mockImplementationOnce(async (...args) => {
+      await new Promise<void>((resolve) => (answerNext = resolve))
+      return normalFetch(...args)
+    })
+  fireEvent.click(button('Giữ ghế'))
+  expect(await screen.findByText(/^Không gọi được máy chủ/)).toBeInTheDocument()
+  answerNext()
+
+  expect(await screen.findByText(/Đang giữ 1 ghế/)).toBeInTheDocument()
+  expect(screen.queryByText(/^Không gọi được máy chủ/)).not.toBeInTheDocument()
+  expect(button('Thanh toán')).toHaveAttribute('aria-disabled', 'false')
+})
+
 describe('trả tiền', () => {
   beforeEach(() => {
     account = { email: 'an@example.com', role: 'USER' }
@@ -477,6 +502,42 @@ describe('trả tiền', () => {
     await screen.findByRole('heading', { name: 'Đăng nhập' })
     fillIn('an@example.com', PASSWORD, 'Đăng nhập')
     expect(await payButton()).toBeInTheDocument()
+  })
+
+  test('đăng xuất ở tab khác rồi bấm Thanh toán thì đăng nhập lại, xong về trang trả tiền', async () => {
+    const mine = availability!
+    const router = openPage('/sessions/1')
+    const goToPay = await screen.findByRole('button', { name: 'Thanh toán' })
+    account = null
+    availability = { ...ALL_FREE, held: [1, 2] }
+    fireEvent.click(goToPay)
+    await screen.findByRole('heading', { name: 'Đăng nhập' })
+    expect(screen.queryByText(/không giữ ghế nào/)).not.toBeInTheDocument()
+
+    availability = mine
+    fillIn('an@example.com', PASSWORD, 'Đăng nhập')
+    expect(await payButton()).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/sessions/1/checkout')
+  })
+
+  test('đăng xuất ở tab khác rồi quay lại trang trả tiền thì phải đăng nhập lại', async () => {
+    openPage('/sessions/1/checkout')
+    await payButton()
+    account = null
+    availability = { ...ALL_FREE, held: [1, 2] }
+    fireEvent(document, new Event('visibilitychange'))
+    expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument()
+  })
+
+  test('đăng xuất ở tab khác thì trang chọn ghế nói đúng lý do', async () => {
+    openPage('/sessions/1')
+    await screen.findByRole('button', { name: 'Thanh toán' })
+    account = null
+    availability = { ...ALL_FREE, held: [1, 2] }
+    fireEvent(document, new Event('visibilitychange'))
+    expect(await screen.findByText(/^Bạn đã đăng xuất\./)).toBeInTheDocument()
+    expect(screen.queryByText(/người khác lấy/)).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Đăng nhập' })).toBeInTheDocument()
   })
 
   test('đổi ghế ở tab khác thì quay lại tab này là biết ngay', async () => {
