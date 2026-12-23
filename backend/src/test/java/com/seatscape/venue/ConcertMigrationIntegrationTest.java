@@ -52,6 +52,7 @@ class ConcertMigrationIntegrationTest {
       assertThat(layout.sections()).allMatch(section -> section.seatType() == SeatType.ROCKER);
       assertThat(layout.sections())
           .allMatch(section -> section instanceof StraightSection && section.firstRowY() == 0);
+      assertThat(layout.outdoor()).isFalse();
     }
   }
 }

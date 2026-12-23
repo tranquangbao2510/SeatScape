@@ -3,7 +3,14 @@ import { ApiError } from '../api'
 import type { Availability } from './holds'
 import { receive, refuse, type SaleState } from './saleState'
 
-const FREE: Availability = { onSale: true, maxSeats: 8, held: [], sold: [], myHold: null }
+const FREE: Availability = {
+  onSale: true,
+  layoutRevision: 1,
+  maxSeats: 8,
+  held: [],
+  sold: [],
+  myHold: null,
+}
 const holding = (seatIds: number[], msLeft = 600_000): Availability => ({
   ...FREE,
   myHold: { seatIds, total: 1, msLeft },

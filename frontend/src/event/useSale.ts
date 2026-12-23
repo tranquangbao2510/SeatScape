@@ -22,7 +22,10 @@ type Action =
   | { type: 'closeNotice' }
 
 /** Chọn, giữ và bỏ giữ ghế của một suất, và luôn biết ghế nào vừa có người lấy. */
-export function useSale({ session, layout, prices, availability: first }: SessionData) {
+export function useSale(
+  { session, layout, prices, availability: first }: SessionData,
+  firstNotice: string | null,
+) {
   const { account, setAccount } = useAccount()
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -61,7 +64,7 @@ export function useSale({ session, layout, prices, availability: first }: Sessio
         availability: blank,
         selectedIds: saved.slice(0, first.maxSeats),
         holdEndsAt: null,
-        notice: null,
+        notice: firstNotice,
       },
       first,
       performance.now(),
@@ -170,6 +173,8 @@ export function useSale({ session, layout, prices, availability: first }: Sessio
     session,
     prices,
     onSale: availability.onSale,
+    /** Ban tổ chức đã đổi sơ đồ hoặc giá sau khi trang này tải xong. */
+    isOutdated: availability.layoutRevision > layout.revision,
     maxSeats: availability.maxSeats,
     /** Ghế không chọn được, và vì sao. */
     taken,

@@ -33,6 +33,24 @@ test('chỉ ghi tên khu khi phòng có nhiều khu', () => {
   ])
 })
 
+test('hai khu đứng cạnh nhau thì chỉ ghi tên ở phía còn trống', () => {
+  const cinema = cinemaLayout(2)
+  // Dời hàng B sang bên phải hàng A, thành khu riêng.
+  const seats = cinema.seats.map((seat) =>
+    seat.row === 'A'
+      ? { ...seat, section: 'Trái' }
+      : { ...seat, section: 'Phải', x: seat.x + 5, z: 5.6 },
+  )
+  const tiers = cinema.tiers.map((tier) => ({
+    ...tier,
+    section: tier.row === 'A' ? 'Trái' : 'Phải',
+  }))
+  expect(sectionLabels(mapRows({ ...cinema, seats, tiers })).map(({ key }) => key)).toEqual([
+    'Trái/1',
+    'Phải/2',
+  ])
+})
+
 test('thứ tự khu theo bậc từ trước ra sau, không theo bảng chữ cái của danh sách ghế', () => {
   const layout = concertLayout()
   const rows = mapRows({ ...layout, seats: layout.seats.toReversed() })

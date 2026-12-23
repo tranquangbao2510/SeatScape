@@ -33,6 +33,7 @@ record EventFile(
    * @param days những thứ có suất, bỏ trống là ngày nào cũng có
    * @param times giờ Việt Nam
    * @param daysAhead mở bán trước tới bao nhiêu ngày
+   * @param prices bỏ trống nếu diễn ở sân mà ban tổ chức tự chỉnh, vì khi đó giá đi theo sơ đồ
    */
   record Schedule(
       String venue, Set<DayOfWeek> days, List<LocalTime> times, int daysAhead, List<Price> prices) {
@@ -44,7 +45,7 @@ record EventFile(
       if (daysAhead < 1 || daysAhead > 90) {
         throw new IllegalArgumentException("daysAhead phải từ 1 đến 90");
       }
-      prices = requireItems(prices, "prices");
+      prices = prices == null ? List.of() : List.copyOf(prices);
     }
 
     /** Các suất chưa bắt đầu, từ hôm nay tới hết {@code daysAhead} ngày nữa. */

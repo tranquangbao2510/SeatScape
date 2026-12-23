@@ -1,8 +1,36 @@
 # Tiến độ
 
-**Task hiện tại:** nâng cấp giao diện, bắt đầu từ ghế 3D. T0 đến T9 đã đạt nghiệm thu.
+**Task hiện tại:** nâng cấp giao diện: ghế 3D, sân ngoài trời và trang chỉnh sơ đồ đã có code, còn phần kiểm tra trên máy Windows. T0 đến T9 đã đạt nghiệm thu.
 
-**Task kế tiếp:** sân khấu ngoài trời và trang chỉnh sơ đồ cho ban tổ chức. T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
+**Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
+
+## Sân ngoài trời và trang chỉnh sơ đồ, 24/12/2026
+
+| Việc | Bằng chứng |
+|---|---|
+| Sân Bến Gió, 952 ghế gấp, có trời, bãi cỏ và cột đèn trong cảnh 3D | Mở được cả 2D và 3D, bán vé như các phòng khác |
+| Quản trị chỉnh được số khu, số hàng, số ghế, lối đi, vị trí, độ cao và giá, xem trước bằng 2D, 3D và ngồi thử | Test trên trình duyệt: thêm một khu, lưu, thấy ghế mới ở trang bán vé, rồi bỏ khu đó |
+| Không lưu được sơ đồ bỏ mất ghế đang giữ hoặc đã bán. Dời các ghế đó thì phải tự tay đồng ý | Test API cho từng trường hợp, cả khi có người giữ ghế đúng lúc đang lưu |
+| Khởi động lại backend không ghi đè sơ đồ đã chỉnh | Test nạp lại file sau khi chỉnh |
+| Trang bán vé đang mở thì tự tải sơ đồ mới | Test giao diện |
+
+Đã thử bỏ khoá bảng ghế lúc lưu sơ đồ rồi chạy lại test, test báo lỗi đúng chỗ.
+
+Test: 214 test backend, 162 test giao diện, 28 test trên trình duyệt, chạy qua trên máy cloud (Linux) với backend và PostgreSQL thật.
+
+**Chưa làm:**
+- Chưa chạy test và chưa đo FPS trên máy Windows. Lệnh đo: `node perf/fps.mjs outdoor-01 1536x864 1.25`.
+- Migration V9 chưa chạy trên database của máy Windows, sẽ tự chạy khi bật backend.
+- Chưa thử trên điện thoại thật và trình đọc màn hình thật.
+- Chưa có ChatGPT và Gemini soi chéo, vì hai công cụ này chạy trên máy Windows.
+
+**Biết trước, chưa xử lý:**
+- Chưa chỉnh được kích thước sân khấu, chưa tạo được sân mới từ trang web. Muốn có thêm sân thì thêm file trong `venues`.
+- Chưa có vai trò riêng cho ban tổ chức, chỉ quản trị mới chỉnh được.
+- Chỉ đặt được một giá cho mỗi khu, chưa đặt riêng cho từng hàng.
+- Sơ đồ dùng chung cho mọi suất sắp diễn ở sân đó, chưa có sơ đồ riêng cho từng đêm.
+- Dời ghế đã bán thì người mua không nhận được thông báo nào.
+- Mức nhắc 17 ghế liền nhau lấy từ hướng dẫn của một thành phố ở Úc, chưa đối chiếu với quy định của Việt Nam. Nó chỉ nhắc, không chặn.
 
 ## Ghế 3D mới, 24/12/2026
 
@@ -25,7 +53,6 @@ Test: 191 test backend, 149 test giao diện, 27 test trên trình duyệt, ch�
 - Chưa đo FPS trên máy Windows, và chưa chạy lại test ở đó. Lệnh đo: `node perf/fps.mjs concert-01 1536x864 1.25`, lần đo trước với ghế cũ là 60 FPS.
 - Chưa thử trên điện thoại thật.
 - Chưa có ChatGPT và Gemini soi chéo, vì hai công cụ này chạy trên máy Windows.
-- Ghế gấp chưa có phòng nào dùng.
 
 
 ## T9. Tư vấn chọn ghế, 23/12/2026

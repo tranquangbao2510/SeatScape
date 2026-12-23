@@ -9,11 +9,13 @@ export type StageSize = { width: number; depth: number; height: number }
 /** Bậc sàn bên dưới một hàng ghế. `y` là độ cao mặt bậc. */
 type TierBase = { section: string; row: string; y: number }
 
-/** `frontZ` là mép phía màn hình. */
+/** `frontZ` là mép phía màn hình. `leftX`, `rightX` là hai mép của khu ghế, không phải của phòng. */
 export type StraightTier = TierBase & {
   shape: 'STRAIGHT'
   frontZ: number
   backZ: number
+  leftX: number
+  rightX: number
   aisles: { x: number; width: number }[]
 }
 
@@ -81,7 +83,11 @@ export type SeatType = 'ROCKER' | 'ARENA' | 'FOLDING'
 export type VenueLayout = {
   code: string
   name: string
+  /** Tăng lên mỗi lần sơ đồ hay giá theo khu thay đổi. */
+  revision: number
   type: 'CINEMA' | 'CONCERT'
+  /** Sân ngoài trời thì không có tường và trần. */
+  outdoor: boolean
   eyeHeight: number
   focus: Focus
   /** `null` nếu là rạp phim. */

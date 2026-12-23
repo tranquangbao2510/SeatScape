@@ -1,0 +1,94 @@
+{
+  "name": "Sân Bến Gió",
+  "prices": {
+    "VIP": 1500000,
+    "Khu A": 900000,
+    "Khu B": 900000,
+    "Khu C": 500000,
+    "Khán đài": 650000
+  },
+  "layout": {
+    "version": 1,
+    "type": "CONCERT",
+    "outdoor": true,
+    "eyeHeight": 1.2,
+    "focus": { "x": 0, "y": 2.8, "z": -2, "width": 14, "height": 2 },
+    "stage": { "width": 18, "depth": 10, "height": 1.8 },
+    "sections": [
+      {
+        "code": "VIP",
+        "shape": "STRAIGHT",
+        "seatType": "FOLDING",
+        "rows": 5,
+        "seatsPerRow": 24,
+        "firstRowY": 0,
+        "firstRowZ": 5,
+        "centerX": 0,
+        "rowDepth": 1.1,
+        "riserHeight": 0,
+        "seatSpacing": 0.6,
+        "aislesAfterSeat": [12],
+        "aisleWidth": 1.5
+      },
+      {
+        "code": "Khu A",
+        "shape": "STRAIGHT",
+        "seatType": "FOLDING",
+        "rows": 10,
+        "seatsPerRow": 14,
+        "firstRowY": 0,
+        "firstRowZ": 12,
+        "centerX": -5,
+        "rowDepth": 0.95,
+        "riserHeight": 0,
+        "seatSpacing": 0.55,
+        "aislesAfterSeat": [],
+        "aisleWidth": 1.5
+      },
+      {
+        "code": "Khu B",
+        "shape": "STRAIGHT",
+        "seatType": "FOLDING",
+        "rows": 10,
+        "seatsPerRow": 14,
+        "firstRowY": 0,
+        "firstRowZ": 12,
+        "centerX": 5,
+        "rowDepth": 0.95,
+        "riserHeight": 0,
+        "seatSpacing": 0.55,
+        "aislesAfterSeat": [],
+        "aisleWidth": 1.5
+      },
+      {
+        "code": "Khu C",
+        "shape": "STRAIGHT",
+        "seatType": "FOLDING",
+        "rows": 6,
+        "seatsPerRow": 32,
+        "firstRowY": 0,
+        "firstRowZ": 23,
+        "centerX": 0,
+        "rowDepth": 0.95,
+        "riserHeight": 0,
+        "seatSpacing": 0.55,
+        "aislesAfterSeat": [16],
+        "aisleWidth": 1.5
+      },
+      {
+        "code": "Khán đài",
+        "shape": "ARC",
+        "seatType": "FOLDING",
+        "rows": 6,
+        "firstRowY": 0.6,
+        "firstRowRadius": 32,
+        "rowDepth": 1,
+        "riserHeight": 0.4,
+        "sweepDegrees": 70,
+        "blocks": 5,
+        "seatSpacing": 0.55,
+        "aisleWidth": 1.5
+      }
+    ]
+  }
+}

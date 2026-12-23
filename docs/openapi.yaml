@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: SeatScape API
-  version: 0.9.0
+  version: 0.10.0
   description: |
     Thời điểm là chuỗi ISO 8601 theo giờ UTC. Tiền là số nguyên đồng Việt Nam.
 
@@ -140,14 +140,14 @@ paths:
   /api/sessions/{id}/layout:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     get:
-      summary: Hình phòng, vị trí và điểm của ghế. Ít đổi, chỉ cần tải một lần
+      summary: Hình phòng, vị trí và điểm của ghế. Chỉ tải lại khi `layoutRevision` của `/availability` khác `revision` ở đây
       responses:
         '200': { description: 'Giống hệt `/api/venues/{code}/layout`, xem `VenueLayoutResponse.java`' }
         '404': { description: Không có suất này }
   /api/sessions/{id}/prices:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     get:
-      summary: Giá của mọi ghế trong suất. Ít đổi, chỉ cần tải một lần
+      summary: Giá của mọi ghế trong suất. Tải lại cùng lúc với sơ đồ
       responses:
         '200':
           description: Theo thứ tự seatId
@@ -349,26 +349,130 @@ paths:
         '200': { $ref: '#/components/responses/Orders' }
         '401': { description: Chưa đăng nhập }
         '403': { description: Không phải quản trị }
+  /api/admin/venues:
+    get:
+      summary: Các sân mà quản trị tự chỉnh được sơ đồ
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Danh sách sân
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [code, name, seatCount]
+                  properties:
+                    code: { type: string }
+                    name: { type: string }
+                    seatCount: { type: integer }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+  /api/admin/venues/{code}/plan:
+    parameters: [{ $ref: '#/components/parameters/VenueCode' }]
+    get:
+      summary: Sơ đồ đang dùng
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/CurrentPlan' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+        '404': { description: Không có sân này, hoặc sân không cho chỉnh }
+    put:
+      summary: Lưu sơ đồ mới và áp dụng cho các suất sắp diễn. Bị từ chối thì không có gì thay đổi
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [revision, plan, allowsMoving]
+              properties:
+                revision: { type: integer, description: Số nhận được lúc tải sơ đồ }
+                plan: { $ref: '#/components/schemas/SeatingPlan' }
+                allowsMoving: { type: boolean, description: Đồng ý dời ghế đang giữ hoặc đã bán }
+      responses:
+        '200': { $ref: '#/components/responses/CurrentPlan' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+        '404': { description: Không có sân này, hoặc sân không cho chỉnh }
+        '409':
+          description: Chưa lưu được, `detail` là câu giải thích
+          content:
+            application/problem+json:
+              schema:
+                type: object
+                properties:
+                  detail: { type: string }
+                  reason: { type: string, enum: [STALE, SEATS_LOST, SEATS_MOVED] }
+  /api/admin/venues/{code}/plan/preview:
+    parameters: [{ $ref: '#/components/parameters/VenueCode' }]
+    post:
+      summary: Dựng thử một sơ đồ, không lưu gì
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: '#/components/schemas/SeatingPlan' } }
+      responses:
+        '200':
+          description: Sơ đồ dựng thử
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [layout, held, sold, impact]
+                properties:
+                  layout: { type: object, description: 'Như `/api/venues/{code}/layout`. Ghế chưa lưu mang id âm' }
+                  held: { type: array, items: { type: integer } }
+                  sold: { type: array, items: { type: integer } }
+                  impact:
+                    type: object
+                    description: Ghế đang giữ hoặc đã bán bị sơ đồ này đụng tới
+                    properties:
+                      lost: { type: array, items: { $ref: '#/components/schemas/TakenSeat' }, description: Bị bỏ mất }
+                      moved: { type: array, items: { $ref: '#/components/schemas/TakenSeat' }, description: Bị dời chỗ }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+        '404': { description: Không có sân này, hoặc sân không cho chỉnh }
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: SESSION }
   parameters:
     Id: { name: id, in: path, required: true, schema: { type: integer } }
+    VenueCode: { name: code, in: path, required: true, schema: { type: string } }
   responses:
     Problem:
       description: Dữ liệu gửi lên không hợp lệ
       content:
         application/problem+json: { schema: { type: object } }
+    CurrentPlan:
+      description: Sơ đồ đang dùng
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code, name, revision, plan]
+            properties:
+              code: { type: string }
+              name: { type: string }
+              revision: { type: integer }
+              plan: { $ref: '#/components/schemas/SeatingPlan' }
     Availability:
       description: Ghế không có trong ba danh sách là còn trống
       content:
         application/json:
           schema:
             type: object
-            required: [onSale, maxSeats, held, sold, myHold]
+            required: [onSale, maxSeats, layoutRevision, held, sold, myHold]
             properties:
               onSale: { type: boolean, description: false khi suất đã bắt đầu hoặc bị huỷ }
               maxSeats: { type: integer, description: Mỗi người giữ được mấy ghế }
+              layoutRevision: { type: integer, description: Tăng lên khi sơ đồ hay giá theo khu của sân thay đổi }
               held: { type: array, items: { type: integer }, description: Ghế người khác đang giữ }
               sold: { type: array, items: { type: integer } }
               myHold:
@@ -407,6 +511,27 @@ components:
             type: array
             items: { $ref: '#/components/schemas/Order' }
   schemas:
+    SeatingPlan:
+      type: object
+      required: [sections, prices]
+      properties:
+        sections:
+          type: array
+          maxItems: 12
+          description: Xem `LayoutConfig.java`
+          items: { type: object }
+        prices:
+          type: object
+          description: Giá từng khu, đồng Việt Nam. Khu nào cũng phải có
+          additionalProperties: { type: integer, minimum: 0, maximum: 100000000 }
+    TakenSeat:
+      type: object
+      required: [section, row, number, isSold]
+      properties:
+        section: { type: string }
+        row: { type: string }
+        number: { type: integer }
+        isSold: { type: boolean }
     Account:
       type: object
       required: [email, role]

@@ -3,6 +3,7 @@
   "layout": {
     "version": 1,
     "type": "CINEMA",
+    "outdoor": false,
     "eyeHeight": 1.2,
     "focus": { "x": 0, "y": 3.2, "z": 0, "width": 12, "height": 5 },
     "sections": [
@@ -14,6 +15,7 @@
         "seatsPerRow": 15,
         "firstRowY": 0,
         "firstRowZ": 6,
+        "centerX": 0,
         "rowDepth": 1.1,
         "riserHeight": 0.5,
         "seatSpacing": 0.6,

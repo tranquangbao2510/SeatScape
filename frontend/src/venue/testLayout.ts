@@ -23,7 +23,9 @@ export function cinemaLayout(rows: number): VenueLayout {
   return {
     code: 'test',
     name: 'Phòng thử',
+    revision: 1,
     type: 'CINEMA',
+    outdoor: false,
     eyeHeight: 1.2,
     focus: { x: 0, y: 3, z: 0, width: 10, height: 4 },
     stage: null,
@@ -36,6 +38,8 @@ export function cinemaLayout(rows: number): VenueLayout {
       y: i * 0.5,
       frontZ: 5 + i,
       backZ: 6 + i,
+      leftX: -1.5,
+      rightX: 1.5,
       aisles: [{ x: 0, width: 1 }],
     })),
     seats: indexes.flatMap((i) =>

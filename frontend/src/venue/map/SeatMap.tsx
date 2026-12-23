@@ -93,7 +93,9 @@ export function SeatMap({
   const anchorRef = useRef<Anchor | null>(null)
   const dragRef = useRef<(Point & { isMoving: boolean }) | null>(null)
   /** Cả sơ đồ chỉ là một điểm dừng của phím Tab: ghế này. Phím mũi tên đi tiếp từ đây. */
-  const [currentId, setCurrentId] = useState(() => selectedIds.at(-1) ?? layout.seats[0]?.id)
+  const [lastId, setCurrentId] = useState(() => selectedIds.at(-1))
+  // Ban tổ chức đang chỉnh sơ đồ thì ghế đó có thể vừa mất.
+  const currentId = lastId !== undefined && seatsById.has(lastId) ? lastId : layout.seats[0]?.id
 
   const fitScale = Math.min(frame.width / bounds.width, frame.height / bounds.height)
   const maxZoom = Math.max(1, MAX_SCALE / fitScale)

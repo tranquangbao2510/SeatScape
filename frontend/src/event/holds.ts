@@ -11,6 +11,8 @@ export type Hold = {
 /** Tình trạng ghế ngay lúc hỏi. Ghế không có trong ba danh sách là còn trống. */
 export type Availability = {
   onSale: boolean
+  /** Sơ đồ phòng đang ở bản nào. Mới hơn bản đã tải thì phải tải lại. */
+  layoutRevision: number
   /** Mỗi người giữ được mấy ghế. */
   maxSeats: number
   /** Ghế người khác đang giữ. */

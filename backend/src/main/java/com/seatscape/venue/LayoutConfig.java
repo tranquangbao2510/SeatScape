@@ -10,12 +10,14 @@ import java.util.Set;
  * Cấu hình một khán phòng. Đơn vị là mét, trục Y hướng lên, khán giả ở phía Z dương và nhìn về phía
  * Z âm. Tạo được đối tượng này nghĩa là cấu hình hợp lệ.
  *
+ * @param outdoor sân ngoài trời: không có tường, trần, khán đài là giàn dựng trên bãi cỏ
  * @param eyeHeight độ cao mắt người ngồi so với sàn tại hàng ghế
  * @param stage chỉ có ở phòng concert, {@code null} ở rạp phim
  */
 public record LayoutConfig(
     int version,
     VenueType type,
+    boolean outdoor,
     double eyeHeight,
     Focus focus,
     Stage stage,
@@ -38,14 +40,14 @@ public record LayoutConfig(
     require(
         (stage != null) == (type == VenueType.CONCERT),
         "phòng CONCERT phải có stage, CINEMA thì không");
-    require(sections != null && !sections.isEmpty(), "cần ít nhất một section");
+    require(sections != null && !sections.isEmpty(), "cần ít nhất một khu ghế");
     sections = List.copyOf(sections);
     Set<String> codes = new HashSet<>();
     for (Section section : sections) {
-      require(codes.add(section.code()), "section " + section.code() + " bị trùng mã");
+      require(codes.add(section.code()), section.code() + " bị trùng tên với khu khác");
       require(
           sections.size() == 1 || !section.code().equals(ONLY_SECTION),
-          "mã " + ONLY_SECTION + " chỉ dùng khi phòng có một section");
+          "mã " + ONLY_SECTION + " chỉ dùng khi phòng có một khu");
     }
   }
 
@@ -101,9 +103,10 @@ public record LayoutConfig(
   }
 
   /**
-   * Các hàng ghế thẳng, song song với màn hình, cân giữa trục x = 0.
+   * Các hàng ghế thẳng, song song với màn hình.
    *
    * @param firstRowZ toạ độ Z của hàng đầu
+   * @param centerX toạ độ X của giữa hàng, 0 là ngay trục giữa. Dương là bên phải khi ngồi nhìn lên
    * @param aislesAfterSeat có lối đi ngay sau các ghế số này, tăng dần
    */
   public record StraightSection(
@@ -113,6 +116,7 @@ public record LayoutConfig(
       int seatsPerRow,
       double firstRowY,
       double firstRowZ,
+      double centerX,
       double rowDepth,
       double riserHeight,
       double seatSpacing,
@@ -127,6 +131,7 @@ public record LayoutConfig(
           seatsPerRow >= 1 && seatsPerRow <= MAX_SEATS_PER_ROW,
           at + "seatsPerRow phải từ 1 đến " + MAX_SEATS_PER_ROW);
       requirePositive(firstRowZ, at + "firstRowZ");
+      requireFinite(centerX, at + "centerX");
       requirePositive(aisleWidth, at + "aisleWidth");
       aislesAfterSeat = aislesAfterSeat == null ? List.of() : List.copyOf(aislesAfterSeat);
       int previous = 0;
@@ -214,8 +219,8 @@ public record LayoutConfig(
       double rowDepth,
       double riserHeight,
       double seatSpacing) {
-    require(code != null && !code.isBlank(), "section thiếu code");
-    String at = "section " + code + ": ";
+    require(code != null && !code.isBlank(), "có khu chưa có tên");
+    String at = code + ": ";
     require(seatType != null, at + "thiếu seatType");
     require(rows >= 1 && rows <= MAX_ROWS, at + "rows phải từ 1 đến " + MAX_ROWS);
     requireNotNegative(firstRowY, at + "firstRowY");
@@ -246,7 +251,7 @@ public record LayoutConfig(
 
   private static void require(boolean condition, String message) {
     if (!condition) {
-      throw new IllegalArgumentException("Cấu hình khán phòng sai: " + message);
+      throw new IllegalArgumentException(message);
     }
   }
 }

@@ -1,0 +1,14 @@
+{
+  "title": "Đêm Gió Bến Sông",
+  "type": "CONCERT",
+  "description": "Đêm nhạc acoustic ngoài trời trên bãi cỏ ven sông, sân khấu tự dựng, ghế ngồi có số.",
+  "durationMinutes": 120,
+  "schedules": [
+    {
+      "venue": "outdoor-01",
+      "days": ["FRIDAY"],
+      "times": ["19:30"],
+      "daysAhead": 21
+    }
+  ]
+}

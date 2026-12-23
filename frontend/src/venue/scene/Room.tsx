@@ -2,6 +2,7 @@ import type { ThreeEvent } from '@react-three/fiber'
 import { BackSide } from 'three'
 import type { StraightTier, VenueLayout } from '../venueLayout'
 import { ArcTiers } from './ArcTiers'
+import { Field } from './Field'
 import { CARPET, EDGE_SIZE, STEP_DEPTH, STEP_EDGE, STEP_LIGHT } from './roomStyle'
 import { Screen } from './Screen'
 import { Stage } from './Stage'
@@ -34,21 +35,16 @@ function LightStrip({ x, y, z }: { x: Range; y: number; z: number }) {
 }
 
 /** Một bậc sàn. Nếu cao hơn bậc trước thì có nẹp mép, và bậc thang phụ có đèn ở mỗi lối đi. */
-function RaisedTier({ tier, below, room }: { tier: StraightTier; below: number; room: RoomSize }) {
+function RaisedTier({ tier, below, x }: { tier: StraightTier; below: number; x: Range }) {
   const isStep = tier.y > below
   const halfway = (below + tier.y) / 2
   return (
     <>
-      <Block
-        x={[-room.halfWidth, room.halfWidth]}
-        y={[0, tier.y]}
-        z={[tier.frontZ, tier.backZ]}
-        color={CARPET}
-      />
+      <Block x={x} y={[0, tier.y]} z={[tier.frontZ, tier.backZ]} color={CARPET} />
       {/* Nẹp sáng màu ở mép bậc, không có nó thì nhìn từ trên xuống các bậc dính vào nhau. */}
       {isStep && (
         <Block
-          x={[-room.halfWidth + EDGE_INSET, room.halfWidth - EDGE_INSET]}
+          x={[x[0] + EDGE_INSET, x[1] - EDGE_INSET]}
           y={[tier.y - EDGE_SIZE, tier.y + 0.005]}
           z={[tier.frontZ - 0.005, tier.frontZ + EDGE_SIZE]}
           color={STEP_EDGE}
@@ -100,30 +96,37 @@ export function Room({ layout, room }: { layout: VenueLayout; room: RoomSize }) 
   const tiers = layout.tiers.filter((tier) => tier.shape === 'STRAIGHT')
   const arcTiers = layout.tiers.filter((tier) => tier.shape === 'ARC')
   const lastTier = tiers.at(-1)
+  const wallToWall: Range = [-room.halfWidth, room.halfWidth]
   return (
     <group onPointerMove={block} onPointerDown={block} onClick={block}>
-      <mesh position={[0, room.height / 2, (room.frontZ + room.backZ) / 2]}>
-        <boxGeometry args={[room.halfWidth * 2, room.height, room.backZ - room.frontZ]} />
-        {/* Chỉ vẽ mặt trong của vỏ phòng: đứng ngoài vẫn nhìn xuyên vào được. */}
-        <meshStandardMaterial color="#3f4260" roughness={0.95} side={BackSide} />
-      </mesh>
+      {layout.outdoor ? (
+        <Field room={room} />
+      ) : (
+        <mesh position={[0, room.height / 2, (room.frontZ + room.backZ) / 2]}>
+          <boxGeometry args={[room.halfWidth * 2, room.height, room.backZ - room.frontZ]} />
+          {/* Chỉ vẽ mặt trong của vỏ phòng: đứng ngoài vẫn nhìn xuyên vào được. */}
+          <meshStandardMaterial color="#3f4260" roughness={0.95} side={BackSide} />
+        </mesh>
+      )}
       {tiers.map((tier, i) => {
-        const below = tiers[i - 1]?.y ?? 0
+        const previous = tiers[i - 1]
+        const below = previous?.section === tier.section ? previous.y : 0
         if (tier.y === 0) return null
         return (
-          <RaisedTier key={`${tier.section} ${tier.row}`} tier={tier} below={below} room={room} />
+          <RaisedTier
+            key={`${tier.section} ${tier.row}`}
+            tier={tier}
+            below={below}
+            // Trong nhà thì bậc trải tới tường. Ngoài trời là giàn dựng vừa đủ cho khu ghế.
+            x={layout.outdoor ? [tier.leftX, tier.rightX] : wallToWall}
+          />
         )
       })}
-      {lastTier && lastTier.y > 0 && (
-        <Block
-          x={[-room.halfWidth, room.halfWidth]}
-          y={[0, lastTier.y]}
-          z={[lastTier.backZ, room.backZ]}
-          color={CARPET}
-        />
+      {!layout.outdoor && lastTier && lastTier.y > 0 && (
+        <Block x={wallToWall} y={[0, lastTier.y]} z={[lastTier.backZ, room.backZ]} color={CARPET} />
       )}
       {arcTiers.length > 0 && <ArcTiers tiers={arcTiers} />}
-      <WallLights room={room} />
+      {!layout.outdoor && <WallLights room={room} />}
       {layout.stage ? <Stage stage={layout.stage} /> : <Screen focus={layout.focus} />}
     </group>
   )
