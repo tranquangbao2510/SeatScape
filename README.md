@@ -76,6 +76,8 @@ npm.cmd run dev
 
 Bấm "Giữ ghế" (phải đăng nhập) thì các ghế đang chọn được giữ trong 10 phút, người khác không lấy được. Muốn thử cảnh giành ghế thì mở thêm một cửa sổ ẩn danh và đăng nhập bằng tài khoản khác.
 
+Giữ được rồi thì nút đó đổi thành "Thanh toán". Đây là thanh toán mô phỏng, không có tiền thật: tự chọn kết quả là thành công, bị từ chối hay quá thời gian. Thành công thì mỗi ghế có một vé kèm mã QR. Xem lại vé ở trang "Tài khoản".
+
 Đăng nhập bằng tài khoản quản trị rồi vào "Tài khoản", "Trang quản trị" để xem các suất và đơn.
 
 Muốn xem một khán phòng mà không cần suất nào thì mở `/venues/cinema-01` hoặc `/venues/concert-01`.
@@ -133,7 +135,7 @@ Tải lại trang để xem ghế mới. Đừng sửa tay file `.glb`, lần ch
 | Test trên trình duyệt (app phải đang chạy) | `D:\seatscape\frontend` | `npm.cmd run test:e2e` |
 | Đo FPS (app phải đang chạy) | `D:\seatscape\frontend` | `node perf/fps.mjs concert-01 1920x1080 1` |
 
-Test backend tự bật một PostgreSQL riêng rồi tắt, không đụng dữ liệu của app. Test trên trình duyệt thì dùng app đang chạy, mỗi lần chạy để lại một tài khoản `e2e-...@example.com`.
+Test backend tự bật một PostgreSQL riêng rồi tắt, không đụng dữ liệu của app. Test trên trình duyệt thì dùng app đang chạy, mỗi lần chạy để lại vài tài khoản `e2e-...@example.com` và một ghế đã bán ở suất cuối của phim "Trạm Cuối Trên Mây".
 
 ## Khi gặp lỗi
 

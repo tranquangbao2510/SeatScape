@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: SeatScape API
-  version: 0.7.0
+  version: 0.8.0
   description: |
     Thời điểm là chuỗi ISO 8601 theo giờ UTC. Tiền là số nguyên đồng Việt Nam.
 
@@ -209,6 +209,45 @@ paths:
         '200': { $ref: '#/components/responses/Availability' }
         '401': { description: Chưa đăng nhập }
         '404': { description: Không có suất này }
+  /api/orders:
+    post:
+      summary: Trả tiền cho các ghế đang giữ, bằng thanh toán mô phỏng
+      description: |
+        Tạo đơn, bán ghế và xuất vé trong một giao dịch. Bị từ chối hay quá hạn cũng trả 200 kèm đơn,
+        kết quả nằm ở `order.status`:
+
+        - `SUCCESS` ra `PAID`: ghế đã bán, có vé.
+        - `DECLINED` ra `FAILED`: ghế vẫn được giữ, thử lại bằng mã mới.
+        - `TIMED_OUT` ra `EXPIRED`: ghế được trả lại.
+
+        Không nhận được câu trả lời thì gửi lại cùng `idempotencyKey`: đơn đã có thì trả về đúng đơn đó,
+        không tạo đơn thứ hai.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sessionId, seatIds, total, idempotencyKey, simulatedPayment]
+              properties:
+                sessionId: { type: integer }
+                seatIds:
+                  type: array
+                  minItems: 1
+                  items: { type: integer }
+                  description: Phải đúng bằng các ghế đang giữ
+                total: { type: integer, description: Số tiền người mua đang thấy, phải khớp với giá thật }
+                idempotencyKey: { type: string, pattern: '^[!-~]{1,64}$', description: Mã riêng của lần trả tiền này }
+                simulatedPayment: { type: string, enum: [SUCCESS, DECLINED, TIMED_OUT] }
+      responses:
+        '200': { $ref: '#/components/responses/OrderWithTickets' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { description: Chưa đăng nhập }
+        '404': { description: Không có suất này }
+        '409': { description: 'Hết giờ giữ, hoặc ghế hay số tiền không khớp với nhóm đang giữ' }
+        '410': { description: Suất đã ngừng bán }
+        '422': { description: Mã này đã dùng cho một đơn mua ghế khác }
   /api/orders/me:
     get:
       summary: Đơn của mình, mới nhất lên trước
@@ -219,14 +258,10 @@ paths:
   /api/orders/{id}:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     get:
-      summary: Một đơn của mình
+      summary: Một đơn của mình và các vé
       security: [{ session: [] }]
       responses:
-        '200':
-          description: Đơn
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Order' }
+        '200': { $ref: '#/components/responses/OrderWithTickets' }
         '401': { description: Chưa đăng nhập }
         '404': { description: Không có đơn này, hoặc là đơn của người khác }
   /api/admin/sessions:
@@ -293,6 +328,25 @@ components:
                       total: { type: integer }
                       msLeft: { type: integer, description: Còn bao nhiêu mili giây }
                   - { type: 'null' }
+    OrderWithTickets:
+      description: Đơn và vé. Chưa trả tiền được thì `tickets` rỗng
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [order, tickets]
+            properties:
+              order: { $ref: '#/components/schemas/Order' }
+              tickets:
+                type: array
+                items:
+                  type: object
+                  required: [id, seat, price, qrToken]
+                  properties:
+                    id: { type: integer }
+                    seat: { $ref: '#/components/schemas/OrderedSeat' }
+                    price: { type: integer }
+                    qrToken: { type: string, format: uuid, description: 'Nội dung mã QR, số ngẫu nhiên' }
     Orders:
       description: Danh sách đơn
       content:
@@ -319,7 +373,7 @@ components:
         durationMinutes: { type: integer }
     Order:
       type: object
-      required: [id, email, title, venueName, startsAt, status, total, createdAt]
+      required: [id, email, title, venueName, startsAt, status, total, createdAt, seats]
       properties:
         id: { type: integer }
         email: { type: string }
@@ -329,3 +383,14 @@ components:
         status: { type: string, enum: [PENDING, PAID, FAILED, EXPIRED] }
         total: { type: integer }
         createdAt: { type: string, format: date-time }
+        seats:
+          type: array
+          items: { $ref: '#/components/schemas/OrderedSeat' }
+          description: Các ghế định mua, kể cả khi không trả được tiền
+    OrderedSeat:
+      type: object
+      required: [section, row, number]
+      properties:
+        section: { type: string }
+        row: { type: string }
+        number: { type: integer }

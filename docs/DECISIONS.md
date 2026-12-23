@@ -207,3 +207,27 @@ Các mốc C-value này viết cho sân vận động và mới có nguồn th�
 **Các ghế đang chọn được nhớ trong `sessionStorage` của tab,** nên đăng nhập hay tải lại trang vẫn còn. Đây chỉ là lựa chọn trên màn hình, ghế thật sự được giữ hay chưa do database quyết định.
 
 **Trong cảnh 3D, ghế không chọn được chỉ khác ở chỗ tối hẳn đi,** rê chuột thì có chữ. Vẽ ký hiệu lên từng ghế tốn thêm nhiều hình. Sơ đồ 2D có ký hiệu trên từng ghế.
+
+## 23/12/2026, T8
+
+**Tạo đơn, bán ghế và xuất vé nằm trong một giao dịch** (`OrderService.buy`). Hỏng ở bước nào thì huỷ hết, không có cảnh mất tiền mà không có vé. Làm được vậy vì thanh toán là mô phỏng. Nối cổng thanh toán thật thì phải tách ra: tạo đơn `PENDING`, chờ cổng trả lời ở ngoài giao dịch, rồi mới bán ghế. Trạng thái `PENDING` đã có sẵn nhưng bản 1 không dùng.
+
+**Khoá trước rồi mới tìm đơn cũ theo `idempotency_key`.** Hai yêu cầu giống hệt tới cùng lúc thì yêu cầu sau chờ ở dòng người dùng, tới lượt là thấy đơn của yêu cầu trước. Tìm trước khi khoá thì cả hai cùng thấy chưa có đơn.
+
+**Trình duyệt tạo `idempotency_key` cho mỗi lần trả tiền.** Mất kết nối thì gửi lại đúng mã đó. Có câu trả lời rõ ràng rồi thì lần sau dùng mã mới, nên bị từ chối vẫn thử lại được. Đang chưa rõ kết quả mà đồng hồ về 0 thì trang vẫn cho bấm lại, vì có thể đã mua được từ trước. Dùng lại mã cho ghế khác thì backend trả 422, theo [bản nháp của IETF](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header).
+
+**Yêu cầu trả tiền phải kèm đúng các ghế và số tiền đang thấy trên màn hình.** Đổi ghế ở tab khác thì tab này không thể trả tiền nhầm cho nhóm ghế mới.
+
+**Bị từ chối hay quá hạn vẫn trả HTTP 200 kèm đơn,** vì yêu cầu đã được xử lý xong. Hết giờ giữ thật thì trả 409 và không tạo đơn, vì chưa có gì để trả tiền. Đơn `EXPIRED` chỉ có khi người mua chọn thử kết quả quá thời gian.
+
+**Đơn nhớ ghế trong cột `seat_ids`,** để đơn hỏng vẫn nói được là định mua ghế nào. Cột này không có khoá ngoại: đơn hỏng không được cản việc bỏ ghế khỏi phòng. Ghế đã bán vẫn được giữ lại nhờ `tickets` và `session_seats`.
+
+**Mã QR là một UUID ngẫu nhiên do PostgreSQL sinh,** không chứa tên, email hay số ghế. Ai chụp được mã cũng chỉ thấy một chuỗi vô nghĩa, muốn biết là vé gì thì phải hỏi database. Cái giá: không có mạng thì cửa soát vé không kiểm tra được. Ai có mã là có vé, nên mã chỉ gửi cho chủ đơn, trang quản trị cũng không thấy.
+
+**Vé có ràng buộc duy nhất theo suất và ghế, chỉ tính vé còn hiệu lực.** Đây là lớp chặn cuối nếu code có lỗi. Vé đã huỷ thì không tính, để sau này bán lại được ghế.
+
+**Vẽ mã QR trong trình duyệt bằng `qrcode.react` 4.2.0,** không gửi mã tới dịch vụ tạo QR nào. Thư viện không kéo theo thư viện nào khác, giấy phép ISC.
+
+**Không làm `/api/tickets/{id}`** (khác mục 5.7 của kế hoạch). `/api/orders/{id}` đã trả kèm các vé, cả nhóm bốn người chỉ cần một trang.
+
+**Danh sách vé nằm trong trang "Tài khoản",** không thêm link thứ ba ở góc trên, vì trên điện thoại hẹp nó đè lên tên app.

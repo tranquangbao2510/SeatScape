@@ -1,5 +1,7 @@
 import type { Seat } from './venueLayout'
 
+type SeatLabel = Pick<Seat, 'section' | 'row' | 'number'>
+
 /** Dùng khi chỉ xem phòng. Lúc bán vé thì backend cho biết được giữ mấy ghế. */
 export const MAX_SELECTED_SEATS = 8
 
@@ -18,7 +20,7 @@ export function toggleSeat(
 const ONLY_SECTION = 'MAIN'
 
 /** Ví dụ "C7", hoặc "Tầng 1 C7" khi phòng có nhiều khu. */
-export function seatCode({ section, row, number }: Seat): string {
+export function seatCode({ section, row, number }: SeatLabel): string {
   return section === ONLY_SECTION ? `${row}${number}` : `${section} ${row}${number}`
 }
 

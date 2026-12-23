@@ -1,0 +1,75 @@
+import { getJson, post } from '../api'
+import type { Hold } from '../event/holds'
+import { seatCode } from '../venue/seatSelection'
+
+export type OrderedSeat = { section: string; row: string; number: number }
+
+export type Order = {
+  id: number
+  email: string
+  title: string
+  venueName: string
+  startsAt: string
+  status: keyof typeof ORDER_STATUS
+  total: number
+  createdAt: string
+  /** Các ghế định mua, kể cả khi không trả được tiền. */
+  seats: OrderedSeat[]
+}
+
+export type Ticket = {
+  id: number
+  seat: OrderedSeat
+  price: number
+  /** Nội dung mã QR, một chuỗi ngẫu nhiên. */
+  qrToken: string
+}
+
+/** Đơn chưa trả tiền được thì không có vé nào. */
+export type OrderWithTickets = { order: Order; tickets: Ticket[] }
+
+export const ORDER_STATUS = {
+  PENDING: 'Chờ thanh toán',
+  PAID: 'Đã thanh toán',
+  FAILED: 'Thanh toán lỗi',
+  EXPIRED: 'Quá hạn',
+}
+
+/** Ví dụ "A1, A2". Ghế của đơn hỏng có thể đã bị bỏ khỏi phòng, khi đó không còn tên. */
+export const seatCodes = (seats: OrderedSeat[]) =>
+  seats.map(seatCode).join(', ') || 'không còn trong phòng'
+
+export const fetchMyOrders = (_: null, signal: AbortSignal) =>
+  getJson<Order[]>('/api/orders/me', signal)
+
+export const fetchOrder = (id: string, signal: AbortSignal) =>
+  getJson<OrderWithTickets>(`/api/orders/${encodeURIComponent(id)}`, signal)
+
+/** Chưa nối với cổng thanh toán nào, nên người mua tự chọn lần trả tiền này ra sao. */
+export type SimulatedPayment = 'SUCCESS' | 'DECLINED' | 'TIMED_OUT'
+
+/**
+ * Mã của một lần trả tiền. Gửi lại cùng mã thì backend trả về đúng đơn cũ. Không dùng
+ * `crypto.randomUUID`, vì mở app qua `http://` từ điện thoại thì trình duyệt không có hàm đó.
+ */
+export const newPaymentKey = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('')
+
+const TIMEOUT_MS = 15_000
+
+/** Bị từ chối hay quá hạn cũng là một câu trả lời, xem `status` của đơn. */
+export async function buy(
+  sessionId: number,
+  { seatIds, total }: Hold,
+  idempotencyKey: string,
+  simulatedPayment: SimulatedPayment,
+): Promise<OrderWithTickets> {
+  const response = await post(
+    '/api/orders',
+    { sessionId, seatIds, total, idempotencyKey, simulatedPayment },
+    AbortSignal.timeout(TIMEOUT_MS),
+  )
+  return (await response.json()) as OrderWithTickets
+}

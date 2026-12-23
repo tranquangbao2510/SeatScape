@@ -7,6 +7,8 @@ import { EventListPage } from './event/EventListPage'
 import { EventPage } from './event/EventPage'
 import { SessionPage } from './event/SessionPage'
 import { NotFoundPage } from './NotFoundPage'
+import { CheckoutPage } from './order/CheckoutPage'
+import { OrderPage } from './order/OrderPage'
 import { SiteLayout } from './SiteLayout'
 import { VenuePage } from './venue/VenuePage'
 
@@ -17,6 +19,22 @@ export const routes: RouteObject[] = [
       { path: '/', element: <EventListPage /> },
       { path: '/events/:id', element: <EventPage /> },
       { path: '/sessions/:id', element: <SessionPage /> },
+      {
+        path: '/sessions/:id/checkout',
+        element: (
+          <RequireAccount>
+            <CheckoutPage />
+          </RequireAccount>
+        ),
+      },
+      {
+        path: '/orders/:id',
+        element: (
+          <RequireAccount>
+            <OrderPage />
+          </RequireAccount>
+        ),
+      },
       // Xem phòng mà không cần có suất nào, để thử cấu hình phòng, chạy test và đo FPS.
       { path: '/venues/:code', element: <VenuePage /> },
       // key: đổi giữa hai trang thì bỏ lỗi và chữ đã gõ của trang kia.

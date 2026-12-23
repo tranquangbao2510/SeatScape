@@ -1,11 +1,14 @@
 import type { Sale } from './useSale'
 
-/** Nút chính của trang chọn ghế. Luôn nằm một chỗ, không bấm được thì mờ đi. */
+/**
+ * Nút chính của trang chọn ghế: giữ ghế, giữ được rồi thì đi trả tiền. Luôn nằm một chỗ, không bấm
+ * được thì mờ đi.
+ */
 export function HoldButton({ sale }: { sale: Sale }) {
   const { selectedIds, onSale, hold, isHoldingSelection, needsLogin, isSending } = sale
-  const canHold = onSale && !isSending && !isHoldingSelection && selectedIds.length > 0
+  const isEnabled = onSale && !isSending && selectedIds.length > 0
   const label = isHoldingSelection
-    ? 'Đang giữ ghế'
+    ? 'Thanh toán'
     : hold
       ? 'Đổi sang ghế này'
       : needsLogin
@@ -16,9 +19,11 @@ export function HoldButton({ sale }: { sale: Sale }) {
       type="button"
       className="primary"
       // Không dùng disabled: nút vừa bấm mà bị khoá thì người dùng bàn phím mất chỗ đang đứng.
-      aria-disabled={!canHold}
+      aria-disabled={!isEnabled}
       onClick={() => {
-        if (canHold) sale.holdSelection()
+        if (!isEnabled) return
+        if (isHoldingSelection) sale.pay()
+        else sale.holdSelection()
       }}
     >
       {label}

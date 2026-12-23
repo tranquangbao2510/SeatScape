@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { OrderList } from '../order/OrderList'
 import { usePageTitle } from '../usePageTitle'
 import { logOut, useAccount } from './account'
 
@@ -24,7 +25,7 @@ export function AccountPage() {
   }
 
   return (
-    <main className="page narrow">
+    <main className="page">
       <h1>Tài khoản</h1>
       <p>Đang đăng nhập bằng {account?.email}.</p>
       {account?.role === 'ADMIN' && (
@@ -36,6 +37,8 @@ export function AccountPage() {
       <button type="button" disabled={isLeaving} onClick={leave}>
         Đăng xuất
       </button>
+      <h2>Vé của tôi</h2>
+      <OrderList />
     </main>
   )
 }

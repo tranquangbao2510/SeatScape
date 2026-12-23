@@ -53,10 +53,15 @@ export function receive(
   let notice = state.notice
   if (before && !after) {
     const isExpired = state.holdEndsAt !== null && state.holdEndsAt - now <= CLOCK_TOLERANCE_MS
-    notice = isExpired
-      ? 'Đã hết giờ giữ ghế. Muốn lấy tiếp thì bấm giữ lại.'
-      : 'Các ghế này không còn được giữ nữa.'
-    if (lost.length) notice += ` ${seatsText(lost.map(nameOf))} đã có người khác lấy.`
+    if (before.seatIds.every((id) => next.sold.includes(id))) {
+      // Thường là chính mình vừa trả tiền ở tab khác, nhưng ở đây không biết chắc.
+      notice = 'Các ghế này đã được bán. Nếu bạn vừa thanh toán thì vé nằm ở trang Tài khoản.'
+    } else {
+      notice = isExpired
+        ? 'Đã hết giờ giữ ghế. Muốn lấy tiếp thì bấm giữ lại.'
+        : 'Các ghế này không còn được giữ nữa.'
+      if (lost.length) notice += ` ${seatsText(lost.map(nameOf))} đã có người khác lấy.`
+    }
   } else if (lost.length) {
     notice = `${seatsText(lost.map(nameOf))} vừa có người khác lấy nên đã được bỏ khỏi lựa chọn.`
   }

@@ -123,3 +123,43 @@ test('hai người giành ghế: người sau được báo ghế nào đã mấ
   await an.context().close()
   await binh.context().close()
 })
+
+test('mua vé: bị từ chối thì thử lại được, xong thì có mã QR, người khác không xem được', async ({
+  browser,
+}) => {
+  const [an, binh] = [await newPerson(browser), await newPerson(browser)]
+  await an.goto('/')
+  await an.getByRole('link', { name: 'Trạm Cuối Trên Mây' }).click()
+  await an.getByRole('link', { name: /còn/ }).last().click()
+  await expect(an).toHaveURL(/\/sessions\/\d+$/)
+  const path = new URL(an.url()).pathname
+  await openMap(an, path)
+  // Ghế này bán thật trong database của app, nên mỗi lần chạy chỉ mua một ghế.
+  const [seat] = (await freeSeats(an)) as [string]
+  await seatIn(an, seat).click()
+  await an.getByRole('button', { name: 'Giữ ghế' }).click()
+  await an.getByRole('button', { name: 'Thanh toán' }).click()
+
+  const pay = an.getByRole('button', { name: /^Thanh toán mô phỏng/ })
+  await expect(an.getByText('Đây là thanh toán mô phỏng.')).toBeVisible()
+  await an.getByLabel('Bị ngân hàng từ chối').check()
+  await pay.click()
+  await expect(an.getByRole('alert')).toHaveText(/^Thanh toán bị từ chối/)
+  await an.getByLabel('Thanh toán thành công').check()
+  await pay.click()
+
+  const [, row, number] = /^Hàng (\S+), ghế (\d+)/.exec(seat)!
+  await expect(an).toHaveURL(/\/orders\/\d+$/)
+  await expect(an.getByRole('img', { name: `Mã QR của vé ghế ${row}${number}` })).toBeVisible()
+  const orderApi = `/api${new URL(an.url()).pathname}`
+  expect((await an.request.get(orderApi)).status()).toBe(200)
+  expect((await binh.request.get(orderApi)).status()).toBe(404)
+
+  await openMap(binh, path)
+  await expect(seatIn(binh, seat)).toHaveAccessibleName(/đã bán$/)
+  await an.getByRole('link', { name: 'Tất cả vé của tôi' }).click()
+  await expect(an.getByRole('link', { name: /Đã thanh toán$/ })).toHaveCount(1)
+  await expect(an.getByRole('link', { name: /Thanh toán lỗi$/ })).toHaveCount(1)
+  await an.context().close()
+  await binh.context().close()
+})

@@ -4,6 +4,7 @@ import type { Account } from './account/account'
 import type { EventDetail, SessionDetail } from './event/events'
 import type { Availability } from './event/holds'
 import { openPage } from './openPage'
+import type { Order, OrderWithTickets } from './order/orders'
 import { cinemaLayout } from './venue/testLayout'
 
 // jsdom không vẽ được 3D nên trang chọn ghế mở bằng sơ đồ.
@@ -60,6 +61,9 @@ let role: Account['role']
 let session: SessionDetail
 let availability: Availability | null
 let adminStatus: number
+let orders: OrderWithTickets[] | null
+/** Các lần trả tiền tiếp theo không nhận được câu trả lời. */
+let isPaymentCutOff: boolean
 let requests: { path: string; init: RequestInit | undefined }[]
 
 const posts = () => requests.filter(({ init }) => init?.method === 'POST').map(({ path }) => path)
@@ -70,6 +74,8 @@ beforeEach(() => {
   session = SESSION
   availability = ALL_FREE
   adminStatus = 200
+  orders = []
+  isPaymentCutOff = false
   requests = []
   document.cookie = 'XSRF-TOKEN=ma-csrf'
   vi.stubGlobal(
@@ -127,6 +133,17 @@ beforeEach(() => {
           availability = { ...availability, myHold: { seatIds, total, msLeft: 600_000 } }
           return Response.json(availability)
         }
+        case '/api/orders/me':
+          if (!orders) return new Response(null, { status: 502 })
+          return Response.json(orders.map(({ order }) => order))
+        case '/api/orders':
+          if (isPaymentCutOff) throw new TypeError('mất mạng')
+          return payFor(JSON.parse(init!.body as string) as PaymentBody)
+        case '/api/orders/1':
+        case '/api/orders/2': {
+          const found = orders?.find(({ order }) => path.endsWith(`/${order.id}`))
+          return found ? Response.json(found) : new Response(null, { status: 404 })
+        }
         case '/api/admin/sessions':
           if (adminStatus !== 200) return new Response(null, { status: adminStatus })
           return Response.json([
@@ -147,6 +164,48 @@ beforeEach(() => {
     }),
   )
 })
+
+type PaymentBody = {
+  seatIds: number[]
+  total: number
+  idempotencyKey: string
+  simulatedPayment: 'SUCCESS' | 'DECLINED' | 'TIMED_OUT'
+}
+
+function payFor({ seatIds, total, simulatedPayment }: PaymentBody): Response {
+  const hold = availability!.myHold
+  if (hold?.seatIds.join() !== seatIds.join()) return Response.json({}, { status: 409 })
+  const status: Order['status'] = (
+    { SUCCESS: 'PAID', DECLINED: 'FAILED', TIMED_OUT: 'EXPIRED' } as const
+  )[simulatedPayment]
+  const seats = LAYOUT.seats.filter(({ id }) => seatIds.includes(id))
+  if (status !== 'FAILED') {
+    const sold = status === 'PAID' ? seatIds : []
+    availability = { ...availability!, sold, myHold: null }
+  }
+  const bought: OrderWithTickets = {
+    order: {
+      ...SESSION,
+      id: orders!.length + 1,
+      email: 'an@example.com',
+      status,
+      total,
+      createdAt: SESSION.startsAt,
+      seats,
+    },
+    tickets:
+      status === 'PAID'
+        ? seats.map((seat) => ({ id: seat.id, seat, price: 50_000, qrToken: `ma-${seat.id}` }))
+        : [],
+  }
+  orders!.unshift(bought)
+  return Response.json(bought)
+}
+
+const payments = () =>
+  requests
+    .filter(({ path }) => path === '/api/orders')
+    .map(({ init }) => JSON.parse(init!.body as string) as PaymentBody)
 
 const clickLink = async (name: string | RegExp) =>
   fireEvent.click(await screen.findByRole('link', { name }))
@@ -222,7 +281,7 @@ test('khách chọn ghế, đăng nhập, quay lại vẫn còn ghế đang ch�
 
   expect(await screen.findByText(/Đang giữ 2 ghế: 100\.000/)).toBeInTheDocument()
   expect(screen.getByRole('timer')).toHaveTextContent('10:00')
-  expect(button('Đang giữ ghế')).toHaveAttribute('aria-disabled', 'true')
+  expect(button('Thanh toán')).toHaveAttribute('aria-disabled', 'false')
   expect(requests.at(-1)!.init!.body).toBe('{"seatIds":[1,4]}')
 
   // Chọn thêm ghế thì nhóm đang giữ vẫn còn, tới khi bấm đổi.
@@ -267,6 +326,163 @@ test('hết phiên lúc bấm giữ thì đăng nhập lại rồi về đúng c
   fillIn('an@example.com', PASSWORD, 'Đăng nhập')
   await screen.findByRole('grid')
   expect(seat('Hàng A, ghế 1')).toHaveAttribute('aria-selected', 'true')
+})
+
+describe('trả tiền', () => {
+  beforeEach(() => {
+    account = { email: 'an@example.com', role: 'USER' }
+    availability = { ...ALL_FREE, myHold: { seatIds: [1, 2], total: 100_000, msLeft: 600_000 } }
+  })
+  const payButton = () => screen.findByRole('button', { name: /^Thanh toán mô phỏng 100\.000/ })
+
+  test('từ ghế đang giữ tới vé có mã QR, rồi xem lại vé ở trang tài khoản', async () => {
+    const router = openPage('/sessions/1')
+    fireEvent.click(await screen.findByRole('button', { name: 'Thanh toán' }))
+    expect(await screen.findByText('Đây là thanh toán mô phỏng.')).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /^Ghế A1 50\.000/ })).toBeInTheDocument()
+    expect(screen.getByRole('timer')).toHaveTextContent('10:00')
+    fireEvent.click(await payButton())
+
+    expect(await screen.findByTitle('Mã QR của vé ghế A1')).toBeInTheDocument()
+    expect(screen.getByTitle('Mã QR của vé ghế A2')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/orders/1')
+    expect(screen.getByRole('heading', { name: 'Đã có vé: Phim thử' })).toHaveFocus()
+    expect(payments()).toMatchObject([
+      { sessionId: 1, seatIds: [1, 2], total: 100_000, simulatedPayment: 'SUCCESS' },
+    ])
+
+    await clickLink('Tất cả vé của tôi')
+    await clickLink(/^Phim thử.*Ghế A1, A2.*Đã thanh toán$/)
+    expect(await screen.findByTitle('Mã QR của vé ghế A1')).toBeInTheDocument()
+
+    // Quay lại trang chọn ghế thì không báo nhầm là ghế vừa mua bị người khác lấy.
+    await router.navigate('/sessions/1')
+    await screen.findByRole('grid')
+    expect(screen.queryByText(/người khác lấy/)).not.toBeInTheDocument()
+  })
+
+  test('bị từ chối thì thử lại bằng mã mới, chưa rõ kết quả thì gửi lại đúng mã cũ', async () => {
+    openPage('/sessions/1/checkout')
+    fireEvent.click(await screen.findByLabelText('Bị ngân hàng từ chối'))
+    fireEvent.click(await payButton())
+    expect(await screen.findByText(/^Thanh toán bị từ chối/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByLabelText('Thanh toán thành công'))
+    isPaymentCutOff = true
+    fireEvent.click(await payButton())
+    expect(await screen.findByText(/^Chưa biết kết quả/)).toBeInTheDocument()
+    isPaymentCutOff = false
+    fireEvent.click(await payButton())
+    await screen.findByTitle('Mã QR của vé ghế A1')
+
+    const [declined, lost, again] = payments().map(({ idempotencyKey }) => idempotencyKey)
+    expect(declined).toMatch(/^[0-9a-f]{32}$/)
+    expect(lost).not.toBe(declined)
+    expect(again).toBe(lost)
+  })
+
+  test('chưa rõ kết quả mà hết giờ giữ thì vẫn hỏi lại được, và nhận đúng đơn đã mua', async () => {
+    availability!.myHold!.msLeft = 1500
+    openPage('/sessions/1/checkout')
+    const pay = await payButton()
+    let paid: Response
+    vi.mocked(fetch).mockImplementationOnce((_, init) => {
+      paid = payFor(JSON.parse(init!.body as string) as PaymentBody)
+      return Promise.reject(new TypeError('mất mạng'))
+    })
+    fireEvent.click(pay)
+    expect(await screen.findByText(/^Chưa biết kết quả/)).toBeInTheDocument()
+    await vi.waitFor(() => expect(screen.getByRole('timer')).toHaveTextContent('0:00'), 3000)
+    vi.mocked(fetch).mockImplementationOnce(async () => paid)
+    fireEvent.click(await payButton())
+    expect(await screen.findByTitle('Mã QR của vé ghế A1')).toBeInTheDocument()
+  })
+
+  test('quá thời gian thanh toán thì mất ghế, không có vé', async () => {
+    openPage('/sessions/1/checkout')
+    fireEvent.click(await screen.findByLabelText('Quá thời gian thanh toán'))
+    fireEvent.click(await payButton())
+    expect(
+      await screen.findByRole('heading', { name: 'Đã quá thời gian thanh toán' }),
+    ).toHaveFocus()
+    await clickLink('Vé của tôi')
+    await clickLink(/Quá hạn$/)
+    expect(await screen.findByText(/^Quá thời gian thanh toán nên/)).toBeInTheDocument()
+    expect(screen.queryByTitle(/Mã QR/)).not.toBeInTheDocument()
+  })
+
+  test('ghế không còn giữ thì không trả tiền được', async () => {
+    const router = openPage('/sessions/1/checkout')
+    const pay = await payButton()
+    availability = ALL_FREE
+    fireEvent.click(pay)
+    expect(await screen.findByText('Các ghế này không còn được giữ cho bạn')).toBeInTheDocument()
+    await clickLink('Chọn ghế')
+    await screen.findByRole('grid')
+    await router.navigate('/sessions/1/checkout')
+    expect(await screen.findByText('Bạn không giữ ghế nào của suất này')).toBeInTheDocument()
+  })
+
+  test('hết phiên lúc trả tiền thì đăng nhập lại rồi về đúng trang trả tiền', async () => {
+    openPage('/sessions/1/checkout')
+    const pay = await payButton()
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 401 }))
+    fireEvent.click(pay)
+    await screen.findByRole('heading', { name: 'Đăng nhập' })
+    fillIn('an@example.com', PASSWORD, 'Đăng nhập')
+    expect(await payButton()).toBeInTheDocument()
+  })
+
+  test('đổi ghế ở tab khác thì quay lại tab này là biết ngay', async () => {
+    openPage('/sessions/1/checkout')
+    await payButton()
+    availability!.myHold!.msLeft = 59_000
+    fireEvent(document, new Event('visibilitychange'))
+    expect(await screen.findByText('Chỉ còn một phút giữ ghế.')).toBeInTheDocument()
+
+    availability = { ...ALL_FREE, myHold: { seatIds: [3], total: 50_000, msLeft: 600_000 } }
+    fireEvent(document, new Event('visibilitychange'))
+    expect(await screen.findByText('Các ghế này không còn được giữ cho bạn')).toBeInTheDocument()
+    expect(payments()).toEqual([])
+  })
+
+  test('rời trang trước khi có kết quả thì ở lại trang mới, không báo nhầm người khác lấy ghế', async () => {
+    const router = openPage('/sessions/1')
+    fireEvent.click(await screen.findByRole('button', { name: 'Thanh toán' }))
+    const pay = await payButton()
+    let arrive = () => {}
+    vi.mocked(fetch).mockImplementationOnce((_, init) => {
+      const bought = payFor(JSON.parse(init!.body as string) as PaymentBody)
+      return new Promise((resolve) => (arrive = () => resolve(bought)))
+    })
+    fireEvent.click(pay)
+    fireEvent.click(screen.getByRole('link', { name: 'Quay lại chọn ghế' }))
+    await screen.findByRole('grid')
+    await act(async () => arrive())
+
+    expect(router.state.location.pathname).toBe('/sessions/1')
+    expect(seat('Hàng A, ghế 1')).toHaveAccessibleName(/đã bán$/)
+    expect(screen.queryByText(/người khác lấy/)).not.toBeInTheDocument()
+  })
+
+  test('hết giờ giữ ngay trên trang trả tiền', async () => {
+    availability!.myHold!.msLeft = 300
+    openPage('/sessions/1/checkout')
+    await payButton()
+    expect(await screen.findByRole('heading', { name: 'Đã hết giờ giữ ghế' })).toHaveFocus()
+    expect(payments()).toEqual([])
+  })
+
+  test('không tải được vé thì vẫn đăng xuất được', async () => {
+    orders = null
+    openPage('/account')
+    expect(await screen.findByText('Không tải được vé.')).toBeInTheDocument()
+    orders = []
+    fireEvent.click(button('Tải lại'))
+    expect(await screen.findByText('Chưa có vé nào.')).toBeInTheDocument()
+    fireEvent.click(button('Đăng xuất'))
+    expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument()
+  })
 })
 
 describe('khi thời gian trôi', () => {

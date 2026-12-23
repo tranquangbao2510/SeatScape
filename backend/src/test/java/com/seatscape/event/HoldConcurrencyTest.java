@@ -1,16 +1,16 @@
 package com.seatscape.event;
 
-import static com.seatscape.event.CsrfPair.csrf;
+import static com.seatscape.Crowd.race;
+import static com.seatscape.CsrfPair.csrf;
 import static java.util.stream.Collectors.toSet;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
+import com.seatscape.Crowd;
 import com.seatscape.TestDatabase;
 import com.seatscape.account.LoggedInUser;
 import com.seatscape.event.EventRepository.SeatPrice;
 import com.seatscape.event.HoldRepository.SeatsTakenException;
-import com.zaxxer.hikari.HikariDataSource;
-import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -18,21 +18,16 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.Callable;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.stream.IntStream;
-import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -45,26 +40,10 @@ import org.springframework.transaction.support.TransactionOperations;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import({TestDatabase.class, HoldConcurrencyTest.Pool.class})
+@Import({TestDatabase.class, Crowd.class})
 class HoldConcurrencyTest {
 
   private static final int PEOPLE = 200;
-
-  /**
-   * Dùng chung một số kết nối như app thật. Mở 200 kết nối mới một lúc thì rất chậm trên Windows.
-   */
-  @TestConfiguration(proxyBeanMethods = false)
-  static class Pool {
-
-    @Bean
-    @Primary
-    DataSource pool(EmbeddedPostgres postgres) {
-      var pool = new HikariDataSource();
-      pool.setJdbcUrl(postgres.getJdbcUrl("postgres", "postgres"));
-      pool.setMaximumPoolSize(40);
-      return pool;
-    }
-  }
 
   @Autowired MockMvcTester mvc;
   @Autowired EventRepository events;
@@ -269,25 +248,6 @@ class HoldConcurrencyTest {
       return true;
     } catch (SeatsTakenException e) {
       return false;
-    }
-  }
-
-  /** Cho mọi yêu cầu xuất phát cùng một lúc rồi chờ hết. Yêu cầu nào lỗi thì test lỗi theo. */
-  private static <T> List<T> race(List<Callable<T>> requests) throws Exception {
-    var start = new CountDownLatch(1);
-    try (var threads = Executors.newFixedThreadPool(requests.size())) {
-      List<Future<T>> answers = new ArrayList<>();
-      for (Callable<T> request : requests) {
-        answers.add(
-            threads.submit(() -> {
-              start.await();
-              return request.call();
-            }));
-      }
-      start.countDown();
-      List<T> results = new ArrayList<>();
-      for (Future<T> answer : answers) results.add(answer.get());
-      return results;
     }
   }
 

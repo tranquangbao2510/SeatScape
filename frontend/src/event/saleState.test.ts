@@ -35,6 +35,13 @@ test('giữ hay đổi ghế ở tab khác thì tab này đi theo, trừ khi đa
   expect(answer({ ...state, selectedIds: [1, 2, 4] }, holding([3])).selectedIds).toEqual([1, 2, 4])
 })
 
+test('trả tiền xong ở tab khác thì không nói là người khác lấy mất ghế', () => {
+  const state = answer(start([1, 2]), holding([1, 2]))
+  const bought = answer(state, { ...FREE, sold: [1, 2] }, 5000)
+  expect(bought.notice).toMatch(/^Các ghế này đã được bán\. Nếu bạn vừa thanh toán/)
+  expect(bought.selectedIds).toEqual([])
+})
+
 test('mất lượt giữ sớm hơn đồng hồ thì không nói là hết giờ', () => {
   const state = answer(start([1, 2]), holding([1, 2]))
   expect(answer(state, FREE, 5000).notice).toBe('Các ghế này không còn được giữ nữa.')

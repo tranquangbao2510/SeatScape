@@ -24,6 +24,9 @@ export const formatTime = (iso: string) => time.format(new Date(iso))
 /** Ví dụ "Thứ Bảy, 26/12/2026". */
 export const formatDay = (iso: string) => day.format(new Date(iso))
 
+/** Ví dụ "19:30, Thứ Bảy, 26/12/2026". */
+export const formatWhen = (iso: string) => `${formatTime(iso)}, ${formatDay(iso)}`
+
 /** Ví dụ "9:41". Làm tròn lên, để chỉ hiện "0:00" khi thật sự đã hết giờ. */
 export function formatCountdown(ms: number): string {
   const seconds = Math.max(0, Math.ceil(ms / 1000))

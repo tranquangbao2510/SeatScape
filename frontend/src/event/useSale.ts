@@ -38,12 +38,13 @@ export function useSale({ session, layout, prices, availability: first }: Sessio
         return { ...state, selectedIds: action.seatIds }
       case 'answer':
         return receive(state, action.availability, action.now, nameOf)
-      case 'held':
+      case 'held': {
+        const { availability, now } = action
+        const taken = new Set([...availability.held, ...availability.sold])
         // Người dùng có thể đã chọn thêm hay bỏ bớt trong lúc chờ, đừng ghi đè.
-        return {
-          ...receive(state, action.availability, action.now, nameOf),
-          selectedIds: state.selectedIds,
-        }
+        const selectedIds = state.selectedIds.filter((id) => !taken.has(id))
+        return { ...receive(state, availability, now, nameOf), selectedIds }
+      }
       case 'released':
         return { ...receive(state, action.availability, action.now, nameOf), notice: null }
       case 'refused':
@@ -186,6 +187,7 @@ export function useSale({ session, layout, prices, availability: first }: Sessio
     nameOf,
     holdSelection: () =>
       account === null ? logIn() : void send(() => holdSeats(session.id, selectedIds), 'held'),
+    pay: () => void navigate(`/sessions/${session.id}/checkout`),
     release: () => void send(() => releaseSeats(session.id), 'released'),
   }
 }

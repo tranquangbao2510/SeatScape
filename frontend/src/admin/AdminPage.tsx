@@ -1,6 +1,7 @@
 import { getJson } from '../api'
-import { formatDay, formatMoney, formatTime } from '../format'
+import { formatMoney, formatWhen } from '../format'
 import { LoadFailed } from '../LoadFailed'
+import { ORDER_STATUS, seatCodes, type Order } from '../order/orders'
 import { useLoaded } from '../useLoaded'
 import { usePageTitle } from '../usePageTitle'
 
@@ -16,34 +17,14 @@ type AdminSession = {
   revenue: number
 }
 
-type AdminOrder = {
-  id: number
-  email: string
-  title: string
-  venueName: string
-  startsAt: string
-  status: keyof typeof ORDER_STATUS
-  total: number
-  createdAt: string
-}
-
-const ORDER_STATUS = {
-  PENDING: 'Chờ thanh toán',
-  PAID: 'Đã thanh toán',
-  FAILED: 'Thanh toán lỗi',
-  EXPIRED: 'Quá hạn',
-}
-
 const fetchAll = async (_: null, signal: AbortSignal) => {
   const [sessions, orders] = await Promise.all([
     getJson<AdminSession[]>('/api/admin/sessions', signal),
-    getJson<AdminOrder[]>('/api/admin/orders', signal),
+    getJson<Order[]>('/api/admin/orders', signal),
   ])
   // Cùng một lúc với dữ liệu, để suất nào "đã diễn" không đổi giữa chừng khi trang vẽ lại.
   return { sessions, orders, loadedAt: Date.now() }
 }
-
-const when = (iso: string) => `${formatTime(iso)}, ${formatDay(iso)}`
 
 /** Chỉ xem, chưa sửa được gì. */
 export function AdminPage() {
@@ -75,6 +56,7 @@ export function AdminPage() {
                 <th scope="col">Người mua</th>
                 <th scope="col">Sự kiện</th>
                 <th scope="col">Suất</th>
+                <th scope="col">Ghế</th>
                 <th scope="col">Trạng thái</th>
                 <th scope="col">Tổng tiền</th>
               </tr>
@@ -85,7 +67,8 @@ export function AdminPage() {
                   <th scope="row">{order.id}</th>
                   <td>{order.email}</td>
                   <td>{order.title}</td>
-                  <td>{when(order.startsAt)}</td>
+                  <td>{formatWhen(order.startsAt)}</td>
+                  <td>{seatCodes(order.seats)}</td>
                   <td>{ORDER_STATUS[order.status]}</td>
                   <td>{formatMoney(order.total)}</td>
                 </tr>
@@ -115,7 +98,7 @@ export function AdminPage() {
             {sessions.map((session) => (
               <tr key={session.id}>
                 <th scope="row">{session.title}</th>
-                <td>{when(session.startsAt)}</td>
+                <td>{formatWhen(session.startsAt)}</td>
                 <td>{session.venueName}</td>
                 <td>{statusOf(session)}</td>
                 <td>{session.availableSeats}</td>

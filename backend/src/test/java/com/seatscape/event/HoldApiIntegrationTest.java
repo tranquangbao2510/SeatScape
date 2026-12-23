@@ -1,6 +1,6 @@
 package com.seatscape.event;
 
-import static com.seatscape.event.CsrfPair.csrf;
+import static com.seatscape.CsrfPair.csrf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
@@ -265,8 +265,8 @@ class HoldApiIntegrationTest {
     jdbc.sql(
             """
             WITH o AS (
-              INSERT INTO orders (user_id, session_id, status, total, idempotency_key)
-              VALUES (:user, :session, 'PAID', 50000, 'k') RETURNING id)
+              INSERT INTO orders (user_id, session_id, seat_ids, status, total, idempotency_key)
+              VALUES (:user, :session, ARRAY[:seat], 'PAID', 50000, 'k') RETURNING id)
             UPDATE session_seats SET status = 'SOLD', order_id = (SELECT id FROM o)
             WHERE session_id = :session AND seat_id = :seat
             """)

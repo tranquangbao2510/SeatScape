@@ -416,7 +416,7 @@ class EventRepository {
               AND session_seats.seat_id = seats.id
               AND session_seats.price <> prices.price
               AND (session_seats.status = 'AVAILABLE'
-                   OR (session_seats.status = 'HELD' AND session_seats.hold_expires_at <= now()))
+                   OR (session_seats.status = 'HELD' AND session_seats.hold_expires_at <= statement_timestamp()))
             """)) {
       jdbc.sql(sql.formatted(priceOfSeats))
           .param("sessionId", sessionId)

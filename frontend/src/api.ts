@@ -30,7 +30,7 @@ async function send(
   signal?: AbortSignal,
 ): Promise<Response> {
   // Backend đặt cookie này ở mọi câu trả lời. Chưa có thì hỏi một câu bất kỳ để lấy.
-  if (!csrfToken()) await fetch('/api/auth/me')
+  if (!csrfToken()) await fetch('/api/auth/me', { signal })
   const isForm = body instanceof URLSearchParams
   const response = await fetch(path, {
     method,

@@ -1,15 +1,18 @@
 package com.seatscape.order;
 
+import com.seatscape.order.OrderService.Purchase;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.IntStream;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Chỉ mới đọc đơn. Tạo đơn và thanh toán là việc của T8. */
+/** Đơn và vé. Việc khoá và bán ghế nằm ở {@code HoldRepository}. */
 @Repository
 class OrderRepository {
 
@@ -18,12 +21,17 @@ class OrderRepository {
   private static final String SELECT =
       """
       SELECT o.id, u.email, e.title, v.name AS venue_name, s.starts_at, o.status, o.total,
-             o.created_at
+             o.created_at, bought.sections, bought.row_labels, bought.seat_numbers
       FROM orders o
       JOIN users u ON u.id = o.user_id
       JOIN event_sessions s ON s.id = o.session_id
       JOIN events e ON e.id = s.event_id
       JOIN venues v ON v.id = s.venue_id
+      CROSS JOIN LATERAL (
+        SELECT array_agg(section ORDER BY id) AS sections,
+               array_agg(row_label ORDER BY id) AS row_labels,
+               array_agg(seat_number ORDER BY id) AS seat_numbers
+        FROM seats WHERE id = ANY(o.seat_ids)) AS bought
       """;
 
   private static final String NEWEST_FIRST = " ORDER BY o.created_at DESC, o.id DESC";
@@ -34,8 +42,11 @@ class OrderRepository {
     this.jdbc = jdbc;
   }
 
+  record OrderedSeat(String section, String row, int number) {}
+
   /**
    * @param total đồng Việt Nam
+   * @param seats các ghế định mua, kể cả khi không trả được tiền
    */
   record Order(
       long id,
@@ -45,7 +56,71 @@ class OrderRepository {
       Instant startsAt,
       String status,
       long total,
-      Instant createdAt) {}
+      Instant createdAt,
+      List<OrderedSeat> seats) {}
+
+  /**
+   * @param price đồng Việt Nam
+   * @param qrToken nội dung mã QR. Ai có mã này là có vé, nên chỉ gửi cho chủ đơn.
+   */
+  record Ticket(long id, OrderedSeat seat, long price, UUID qrToken) {}
+
+  /**
+   * @param tickets rỗng nếu đơn chưa trả tiền được
+   */
+  record OrderWithTickets(Order order, List<Ticket> tickets) {}
+
+  /** Một đơn đã có, đủ để biết yêu cầu gửi lại có đúng là của đơn đó không. */
+  record PlacedOrder(long id, long sessionId, List<Long> seatIds) {
+
+    boolean isFor(long session, List<Long> seats) {
+      return sessionId == session && seatIds.equals(seats);
+    }
+  }
+
+  long create(long userId, Purchase purchase, String status) {
+    return jdbc.sql(
+            """
+            INSERT INTO orders (user_id, session_id, seat_ids, status, total, idempotency_key)
+            VALUES (:userId, :sessionId, :seatIds, :status, :total, :key)
+            RETURNING id
+            """)
+        .param("userId", userId)
+        .param("sessionId", purchase.sessionId())
+        .param("seatIds", purchase.seatIds().toArray(Long[]::new))
+        .param("status", status)
+        .param("total", purchase.total())
+        .param("key", purchase.idempotencyKey())
+        .query(Long.class)
+        .single();
+  }
+
+  /** Mỗi ghế đã bán trong đơn này một vé, mã QR do database sinh ngẫu nhiên. */
+  void issueTickets(long orderId) {
+    jdbc.sql(
+            """
+            INSERT INTO tickets (order_id, session_id, seat_id)
+            SELECT order_id, session_id, seat_id FROM session_seats WHERE order_id = :orderId
+            """)
+        .param("orderId", orderId)
+        .update();
+  }
+
+  Optional<PlacedOrder> findByKey(long userId, String idempotencyKey) {
+    return jdbc.sql(
+            """
+            SELECT id, session_id, seat_ids FROM orders
+            WHERE user_id = :userId AND idempotency_key = :key
+            """)
+        .param("userId", userId)
+        .param("key", idempotencyKey)
+        .query((rs, rowNum) ->
+            new PlacedOrder(
+                rs.getLong("id"),
+                rs.getLong("session_id"),
+                List.of((Long[]) rs.getArray("seat_ids").getArray())))
+        .optional();
+  }
 
   List<Order> findByUser(long userId) {
     return jdbc.sql(SELECT + "WHERE o.user_id = :userId" + NEWEST_FIRST)
@@ -54,13 +129,35 @@ class OrderRepository {
         .list();
   }
 
-  /** Bắt buộc nói rõ của ai, để không có cách nào vô tình lấy đơn của người khác. */
-  Optional<Order> findByIdAndUser(long id, long userId) {
+  /** Bắt buộc nói rõ của ai, để không có cách nào vô tình lấy đơn hay vé của người khác. */
+  Optional<OrderWithTickets> findByIdAndUser(long id, long userId) {
     return jdbc.sql(SELECT + "WHERE o.id = :id AND o.user_id = :userId")
         .param("id", id)
         .param("userId", userId)
         .query(OrderRepository::read)
-        .optional();
+        .optional()
+        .map(order -> new OrderWithTickets(order, findTickets(id)));
+  }
+
+  private List<Ticket> findTickets(long orderId) {
+    return jdbc.sql(
+            """
+            SELECT t.id, t.qr_token, ss.price, seats.section, seats.row_label, seats.seat_number
+            FROM tickets t
+            JOIN session_seats ss USING (session_id, seat_id)
+            JOIN seats ON seats.id = t.seat_id
+            WHERE t.order_id = :orderId AND t.status = 'VALID'
+            ORDER BY t.seat_id
+            """)
+        .param("orderId", orderId)
+        .query((rs, rowNum) ->
+            new Ticket(
+                rs.getLong("id"),
+                new OrderedSeat(
+                    rs.getString("section"), rs.getString("row_label"), rs.getInt("seat_number")),
+                rs.getLong("price"),
+                rs.getObject("qr_token", UUID.class)))
+        .list();
   }
 
   List<Order> findNewestForAdmin() {
@@ -78,6 +175,18 @@ class OrderRepository {
         rs.getObject("starts_at", OffsetDateTime.class).toInstant(),
         rs.getString("status"),
         rs.getLong("total"),
-        rs.getObject("created_at", OffsetDateTime.class).toInstant());
+        rs.getObject("created_at", OffsetDateTime.class).toInstant(),
+        readSeats(rs));
+  }
+
+  private static List<OrderedSeat> readSeats(ResultSet rs) throws SQLException {
+    // Ghế đã bị bỏ khỏi phòng sau một đơn hỏng thì không còn tên để hiện.
+    if (rs.getArray("sections") == null) return List.of();
+    var sections = (String[]) rs.getArray("sections").getArray();
+    var rows = (String[]) rs.getArray("row_labels").getArray();
+    var numbers = (Integer[]) rs.getArray("seat_numbers").getArray();
+    return IntStream.range(0, sections.length)
+        .mapToObj(i -> new OrderedSeat(sections[i], rows[i], numbers[i]))
+        .toList();
   }
 }

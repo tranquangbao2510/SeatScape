@@ -1,8 +1,36 @@
 # Tiến độ
 
-**Task hiện tại:** T7 đã đạt nghiệm thu.
+**Task hiện tại:** T8 đã đạt nghiệm thu.
 
-**Task kế tiếp:** T8. Đặt vé.
+**Task kế tiếp:** T9. Tư vấn chọn ghế.
+
+## T8. Đặt vé, 23/12/2026
+
+| Điều kiện nghiệm thu | Bằng chứng |
+|---|---|
+| Gửi lại yêu cầu không tạo đơn thứ hai | Test gửi 200 bản của cùng một yêu cầu cùng lúc qua API: cả 200 nhận về đúng một đơn, database chỉ có một đơn. 100 tab với 100 mã khác nhau cùng mua một nhóm ghế thì chỉ một tab mua được |
+| Hết hạn giữ thì không mua được | Test hết hạn từ trước, và test hết hạn đúng lúc đang chờ khoá: đều không có đơn, ghế không bị bán |
+| Giao diện ghi rõ đây là thanh toán mô phỏng | Ghi ở trang thanh toán, trên nút bấm và trên trang vé |
+| QR không chứa thông tin cá nhân | Mã là UUID ngẫu nhiên do database sinh. Đã chụp màn hình sáu vé rồi giải mã bằng thư viện khác, ra đúng UUID đó |
+
+Đã thử phá từng lớp bảo vệ rồi chạy lại test, lần nào test cũng báo lỗi: bỏ khoá, tìm đơn cũ trước khi khoá, dùng `now()`. Test trả tiền đúng lúc backend nạp lại dữ liệu chưa có, mới thử bằng tay trong PostgreSQL: hai bên không chờ nhau mãi.
+
+Test: 131 test backend, 90 test giao diện, 25 test trên trình duyệt, chạy qua trên máy Windows với backend thật.
+
+**Rà soát chéo:** Gemini soi cả hai phần. ChatGPT hết lượt nên lần này không tham gia.
+- Backend và phần gọi API, đã sửa: mất mạng sát lúc hết giờ thì báo nhầm là hết giờ dù có thể đã mua được, ghế vừa mất bị đưa lại vào lựa chọn sau khi giữ, mã đơn chứa ký tự lạ làm backend báo lỗi 500, hai câu nạp dữ liệu còn dùng `now()`, một test có thể qua dù lỗi quay lại.
+- Giao diện, đã sửa: rời trang lúc đang trả tiền thì ghế vừa mua bị báo là người khác lấy, máy ngủ dậy thì đồng hồ sai, đồng hồ phút cuối không đổi màu ở trang thanh toán, chữ dính vào giá trên điện thoại hẹp, mã QR dùng mức chống lỗi thấp nhất, mua xong thì người dùng bàn phím mất chỗ đang đứng, suất ngừng bán vẫn hiện nút trả tiền.
+
+**Đã xử lý từ T7:** có nút đi tiếp để thanh toán, bán ghế khoá theo đúng thứ tự của `HoldRepository`, đơn nhớ được ghế của nó.
+
+**Biết trước, chưa xử lý:**
+- Chưa có huỷ vé, hoàn tiền hay soát vé. Trạng thái vé `CANCELLED` có sẵn nhưng chưa có cách nào đặt.
+- Mỗi lần bấm thử "bị từ chối" để lại một đơn lỗi trong danh sách, chưa giới hạn số lần.
+- Một người mua được nhiều đơn trong cùng một suất, mỗi đơn tối đa 8 ghế.
+- Mất mạng lúc giữ ghế mà backend đã giữ xong thì dòng "Không gọi được máy chủ" vẫn còn, phải tự đóng.
+- Đăng xuất ở tab khác rồi bấm "Thanh toán" ở tab này thì trang báo là không giữ ghế nào, thay vì bảo đăng nhập lại.
+- In vé ra giấy chưa có kiểu chữ riêng nên có thể mờ.
+- Màn hình điện thoại tối thì máy quét có thể khó đọc mã, app chưa tự tăng độ sáng.
 
 ## T7. Giữ ghế, 23/12/2026
 

@@ -9,6 +9,7 @@ import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -22,7 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
  * khoá xong. {@code now()} đứng yên từ đầu giao dịch, mà giao dịch có thể phải chờ khoá khá lâu.
  */
 @Repository
-class HoldRepository {
+public class HoldRepository {
 
   private final JdbcClient jdbc;
   private final Duration duration;
@@ -45,7 +46,7 @@ class HoldRepository {
    * @param held ghế người khác đang giữ
    * @param myHold {@code null} nếu không giữ ghế nào
    */
-  record Availability(
+  public record Availability(
       boolean onSale, int maxSeats, List<Long> held, List<Long> sold, Hold myHold) {}
 
   /**
@@ -53,10 +54,10 @@ class HoldRepository {
    * @param msLeft còn bao nhiêu mili giây. Không gửi giờ hết hạn, vì đồng hồ máy người xem có thể
    *     sai.
    */
-  record Hold(List<Long> seatIds, long total, long msLeft) {}
+  public record Hold(List<Long> seatIds, long total, long msLeft) {}
 
   /** Có ghế đã bán hoặc người khác đang giữ, nên không giữ được ghế nào trong nhóm. */
-  static class SeatsTakenException extends RuntimeException {
+  public static class SeatsTakenException extends RuntimeException {
 
     private static final long serialVersionUID = 1L;
 
@@ -72,11 +73,11 @@ class HoldRepository {
     }
   }
 
-  static class NotOnSaleException extends RuntimeException {
+  public static class NotOnSaleException extends RuntimeException {
 
     private static final long serialVersionUID = 1L;
 
-    NotOnSaleException() {
+    public NotOnSaleException() {
       super("Suất này đã ngừng bán");
     }
   }
@@ -151,6 +152,41 @@ class HoldRepository {
     lock(sessionId, userId, Set.of());
     release(sessionId, userId);
     return isOnSale(sessionId).map(onSale -> readAvailability(sessionId, userId, onSale));
+  }
+
+  /**
+   * Khoá người dùng và các ghế họ đang giữ trong suất này cho tới hết giao dịch, để trong lúc trả
+   * tiền thì các ghế đó không đổi được.
+   *
+   * @return tình trạng ghế sau khi đã khoá, rỗng nếu không có suất này
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public Optional<Availability> lockHold(long sessionId, long userId) {
+    lock(sessionId, userId, Set.of());
+    return findAvailability(sessionId, userId);
+  }
+
+  /**
+   * Bán cho người này các ghế họ đang giữ. Phải gọi {@link #lockHold} trước để biết chắc là còn.
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void sell(long sessionId, long userId, List<Long> seatIds, long orderId) {
+    int sold =
+        jdbc.sql(
+                """
+                UPDATE session_seats
+                SET status = 'SOLD', held_by = NULL, hold_expires_at = NULL, order_id = :orderId
+                WHERE session_id = :sessionId AND held_by = :userId AND seat_id = ANY(:seatIds)
+                """)
+            .param("orderId", orderId)
+            .param("sessionId", sessionId)
+            .param("userId", userId)
+            .param("seatIds", seatIds.toArray(Long[]::new))
+            .update();
+    if (sold != seatIds.size()) {
+      throw new IllegalStateException(
+          "Chỉ bán được %d trong %d ghế".formatted(sold, seatIds.size()));
+    }
   }
 
   /**

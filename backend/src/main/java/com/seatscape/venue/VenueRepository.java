@@ -192,7 +192,7 @@ class VenueRepository {
             """
             DELETE FROM session_seats
             WHERE seat_id = ANY(:ids)
-              AND (status = 'AVAILABLE' OR (status = 'HELD' AND hold_expires_at <= now()))
+              AND (status = 'AVAILABLE' OR (status = 'HELD' AND hold_expires_at <= statement_timestamp()))
             """)
         .param("ids", ids)
         .update();

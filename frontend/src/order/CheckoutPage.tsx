@@ -1,0 +1,223 @@
+import { useEffect, useRef, useState, type SubmitEvent } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { useAccount } from '../account/account'
+import { ApiError } from '../api'
+import { Countdown } from '../event/Countdown'
+import { fetchSession, type SessionData } from '../event/events'
+import { fetchAvailability, type Hold } from '../event/holds'
+import { saveSelection } from '../event/savedSelection'
+import { formatMoney, formatWhen } from '../format'
+import { LoadFailed } from '../LoadFailed'
+import { useLoaded } from '../useLoaded'
+import { usePageTitle } from '../usePageTitle'
+import { seatCode } from '../venue/seatSelection'
+import { buy, newPaymentKey, type SimulatedPayment } from './orders'
+
+const PAYMENTS: { value: SimulatedPayment; label: string }[] = [
+  { value: 'SUCCESS', label: 'Thanh toán thành công' },
+  { value: 'DECLINED', label: 'Bị ngân hàng từ chối' },
+  { value: 'TIMED_OUT', label: 'Quá thời gian thanh toán' },
+]
+
+const CLOSED = 'Suất này đã ngừng bán'
+const LOST = 'Các ghế này không còn được giữ cho bạn'
+
+/** Trả tiền cho các ghế đang giữ của một suất. */
+export function CheckoutPage() {
+  const { id } = useParams<'id'>()
+  const [data, retry] = useLoaded(fetchSession, id!)
+  usePageTitle('Thanh toán')
+
+  if (data.kind === 'loading') return <main className="notice">Đang tải…</main>
+  if (data.kind === 'failed') {
+    return <LoadFailed what="suất diễn" error={data.error} onRetry={retry} />
+  }
+  const { session, availability } = data.value
+  if (!availability.onSale) return <NothingToPay sessionId={session.id} reason={CLOSED} />
+  return availability.myHold ? (
+    <Checkout key={session.id} data={data.value} hold={availability.myHold} />
+  ) : (
+    <NothingToPay sessionId={session.id} reason="Bạn không giữ ghế nào của suất này" />
+  )
+}
+
+function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
+  const { session, layout, prices } = data
+  const { setAccount } = useAccount()
+  const navigate = useNavigate()
+  const [endsAt, setEndsAt] = useState(() => performance.now() + hold.msLeft)
+  const [payment, setPayment] = useState<SimulatedPayment>('SUCCESS')
+  const [isSending, setIsSending] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  /** Đã gửi mà chưa biết kết quả. Có thể đã mua được rồi, nên hết giờ cũng vẫn cho hỏi lại. */
+  const [isUnknown, setIsUnknown] = useState(false)
+  /** Vì sao không trả tiền được nữa. `null` là vẫn còn được. */
+  const [ended, setEnded] = useState<string | null>(null)
+  // Chưa biết chắc kết quả thì lần sau vẫn dùng mã này, để không bao giờ mua hai lần.
+  const keyRef = useRef<string>(null)
+  const hasLeftRef = useRef(false)
+
+  useEffect(() => {
+    hasLeftRef.current = false
+    return () => {
+      hasLeftRef.current = true
+    }
+  }, [])
+
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => setEnded((reason) => reason ?? 'Đã hết giờ giữ ghế'),
+      endsAt - performance.now(),
+    )
+    return () => window.clearTimeout(timer)
+  }, [endsAt])
+
+  // Máy ngủ thì đồng hồ ở đây có thể đứng, nên mở ra lại là hỏi backend còn giữ ghế không.
+  useEffect(() => {
+    if (isSending || isUnknown) return
+    const controller = new AbortController()
+    const check = async () => {
+      if (document.hidden) return
+      const next = await fetchAvailability(session.id, controller.signal).catch(() => null)
+      if (!next || controller.signal.aborted) return
+      if (!next.onSale) setEnded(CLOSED)
+      else if (next.myHold?.seatIds.join() !== hold.seatIds.join()) setEnded(LOST)
+      else setEndsAt(performance.now() + next.myHold.msLeft)
+    }
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      controller.abort()
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [session.id, hold, isSending, isUnknown])
+
+  /** Mất lượt giữ thì vẫn nhớ các ghế này, để quay lại giữ tiếp cho nhanh. */
+  function giveUp(reason: string) {
+    saveSelection(session.id, hold.seatIds)
+    setEnded(reason)
+  }
+
+  async function pay(event: SubmitEvent) {
+    event.preventDefault()
+    if (isSending) return
+    setProblem(null)
+    setIsSending(true)
+    keyRef.current ??= newPaymentKey()
+    // Bỏ khỏi lựa chọn từ trước khi gửi: rời trang giữa chừng mà mua xong thì trang chọn ghế không báo
+    // nhầm là có người khác lấy. Chưa mua được thì trang đó vẫn tự chọn lại các ghế đang giữ.
+    saveSelection(session.id, [])
+    try {
+      const { order } = await buy(session.id, hold, keyRef.current, payment)
+      keyRef.current = null
+      setIsUnknown(false)
+      if (hasLeftRef.current) return
+      if (order.status === 'PAID') {
+        // Bấm quay lại thì về trang chọn ghế, không về trang trả tiền đã xong.
+        void navigate(`/orders/${order.id}`, { replace: true, state: { isNew: true } })
+        return
+      }
+      if (order.status === 'EXPIRED') giveUp('Đã quá thời gian thanh toán')
+      else setProblem('Thanh toán bị từ chối. Ghế vẫn đang được giữ, bạn có thể thử lại.')
+    } catch (error) {
+      if (hasLeftRef.current) return
+      const status = error instanceof ApiError ? error.status : null
+      if (status === null || status >= 500) {
+        setIsUnknown(true)
+        setProblem('Chưa biết kết quả. Cứ bấm lại, sẽ không bị tạo thêm đơn thứ hai.')
+        return
+      }
+      // Backend đã từ chối hẳn, không có đơn nào.
+      keyRef.current = null
+      setIsUnknown(false)
+      // RequireAccount tự đưa tới trang đăng nhập rồi quay lại đây.
+      if (status === 401) setAccount(null)
+      else if (status === 409) giveUp(LOST)
+      else if (status === 410) setEnded(CLOSED)
+      else setProblem('Không thanh toán được. Hãy tải lại trang rồi thử lại.')
+    } finally {
+      setIsSending(false)
+    }
+  }
+
+  // Chưa biết kết quả thì chưa vội báo hết giờ: có thể đã trả tiền xong kịp lúc.
+  if (ended && !isSending && !isUnknown)
+    return <NothingToPay sessionId={session.id} reason={ended} />
+
+  const seats = layout.seats.filter((seat) => hold.seatIds.includes(seat.id))
+  return (
+    <main className="page narrow">
+      <h1>Thanh toán</h1>
+      <p className="simulation-note">
+        <strong>Đây là thanh toán mô phỏng.</strong> Không có tiền thật nào bị trừ, và app không hỏi
+        số thẻ hay tài khoản ngân hàng.
+      </p>
+      <h2>{session.title}</h2>
+      <p>
+        {formatWhen(session.startsAt)}, {session.venueName}
+      </p>
+      <table className="bill">
+        <tbody>
+          {seats.map((seat) => (
+            <tr key={seat.id}>
+              <th scope="row">Ghế {seatCode(seat)}</th>
+              <td>{formatMoney(prices.get(seat.id)!)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Tổng cộng</th>
+            <td>{formatMoney(hold.total)}</td>
+          </tr>
+        </tfoot>
+      </table>
+      <p>
+        Ghế được giữ thêm <Countdown endsAt={endsAt} />.
+      </p>
+      <form className="checkout-form" onSubmit={pay}>
+        <fieldset>
+          <legend>Chọn kết quả muốn thử</legend>
+          {PAYMENTS.map(({ value, label }) => (
+            <label key={value}>
+              <input
+                type="radio"
+                name="payment"
+                checked={payment === value}
+                onChange={() => setPayment(value)}
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+        <p role="alert">{problem}</p>
+        <button type="submit" className="primary" aria-disabled={isSending}>
+          {isSending ? 'Đang xử lý…' : `Thanh toán mô phỏng ${formatMoney(hold.total)}`}
+        </button>
+      </form>
+      <p>
+        <Link to={`/sessions/${session.id}`} replace>
+          Quay lại chọn ghế
+        </Link>
+      </p>
+    </main>
+  )
+}
+
+function NothingToPay({ sessionId, reason }: { sessionId: number; reason: string }) {
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  // Nút vừa bấm đã biến mất, nên đưa người dùng bàn phím và trình đọc màn hình tới đây.
+  useEffect(() => headingRef.current?.focus(), [])
+  return (
+    <main className="notice">
+      <h1 ref={headingRef} tabIndex={-1}>
+        {reason}
+      </h1>
+      <p>
+        <Link to={`/sessions/${sessionId}`}>Chọn ghế</Link>
+      </p>
+      <p>
+        Nếu vừa thanh toán xong thì vé nằm ở <Link to="/account">Vé của tôi</Link>.
+      </p>
+    </main>
+  )
+}
