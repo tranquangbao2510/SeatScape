@@ -1,5 +1,5 @@
 {
-  "version": "cinema-1",
+  "version": "cinema-2",
   "horizontalAngle": {
     "weight": 35,
     "curve": [
@@ -37,9 +37,9 @@
     "weight": 20,
     "curve": [
       { "at": 0, "score": 0 },
-      { "at": 60, "score": 40 },
-      { "at": 80, "score": 70 },
-      { "at": 120, "score": 100 }
+      { "at": 120, "score": 20 },
+      { "at": 150, "score": 60 },
+      { "at": 200, "score": 100 }
     ]
   }
 }

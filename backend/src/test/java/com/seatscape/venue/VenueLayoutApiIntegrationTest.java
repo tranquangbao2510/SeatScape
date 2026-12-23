@@ -45,8 +45,8 @@ class VenueLayoutApiIntegrationTest {
     body.extractingPath("$.seats[0].number").isEqualTo(1);
     body.extractingPath("$.seats[149].row").isEqualTo("J");
     body.extractingPath("$.seats[149].segment").isEqualTo(3);
-    body.extractingPath("$.formulaVersion").isEqualTo("cinema-1");
-    body.extractingPath("$.seats[22].view.score").isEqualTo(81);
+    body.extractingPath("$.formulaVersion").isEqualTo("cinema-2");
+    body.extractingPath("$.seats[22].view.score").isEqualTo(77);
     body.extractingPath("$.seats[22].view.scores.horizontalAngle").isEqualTo(52);
     body.extractingPath("$.seats[22].view.cValueMm").isEqualTo(176);
     body.extractingPath("$.seats[7].view.cValueMm").isNull();

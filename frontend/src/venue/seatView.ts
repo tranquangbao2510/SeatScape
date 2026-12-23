@@ -48,9 +48,10 @@ function tilt(elevationAngle: number): string {
 
 function headInFront({ cValueMm, scores }: SeatView): string {
   if (cValueMm === null) return 'không có ai phía trước'
-  if (scores.cValueMm >= 90) return 'không bị che'
+  // Bốn mức của UNIC: tốt, chấp nhận được, kém, không đạt.
+  if (scores.cValueMm >= 100) return 'không bị che'
   if (scores.cValueMm >= 60) return 'ít bị che'
-  return scores.cValueMm >= 40 ? 'có thể bị che một phần' : 'dễ bị che'
+  return scores.cValueMm >= 20 ? 'có thể bị che một phần' : 'dễ bị che'
 }
 
 function clearance(cValueMm: number | null): string {

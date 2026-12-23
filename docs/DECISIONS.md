@@ -70,18 +70,20 @@
 
 ## 23/12/2026, T3
 
-**Mốc chấm điểm rạp phim** nằm trong `backend/src/main/resources/scoring/cinema.json`, bản `cinema-1`:
+**Mốc chấm điểm rạp phim** nằm trong `backend/src/main/resources/scoring/cinema.json`, bản `cinema-2`:
 
 | Tiêu chí | Trọng số | Mốc và nguồn |
 |---|---|---|
 | Cỡ màn hình (góc nhìn ngang) | 35 | 30° theo SMPTE EG 18-1994, 36° thường được gắn với THX. UNIC: dưới 80° là thoải mái, không quá 90° |
 | Độ lệch khỏi trục giữa | 30 | UNIC: tới 35° là tốt, tới 45° là chấp nhận được. SMPTE cũng lấy 45° làm giới hạn |
 | Ngước hay cúi (tới tâm màn hình) | 15 | SMPTE: ngước tới tâm nên trong 15°. UNIC: hàng đầu dưới 25° |
-| Che khuất (C-value) | 20 | 60, 80, 120 mm theo mục 5.5 của kế hoạch |
+| Che khuất (C-value) | 20 | UNIC mục 6.7: từ 200 mm là tốt, 150 đến 200 là chấp nhận được, 120 đến 150 là kém, dưới 120 là không đạt |
 
 Nguồn: [SMPTE EG 18-1994](https://pub.smpte.org/doc/eg18/19940325-pub/eg0018-1994_withdrawn2003.pdf) (đã bị rút năm 2003, chỉ dùng để tham khảo), [UNIC Cinema Auditorium Design](https://unic-cinemas.org/fileadmin/CinemaAuditoriumDesign_v1.0.pdf). Số điểm gắn với từng mốc và các trọng số là do dự án tự chọn, chưa kiểm chứng với người xem thật.
 
-**C-value theo UNIC khắt khe hơn nhiều:** từ 200 mm mới là tốt, dưới 120 mm là không đạt. Các mốc 60 đến 120 mm hay gặp ở sân vận động. Tạm giữ mốc của kế hoạch, cần chốt lại trước khi viết luận văn. Nếu theo UNIC, các hàng từ F trở lên trong phòng hiện tại bị coi là không đạt.
+**C-value theo UNIC, không theo mốc 60, 80, 120 mm ở mục 5.5 của kế hoạch** (Bảo chốt 23/12/2026). UNIC viết riêng cho rạp phim, còn mốc của kế hoạch là mốc hay gặp ở sân vận động. Cách đo của UNIC cũng là cách code đang làm: mắt cao 1,2 m, nhìn tới mép dưới màn hình, đo ở vị trí mắt người hàng trước. Bốn mức của UNIC ứng với 100, từ 60, từ 20 và dưới 20 điểm.
+
+**Hệ quả:** không hàng nào trong phòng hiện tại đạt mức tốt, từ hàng F trở ra sau là không đạt. Muốn mọi hàng từ 150 mm trở lên thì bậc phải cao 0,49 m, từ 200 mm trở lên thì 0,63 m, thay vì 0,3 m như bây giờ.
 
 **C-value tính tới mép dưới màn hình** và giả định người hàng trước ngồi ngay trước mặt. Vì vậy mọi ghế trong một hàng thẳng có cùng giá trị, và công thức không xét ghế so le hay lối đi phía trước.
 

@@ -5,9 +5,9 @@ export const testView: SeatView = {
   horizontalAngle: 45.5,
   offAxisAngle: -18.8,
   elevationAngle: 4.4,
-  cValueMm: 84,
-  scores: { horizontalAngle: 100, offAxisAngle: 78, elevationAngle: 94, cValueMm: 73 },
-  score: 87,
+  cValueMm: 176,
+  scores: { horizontalAngle: 100, offAxisAngle: 78, elevationAngle: 94, cValueMm: 81 },
+  score: 89,
 }
 
 /** Phòng nhỏ dùng trong test: mỗi hàng hai ghế, ở x = -1 và x = 1. */

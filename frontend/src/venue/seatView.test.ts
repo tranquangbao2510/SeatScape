@@ -23,8 +23,8 @@ test('nêu đúng bên lệch, cỡ màn hình và hướng nhìn', () => {
   )
 
   const farBack = viewWith(
-    { horizontalAngle: 22, offAxisAngle: 0, elevationAngle: -24, cValueMm: 65 },
-    { horizontalAngle: 51, offAxisAngle: 100, elevationAngle: 55, cValueMm: 48 },
+    { horizontalAngle: 22, offAxisAngle: 0, elevationAngle: -24, cValueMm: 130 },
+    { horizontalAngle: 51, offAxisAngle: 100, elevationAngle: 55, cValueMm: 33 },
   )
   expect(summarize(farBack)).toBe(
     'màn hình hơi nhỏ, chính giữa, có thể bị che một phần, phải nhìn xuống',
@@ -38,8 +38,8 @@ test('mỗi tiêu chí có lời, số đo và điểm', () => {
     { name: 'Ngước hay cúi', detail: 'ngước nhẹ, lên 4,4°', score: 94 },
     {
       name: 'Che khuất',
-      detail: 'ít bị che, tầm nhìn cao hơn mắt người trước 84 mm',
-      score: 73,
+      detail: 'ít bị che, tầm nhìn cao hơn mắt người trước 176 mm',
+      score: 81,
     },
   ])
   const blocked = viewWith({ cValueMm: -77 }, { cValueMm: 0 })
