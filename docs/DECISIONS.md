@@ -343,3 +343,13 @@ Các mốc C-value này viết cho sân vận động và mới có nguồn th�
 **Đăng nhập xong thì lùi thật một bước, không mở thêm trang cũ.** Mở thêm thì trang chọn ghế nằm hai lần liền trong lịch sử và nút lùi trông như bị đơ. Chỉ lùi khi trang trước đúng là trang cần về, điều này được ghi kèm lúc chuyển trang (`isPrevious`). Bị đưa thẳng tới trang đăng nhập, ví dụ mở link trang trả tiền khi chưa đăng nhập, thì vẫn mở trang cần tới như cũ.
 
 **Đăng xuất là quên ghế đã chọn, còn hết phiên thì vẫn nhớ.** Bấm đăng xuất nghĩa là người này đã xong, người dùng sau có thể là người khác. Hết phiên giữa chừng thì thường vẫn là người đó, bắt chọn lại từ đầu là vô lý. Ghế đang giữ không mất: đăng nhập lại là thấy.
+
+## 24/12/2026, đo chất lượng gợi ý ghế
+
+**Đo ngay trên thuật toán, không gọi qua API.** Phòng, giá và điểm lấy từ database như app thật, chỉ có ghế đã bán là giả lập. Gọi qua API thì vướng giới hạn số lần tìm ghế và chậm hơn nhiều.
+
+**Có thêm cách "ngẫu nhiên, cùng giá".** Lựa chọn hợp ý nhất thường đắt hơn, nên chỉ so với ngẫu nhiên thì không biết hơn nhờ chọn khéo hay nhờ trả nhiều tiền.
+
+**Ghế đã bán được giả lập mà không dùng điểm của ghế.** Dùng điểm thì coi như đã giả định người mua nghĩ giống công thức.
+
+**Không sửa thuật toán theo kết quả đo.** Sửa cho hợp đúng các phòng này thì số đẹp lên mà không chứng minh được gì. Muốn sửa thì đo lại bằng seed mới và ghi rõ là đã xem kết quả cũ.

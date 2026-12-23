@@ -656,6 +656,8 @@ class SeatAdvisorEvaluation {
       table(text, at(place, split), forSplit, List.of(PRICE, SCORE, LOWEST, TOGETHER, SPREAD));
     }
 
+    splitForNoReason(text, split, together);
+
     text.append("\n## 8. Có nêu ý thích\n\n");
     text.append(
         "%d người, ngồi liền, không giới hạn ngân sách. Số đo là đúng thứ người dùng nêu, chưa đổi ra điểm.\n\n"
@@ -680,6 +682,55 @@ class SeatAdvisorEvaluation {
       }
     }
     return text.toString();
+  }
+
+  /** Bảng này thêm vào sau khi xem kết quả lần đầu. */
+  private static void splitForNoReason(
+      StringBuilder text, List<Outcome> split, List<Outcome> together) {
+    Map<String, Pick> bestTogether = new HashMap<>();
+    for (Outcome outcome : together) {
+      Pick best = outcome.picks().get(Method.BEST_VIEW);
+      if (best != null) bestTogether.put(sameCase(outcome.scenario()), best);
+    }
+    text.append("\n### Đưa nhóm ngồi tách dù vẫn còn nhóm ngồi liền\n\n");
+    text.append(
+        "Chỉ xét lựa chọn \"hợp ý nhất\", ở các tình huống mà vẫn có nhóm ngồi liền đủ tiền mua. Bảng này thêm vào sau khi xem kết quả lần đầu.\n\n");
+    text.append(
+        "| Nơi diễn | Còn nhóm ngồi liền | App vẫn đưa nhóm tách | Điểm được thêm nhờ tách |\n|---|---|---|---|\n");
+    for (Place place : Place.values()) {
+      int possible = 0;
+      List<Double> gains = new ArrayList<>();
+      for (Outcome outcome : at(place, split)) {
+        Pick best = outcome.picks().get(Method.BEST_VIEW);
+        Pick other = bestTogether.get(sameCase(outcome.scenario()));
+        if (best == null || other == null) continue;
+        possible++;
+        if (!best.together()) gains.add(best.score() - other.score());
+      }
+      double gain = gains.stream().mapToDouble(Double::doubleValue).average().orElse(0);
+      text.append(
+          "| %s | %d | %d (%s%%) | %s |\n"
+              .formatted(
+                  place.label,
+                  possible,
+                  gains.size(),
+                  number(100.0 * gains.size() / possible, 0),
+                  number(gain, 1)));
+    }
+  }
+
+  /** Giống nhau hết, chỉ khác chuyện có phải ngồi liền hay không. */
+  private static String sameCase(Scenario scenario) {
+    Room room = scenario.room();
+    return Stream.of(
+            room.show().place(),
+            room.crowd(),
+            room.percentTaken(),
+            room.copy(),
+            scenario.partySize(),
+            scenario.budget())
+        .map(Object::toString)
+        .collect(Collectors.joining(" "));
   }
 
   private static List<Outcome> at(Place place, List<Outcome> outcomes) {

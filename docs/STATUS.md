@@ -1,8 +1,29 @@
 # Tiến độ
 
-**Task hiện tại:** nâng cấp giao diện: ghế 3D, sân ngoài trời, trang chỉnh sơ đồ, phần giới hạn số lần gọi, phần sửa lỗi mua vé và phần mua vé thử như khách lạ đã có code, còn phần kiểm tra trên máy Windows. T0 đến T9 đã đạt nghiệm thu.
+**Task hiện tại:** nâng cấp giao diện: ghế 3D, sân ngoài trời, trang chỉnh sơ đồ, phần giới hạn số lần gọi, phần sửa lỗi mua vé, phần mua vé thử như khách lạ và phần đo gợi ý ghế đã có code, còn phần kiểm tra trên máy Windows. T0 đến T9 đã đạt nghiệm thu.
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
+
+## Đo chất lượng gợi ý ghế, 24/12/2026
+
+So gợi ý của app với chọn ngẫu nhiên và chọn ghế rẻ nhất, cùng số người, ngân sách và ghế còn trống. 300 phòng giả lập ở cả ba nơi diễn, 8.100 tình huống, chạy lại ra đúng số cũ. Cách đo, nhận xét và giới hạn: [danh-gia-goi-y.md](danh-gia-goi-y.md).
+
+| Điểm trung bình, phải ngồi liền | Rạp Sao Đêm | Nhà hát Sóng Đêm | Sân Bến Gió |
+|---|---|---|---|
+| App, lựa chọn hợp ý nhất | 93,1 | 81,9 | 86,0 |
+| Ngẫu nhiên, cùng giá với lựa chọn đó | 85,7 | 70,8 | 74,2 |
+| Ngẫu nhiên | 83,9 | 66,1 | 68,9 |
+| Rẻ nhất, bằng giá thì bốc thăm | 82,5 | 63,8 | 64,2 |
+
+App chọn ghế theo chính điểm này nên có lợi sẵn. Điểm cao chưa chứng minh là người xem thích hơn.
+
+**Lộ ra khi đo, chưa sửa:**
+- Ưu tiên "Đỡ mỏi cổ" không làm đổi kết quả ở rạp phim và nhà hát.
+- Cho ngồi tách thì khoảng một nửa số lần app đưa nhóm tách đứng đầu dù vẫn còn nhóm ngồi liền đủ tiền mua.
+- Ở rạp phim, chỉ 15% ghế app chọn đạt mức che khuất tốt của UNIC, chọn ngẫu nhiên là 62%.
+- Không đặt ngân sách thì "hợp ý nhất" đắt khoảng gấp đôi chọn ngẫu nhiên ở nhà hát.
+
+**Chưa làm:** khảo sát người thật xếp hạng ghế, để biết công thức điểm có hợp lý không.
 
 ## Mua vé thử như khách lạ, 24/12/2026
 
