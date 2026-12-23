@@ -54,6 +54,9 @@ export function rowLabels(rows: MapRow[]): Label[] {
   ])
 }
 
+/** Từ tâm ghế ra tới mép ghế và tên hàng bên cạnh (mét). */
+const SEAT_REACH = 0.8
+
 /** Tên khu ở hai bên khu, ngang hàng giữa. Phòng có một khu thì không cần. */
 export function sectionLabels(rows: MapRow[]): Label[] {
   const sections = [...new Set(rows.map((row) => row.section))]
@@ -68,12 +71,25 @@ export function sectionLabels(rows: MapRow[]): Label[] {
       const reach = halfWidth * Math.cos(yaw) + (SECTION_FONT / 2) * Math.abs(Math.sin(yaw))
       return { text: section, halfWidth, ...beside(seat, side, SECTION_LABEL_GAP + reach) }
     }
-    return [
+    const labels = [
       { key: `${section}/1`, ...label(seats[0]!, -1) },
       { key: `${section}/2`, ...label(seats.at(-1)!, 1) },
     ]
+    // Hai khu đứng cạnh nhau thì tên ở phía giáp nhau đè lên ghế, chỉ giữ tên ở phía còn trống.
+    const free = labels.filter((it) => !coversSeats(it, rows, section))
+    return free.length > 0 ? free : labels.slice(0, 1)
   })
 }
+
+const coversSeats = ({ x, z, halfWidth }: Label, rows: MapRow[], section: string) =>
+  rows.some(
+    (row) =>
+      row.section !== section &&
+      row.seats.some(
+        (seat) =>
+          Math.abs(seat.x - x) < halfWidth + SEAT_REACH && Math.abs(seat.z - z) < SECTION_FONT,
+      ),
+  )
 
 /** Sân khấu hoặc màn hình, vẽ thành một hình chữ nhật. */
 export function frontArea({ stage, focus }: VenueLayout) {

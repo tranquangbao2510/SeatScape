@@ -1,5 +1,6 @@
 package com.seatscape.event;
 
+import com.seatscape.event.EventFile.Price;
 import com.seatscape.event.EventFile.Schedule;
 import com.seatscape.event.RowPrices.RowPrice;
 import com.seatscape.event.RowPrices.SeatRow;
@@ -14,6 +15,7 @@ import java.util.Optional;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Tiền là số nguyên đồng Việt Nam. */
@@ -342,20 +344,61 @@ class EventRepository {
 
   private void save(long eventId, Schedule schedule, Instant now) {
     long venueId =
-        jdbc.sql("SELECT id FROM venues WHERE code = :code")
-            .param("code", schedule.venue())
-            .query(Long.class)
-            .optional()
+        findVenueId(schedule.venue())
             .orElseThrow(() -> new IllegalArgumentException("không có phòng " + schedule.venue()));
-    List<SeatRow> rows =
-        jdbc.sql("SELECT DISTINCT section, row_label FROM seats WHERE venue_id = :venueId")
-            .param("venueId", venueId)
-            .query((rs, rowNum) -> new SeatRow(rs.getString("section"), rs.getString("row_label")))
-            .list();
-    List<RowPrice> prices = RowPrices.resolve(rows, schedule.prices());
+    List<Price> planPrices = findPlanPrices(venueId);
+    if (!planPrices.isEmpty() && !schedule.prices().isEmpty()) {
+      throw new IllegalArgumentException(
+          "giá vé ở %s đi theo sơ đồ, không ghi trong lịch".formatted(schedule.venue()));
+    }
+    List<RowPrice> prices =
+        RowPrices.resolve(findRows(venueId), planPrices.isEmpty() ? schedule.prices() : planPrices);
     for (Instant startsAt : schedule.startsAfter(now)) {
       savePrices(findOrCreateSession(eventId, venueId, startsAt), venueId, prices);
     }
+  }
+
+  /**
+   * Sơ đồ sân vừa đổi: thêm ghế mới vào các suất sắp diễn, và tính lại giá những ghế còn trống.
+   * Phải khoá bảng {@code session_seats} trước.
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  void followPlan(String venueCode) {
+    long venueId = findVenueId(venueCode).orElseThrow();
+    List<RowPrice> prices = RowPrices.resolve(findRows(venueId), findPlanPrices(venueId));
+    jdbc.sql("SELECT id FROM event_sessions s WHERE venue_id = :venueId AND " + ON_SALE)
+        .param("venueId", venueId)
+        .query(Long.class)
+        .list()
+        .forEach(sessionId -> savePrices(sessionId, venueId, prices));
+  }
+
+  private Optional<Long> findVenueId(String code) {
+    return jdbc.sql("SELECT id FROM venues WHERE code = :code")
+        .param("code", code)
+        .query(Long.class)
+        .optional();
+  }
+
+  private List<SeatRow> findRows(long venueId) {
+    return jdbc.sql(
+            "SELECT DISTINCT section, row_label FROM seats WHERE venue_id = :venueId AND is_active")
+        .param("venueId", venueId)
+        .query((rs, rowNum) -> new SeatRow(rs.getString("section"), rs.getString("row_label")))
+        .list();
+  }
+
+  /** Rỗng nếu phòng không cho ban tổ chức tự chỉnh. */
+  private List<Price> findPlanPrices(long venueId) {
+    return jdbc.sql(
+            """
+            SELECT section, price::bigint
+            FROM venues, jsonb_each_text(section_prices) AS prices (section, price)
+            WHERE id = :venueId
+            """)
+        .param("venueId", venueId)
+        .query((rs, rowNum) -> new Price(rs.getString("section"), List.of(), rs.getLong("price")))
+        .list();
   }
 
   private long findOrCreateSession(long eventId, long venueId, Instant startsAt) {
@@ -404,14 +447,14 @@ class EventRepository {
             INSERT INTO session_seats (session_id, seat_id, price)
             SELECT :sessionId, seats.id, prices.price
             FROM %s
-            WHERE seats.venue_id = :venueId
+            WHERE seats.venue_id = :venueId AND seats.is_active
             ON CONFLICT (session_id, seat_id) DO NOTHING
             """,
             """
             UPDATE session_seats
             SET price = prices.price
             FROM %s
-            WHERE seats.venue_id = :venueId
+            WHERE seats.venue_id = :venueId AND seats.is_active
               AND session_seats.session_id = :sessionId
               AND session_seats.seat_id = seats.id
               AND session_seats.price <> prices.price

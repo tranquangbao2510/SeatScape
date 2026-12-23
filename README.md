@@ -82,15 +82,23 @@ Giữ được rồi thì nút đó đổi thành "Thanh toán". Đây là thanh
 
 Đăng nhập bằng tài khoản quản trị rồi vào "Tài khoản", "Trang quản trị" để xem các suất và đơn.
 
-Muốn xem một khán phòng mà không cần suất nào thì mở `/venues/cinema-01` hoặc `/venues/concert-01`.
+Muốn xem một khán phòng mà không cần suất nào thì mở `/venues/cinema-01`, `/venues/concert-01` hoặc `/venues/outdoor-01`.
 
 Tắt: bấm `Ctrl+C` ở hai cửa sổ. Tắt database thì đứng ở `D:\seatscape` chạy `node scripts/db.mjs stop`.
 
+## Chỉnh sơ đồ sân ngoài trời
+
+Đăng nhập bằng tài khoản quản trị, vào "Tài khoản", "Trang quản trị", bấm "Sân Bến Gió". Ở đó thêm, bớt khu, đổi số hàng, số ghế, lối đi, vị trí và giá. Hình bên cạnh vẽ lại theo số vừa gõ, bấm vào ghế để ngồi thử. Bấm "Lưu sơ đồ" thì các suất sắp diễn đổi theo.
+
+Sơ đồ bỏ mất ghế đang có người giữ hoặc đã bán thì không lưu được. Nếu chỉ dời chỗ các ghế đó thì phải tick đồng ý.
+
+File `outdoor-01.json` chỉ dùng cho lần chạy đầu tiên, sau đó sơ đồ nằm trong database. Muốn một phòng khác cũng chỉnh được trên web thì thêm mục `prices` (giá từng khu) vào file của phòng, và bỏ `prices` trong lịch diễn ở phòng đó.
+
 ## Đổi khán phòng
 
-Mỗi phòng được sinh ra từ một file trong `backend/src/main/resources/venues`: `cinema-01.json` là rạp phim, `concert-01.json` là phòng concert. Sửa số trong file, ví dụ `"rows": 10` thành `"rows": 14`, tắt rồi bật lại backend, sau đó tải lại trang. Backend tự thêm, bớt ghế trong database cho khớp. Gõ sai tên hoặc giá trị, hay đặt hai khu ghế chồng lên nhau, thì backend dừng và báo lỗi ở file nào, mục nào.
+Mỗi phòng được sinh ra từ một file trong `backend/src/main/resources/venues`: `cinema-01.json` là rạp phim, `concert-01.json` là phòng concert. Riêng `outdoor-01.json` xem mục trên. Sửa số trong file, ví dụ `"rows": 10` thành `"rows": 14`, tắt rồi bật lại backend, sau đó tải lại trang. Backend tự thêm, bớt ghế trong database cho khớp. Gõ sai tên hoặc giá trị, hay đặt hai khu ghế chồng lên nhau, thì backend dừng và báo lỗi ở file nào, mục nào.
 
-Bỏ bớt ghế thì các suất cũng mất ghế đó. Nếu có ghế đã bán hoặc đang có người giữ thì backend dừng và báo lỗi. Thêm hàng hay đổi tên khu thì sửa cả bảng giá, xem mục dưới.
+Bỏ bớt ghế thì các suất cũng mất ghế đó. Nếu trong đó có ghế đã bán hoặc đang có người giữ, ở suất chưa diễn xong, thì backend dừng và báo lỗi. Thêm hàng hay đổi tên khu thì sửa cả bảng giá, xem mục dưới.
 
 Có hai kiểu khu ghế:
 

@@ -6,6 +6,7 @@ import { CameraRig } from './CameraRig'
 import { drawDistance, OVERVIEW_FOV } from './overview'
 import { Room } from './Room'
 import { roomSize } from './roomSize'
+import { SKY } from './roomStyle'
 import { SeatMarkers } from './SeatMarkers'
 import { Seats } from './Seats'
 import { useSeatModels } from './useSeatModels'
@@ -49,7 +50,7 @@ export default function VenueScene({
       onCreated={() => setIsReady(true)}
       camera={{ fov: OVERVIEW_FOV, near: 0.1, far: drawDistance(room) }}
     >
-      <color attach="background" args={['#0d0e16']} />
+      <color attach="background" args={[layout.outdoor ? SKY : '#0d0e16']} />
       <hemisphereLight args={['#d5daf7', '#6b5a68', 3.2]} />
       <directionalLight position={[4, 12, 14]} intensity={1.6} color="#ffe2c4" />
       <Room layout={layout} room={room} />

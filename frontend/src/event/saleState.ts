@@ -80,6 +80,7 @@ export function receive(
 
 const sameAvailability = (a: Availability, b: Availability) =>
   a.onSale === b.onSale &&
+  a.layoutRevision === b.layoutRevision &&
   a.maxSeats === b.maxSeats &&
   isIdentical(a.held, b.held) &&
   isIdentical(a.sold, b.sold) &&

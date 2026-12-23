@@ -4,6 +4,7 @@ import static com.seatscape.Crowd.race;
 import static com.seatscape.CsrfPair.csrf;
 import static java.util.stream.Collectors.toSet;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 import com.seatscape.Crowd;
@@ -11,10 +12,14 @@ import com.seatscape.TestDatabase;
 import com.seatscape.account.LoggedInUser;
 import com.seatscape.event.EventRepository.SeatPrice;
 import com.seatscape.event.HoldRepository.SeatsTakenException;
+import com.seatscape.venue.PlanRejectedException;
+import com.seatscape.venue.SeatingPlan;
+import com.seatscape.venue.VenueLayouts;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.Callable;
@@ -51,6 +56,8 @@ class HoldConcurrencyTest {
   @Autowired JdbcClient jdbc;
   @Autowired UserDetailsService accounts;
   @Autowired EventSeeder seeder;
+  @Autowired VenueLayouts layouts;
+  @Autowired SeatingPlanService plans;
   @Autowired TransactionOperations transactions;
 
   private long session;
@@ -111,6 +118,41 @@ class HoldConcurrencyTest {
     assertThat(statuses).filteredOn(status -> status == 409).hasSize(PEOPLE - 1);
     long winner = people.get(statuses.indexOf(200)).getId();
     assertThat(holders()).containsExactly(new Holder(winner, 1));
+  }
+
+  /** Khách bấm giữ trước một chút thì người sửa sơ đồ phải chờ, rồi thấy ghế đó đã có người giữ. */
+  @Test
+  void changingThePlanWaitsForAHoldInProgress() throws Exception {
+    long outdoor =
+        jdbc.sql(
+                """
+                SELECT min(s.id) FROM event_sessions s JOIN venues v ON v.id = s.venue_id
+                WHERE v.code = 'outdoor-01'
+                """)
+            .query(Long.class)
+            .single();
+    var current = layouts.findPlan("outdoor-01").orElseThrow();
+    var first = current.plan().sections().getFirst();
+    var onlyFirst =
+        new SeatingPlan(
+            List.of(first), Map.of(first.code(), current.plan().prices().get(first.code())));
+    long lastSeat = events.findPrices(outdoor).getLast().seatId();
+
+    try (var thread = Executors.newSingleThreadExecutor()) {
+      Future<?> change =
+          transactions.execute(status -> {
+            holds.hold(outdoor, latecomer.getId(), Set.of(lastSeat));
+            var request =
+                thread.submit(
+                    () -> plans.change("outdoor-01", current.revision(), onlyFirst, true));
+            jdbc.sql("SELECT pg_sleep(1)").query((rs, rowNum) -> 0).single();
+            assertThat(request.isDone()).isFalse();
+            return request;
+          });
+      assertThatThrownBy(change::get).hasCauseInstanceOf(PlanRejectedException.class);
+    }
+    assertThat(layouts.findPlan("outdoor-01").orElseThrow().revision())
+        .isEqualTo(current.revision());
   }
 
   /** Hết giờ trong lúc chờ khoá thì lượt giữ cũ không còn để mà đổi, phải tính 10 phút mới. */

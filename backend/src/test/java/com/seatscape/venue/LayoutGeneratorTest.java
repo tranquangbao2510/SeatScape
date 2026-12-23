@@ -21,6 +21,7 @@ class LayoutGeneratorTest {
     return new LayoutConfig(
         1,
         VenueType.CINEMA,
+        false,
         1.2,
         new Focus(0, 3.2, 0, 12, 5),
         null,
@@ -29,13 +30,14 @@ class LayoutGeneratorTest {
 
   private static Section section(String code, int rows, int seatsPerRow, Integer... aisles) {
     return new StraightSection(
-        code, SeatType.ROCKER, rows, seatsPerRow, 0, 6, 1.1, 0.3, 0.6, List.of(aisles), 1.2);
+        code, SeatType.ROCKER, rows, seatsPerRow, 0, 6, 0, 1.1, 0.3, 0.6, List.of(aisles), 1.2);
   }
 
   static LayoutConfig concert(Section... sections) {
     return new LayoutConfig(
         1,
         VenueType.CONCERT,
+        false,
         1.2,
         new Focus(0, 2.5, -2, 14, 2),
         new Stage(18, 10, 1.5),
@@ -176,7 +178,8 @@ class LayoutGeneratorTest {
 
     // Hàng của khu này nằm xen giữa hai hàng của khu kia.
     var interleaved =
-        new StraightSection("Tầng 1", SeatType.ROCKER, 2, 4, 0, 6.55, 1.1, 0, 0.6, List.of(), 1.2);
+        new StraightSection(
+            "Tầng 1", SeatType.ROCKER, 2, 4, 0, 6.55, 0, 1.1, 0, 0.6, List.of(), 1.2);
     assertThatThrownBy(
             () -> LayoutGenerator.requireNoOverlap(concert(section("Sàn", 3, 4), interleaved)))
         .hasMessageContaining("chồng lên nhau");
@@ -193,9 +196,9 @@ class LayoutGeneratorTest {
   void leavesEverySeatItsOwnSpace(int seats, double spacing, double backZ, boolean overlaps) {
     var front =
         new StraightSection(
-            "Trước", SeatType.ROCKER, 1, seats, 0, 6, 1, 0, spacing, List.of(), 1.2);
+            "Trước", SeatType.ROCKER, 1, seats, 0, 6, 0, 1, 0, spacing, List.of(), 1.2);
     var back =
-        new StraightSection("Sau", SeatType.ROCKER, 1, 1, 0, backZ, 1, 0, 0.6, List.of(), 1.2);
+        new StraightSection("Sau", SeatType.ROCKER, 1, 1, 0, backZ, 0, 1, 0, 0.6, List.of(), 1.2);
     var check = assertThatCode(() -> LayoutGenerator.requireNoOverlap(concert(front, back)));
     if (overlaps) {
       check.hasMessageContaining("chồng lên nhau");
@@ -218,7 +221,7 @@ class LayoutGeneratorTest {
     Section section = section("MAIN", 1, 1);
     Focus screen = new Focus(0, 3.2, 0, 12, 5);
     assertThatThrownBy(() -> cinemaWith(screen, null, section("P", 1, 1), section("P", 1, 1)))
-        .hasMessageContaining("trùng mã");
+        .hasMessageContaining("trùng tên");
     assertThatThrownBy(() -> cinemaWith(screen, null, section, section("P", 1, 1)))
         .hasMessageContaining("MAIN");
     assertThatThrownBy(() -> cinemaWith(new Focus(0, 3.2, 6, 12, 5), null, section))
@@ -243,10 +246,31 @@ class LayoutGeneratorTest {
   }
 
   private static Section rowOf(SeatType seatType, double spacing) {
-    return new StraightSection("Sàn", seatType, 1, 4, 0, 6, 1, 0, spacing, List.of(), 1.2);
+    return new StraightSection("Sàn", seatType, 1, 4, 0, 6, 0, 1, 0, spacing, List.of(), 1.2);
   }
 
   private static LayoutConfig cinemaWith(Focus focus, Stage stage, Section... sections) {
-    return new LayoutConfig(1, VenueType.CINEMA, 1.2, focus, stage, List.of(sections));
+    return new LayoutConfig(1, VenueType.CINEMA, false, 1.2, focus, stage, List.of(sections));
+  }
+
+  @Test
+  void aSectionCanStandToOneSide() {
+    Section left = foldingAt("Trái", -5);
+    Section right = foldingAt("Phải", 5);
+    List<SeatPosition> seats = LayoutGenerator.seats(concert(left, right));
+
+    assertThat(seats).extracting(SeatPosition::x).containsExactly(-6.0, -4.0, 4.0, 6.0);
+    assertThat(LayoutGenerator.tiers(concert(left, right)))
+        .extracting(tier -> ((Tier.Straight) tier).leftX())
+        .containsExactly(-6.25, 3.75);
+    // Người ngồi bên trái không che người ngồi bên phải: tia nhìn của ai cũng không cắt khu kia.
+    assertThat(SeatRow.of(left, 0).crossings(new SeatRow.Point(6, 9), new SeatRow.Point(0, -2)))
+        .isEmpty();
+  }
+
+  /** Một hàng hai ghế, cách nhau hai mét. */
+  private static Section foldingAt(String code, double centerX) {
+    return new StraightSection(
+        code, SeatType.FOLDING, 1, 2, 0, 6, centerX, 1, 0, 0.5, List.of(1), 1.5);
   }
 }

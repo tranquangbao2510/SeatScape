@@ -1,9 +1,11 @@
+import { Link } from 'react-router'
 import { getJson } from '../api'
 import { formatMoney, formatWhen } from '../format'
 import { LoadFailed } from '../LoadFailed'
 import { ORDER_STATUS, seatCodes, type Order } from '../order/orders'
 import { useLoaded } from '../useLoaded'
 import { usePageTitle } from '../usePageTitle'
+import type { EditableVenue } from './plan'
 
 type AdminSession = {
   id: number
@@ -18,15 +20,16 @@ type AdminSession = {
 }
 
 const fetchAll = async (_: null, signal: AbortSignal) => {
-  const [sessions, orders] = await Promise.all([
+  const [sessions, orders, venues] = await Promise.all([
     getJson<AdminSession[]>('/api/admin/sessions', signal),
     getJson<Order[]>('/api/admin/orders', signal),
+    getJson<EditableVenue[]>('/api/admin/venues', signal),
   ])
   // Cùng một lúc với dữ liệu, để suất nào "đã diễn" không đổi giữa chừng khi trang vẽ lại.
-  return { sessions, orders, loadedAt: Date.now() }
+  return { sessions, orders, venues, loadedAt: Date.now() }
 }
 
-/** Chỉ xem, chưa sửa được gì. */
+/** Đơn và suất thì chỉ xem. Sơ đồ của sân tự dựng thì chỉnh được ở `PlanPage`. */
 export function AdminPage() {
   const [data, retry] = useLoaded(fetchAll, null)
   usePageTitle('Quản trị')
@@ -35,7 +38,7 @@ export function AdminPage() {
   if (data.kind === 'failed') {
     return <LoadFailed what="trang quản trị" error={data.error} onRetry={retry} />
   }
-  const { sessions, orders, loadedAt } = data.value
+  const { sessions, orders, venues, loadedAt } = data.value
   const statusOf = ({ status, startsAt }: AdminSession) => {
     if (status === 'CANCELLED') return 'Đã huỷ'
     return Date.parse(startsAt) <= loadedAt ? 'Đã diễn' : 'Đang bán'
@@ -43,6 +46,20 @@ export function AdminPage() {
   return (
     <main className="page wide">
       <h1>Quản trị</h1>
+
+      {venues.length > 0 && (
+        <>
+          <h2>Sân tự chỉnh sơ đồ</h2>
+          <ul>
+            {venues.map((venue) => (
+              <li key={venue.code}>
+                <Link to={`/admin/venues/${venue.code}`}>{venue.name}</Link>,{' '}
+                {venue.seatCount.toLocaleString('vi-VN')} ghế
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       <h2 id="orders">Đơn hàng</h2>
       {orders.length === 0 ? (

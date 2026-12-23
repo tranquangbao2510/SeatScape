@@ -7,6 +7,7 @@ import type { Availability } from './event/holds'
 import { openPage } from './openPage'
 import type { Order, OrderWithTickets } from './order/orders'
 import { cinemaLayout } from './venue/testLayout'
+import type { VenueLayout } from './venue/venueLayout'
 
 // jsdom không vẽ được 3D nên trang chọn ghế mở bằng sơ đồ.
 vi.mock('./venue/hasWebGL', () => ({ hasWebGL: () => false }))
@@ -52,7 +53,14 @@ const PRICES = LAYOUT.seats.map(({ id, row }) => ({
   seatId: id,
   price: row === 'C' ? 80_000 : 50_000,
 }))
-const ALL_FREE: Availability = { onSale: true, maxSeats: 8, held: [], sold: [], myHold: null }
+const ALL_FREE: Availability = {
+  onSale: true,
+  layoutRevision: 1,
+  maxSeats: 8,
+  held: [],
+  sold: [],
+  myHold: null,
+}
 
 const BEST_OPTION: SeatAdvice['options'][number] = {
   reasons: ['BEST_VIEW'],
@@ -75,6 +83,7 @@ const PASSWORD = 'mat-khau-dung'
 let account: Account | null
 let role: Account['role']
 let session: SessionDetail
+let layout: VenueLayout
 let availability: Availability | null
 let adminStatus: number
 let orders: OrderWithTickets[] | null
@@ -94,6 +103,7 @@ beforeEach(() => {
   account = null
   role = 'USER'
   session = SESSION
+  layout = LAYOUT
   availability = ALL_FREE
   adminStatus = 200
   orders = []
@@ -136,7 +146,7 @@ beforeEach(() => {
         case '/api/sessions/1':
           return Response.json(session)
         case '/api/sessions/1/layout':
-          return Response.json(LAYOUT)
+          return Response.json(layout)
         case '/api/sessions/1/availability':
           // null là backend hỏng.
           if (!availability) return new Response(null, { status: 502 })
@@ -192,6 +202,8 @@ beforeEach(() => {
           ])
         case '/api/admin/orders':
           return Response.json([])
+        case '/api/admin/venues':
+          return Response.json([{ code: 'san', name: 'Sân thử', seatCount: 1200 }])
         default:
           return new Response(null, { status: 404 })
       }
@@ -543,6 +555,24 @@ describe('khi thời gian trôi', () => {
     expect(screen.getByText(/Đang chọn 1 ghế/)).toBeInTheDocument()
   })
 
+  test('ban tổ chức đổi sơ đồ thì tải lại, báo, và giữ các ghế đang chọn còn đó', async () => {
+    openPage('/sessions/1')
+    await screen.findByRole('grid')
+    pick('Hàng A, ghế 1')
+    // Thêm hàng D.
+    layout = { ...cinemaLayout(4), revision: 2 }
+    availability = { ...ALL_FREE, layoutRevision: 2 }
+    await wait(4500)
+    expect(await screen.findByText(/^Ban tổ chức vừa đổi sơ đồ/)).toBeVisible()
+    expect(screen.getAllByRole('gridcell')).toHaveLength(8)
+    expect(seat('Hàng A, ghế 1')).toHaveAttribute('aria-selected', 'true')
+    // Tải lại đúng một lần, không lặp mãi.
+    const loads = () => requests.filter(({ path }) => path.endsWith('/layout')).length
+    expect(loads()).toBe(2)
+    await wait(9000)
+    expect(loads()).toBe(2)
+  })
+
   test('ghế vừa được gợi ý mà bị lấy mất thì nút đổi thành tìm lại', async () => {
     const dialog = await openAdvisor()
     fireEvent.click(dialog.getByRole('button', { name: 'Tìm ghế' }))
@@ -657,6 +687,7 @@ test('khách vào trang quản trị thì phải đăng nhập, xong thì về �
 
   expect(await screen.findByRole('heading', { name: 'Quản trị' })).toBeInTheDocument()
   expect(router.state.location.pathname).toBe('/admin')
+  expect(screen.getByRole('link', { name: 'Sân thử' })).toHaveAttribute('href', '/admin/venues/san')
   expect(screen.getByText('Chưa có đơn nào.')).toBeInTheDocument()
   const row = screen.getByRole('rowheader', { name: 'Phim thử' }).parentElement!
   expect(row).toHaveTextContent('80.000')

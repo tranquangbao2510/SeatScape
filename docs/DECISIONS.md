@@ -271,3 +271,27 @@ Các mốc C-value này viết cho sân vận động và mới có nguồn th�
 **Nhận cú bấm bằng một bản ghế nhẹ không vẽ ra,** không dùng hình đang hiện. Nhờ vậy ghế đổi mức chi tiết không ảnh hưởng tới việc chọn ghế.
 
 **Khung nhiều màu nhưng chỉ một chất liệu,** màu ghi vào từng đỉnh cùng với bóng khe kẽ. Cái giá: mọi phần của khung có cùng độ bóng, thép và nhựa không khác nhau nhiều.
+
+## 24/12/2026, sân ngoài trời và trang chỉnh sơ đồ
+
+**Ban tổ chức điền số cho từng khu, backend sinh ra ghế,** không kéo thả từng ghế. Vẫn là bộ sinh ghế, cách chấm điểm và cảnh 3D đang dùng cho hai phòng kia, nên ghế nào cũng có góc nhìn và điểm. Cái giá: không kê được một chiếc ghế lẻ hay một khu có hình lạ.
+
+**Xem trước do backend dựng,** không viết lại công thức ở trình duyệt. Hai nơi cùng tính thì sớm muộn cũng lệch, và người chỉnh sẽ thấy một đằng, lưu ra một nẻo. Cái giá: mỗi lần sửa phải chờ một lượt gọi máy chủ.
+
+**File JSON của sân chỉ dùng cho lần đầu.** Sân nào có mục `prices` trong file thì ban tổ chức chỉnh được, và từ đó database mới là bản đúng. Nếu không thì mỗi lần khởi động, file sẽ đè lên sơ đồ đã chỉnh. Rạp phim và nhà hát vẫn theo file như cũ.
+
+**Bỏ ghế đang giữ hoặc đã bán thì chặn hẳn, dời ghế đó thì hỏi.** Bỏ là người mua mất chỗ. Dời thì họ vẫn có ghế, và ngoài trời có lúc buộc phải dời, nên để người chỉnh tự quyết. Đổi tên khu tính là bỏ khu cũ, vì tên khu in trên vé. Suất đã diễn xong thì không cản.
+
+**Lúc lưu thì khoá bảng `session_seats` trước rồi mới kiểm tra.** Không khoá thì có người giữ ghế ngay sau lúc kiểm tra và trước lúc lưu, thế là ghế của họ mất. Kiểm tra, lưu và cập nhật các suất nằm trong một giao dịch, hỏng ở đâu cũng coi như chưa làm gì. Cái giá: trong lúc lưu, mọi người đang giữ ghế ở mọi suất phải chờ. Việc này hiếm nên chấp nhận được.
+
+**Hai người cùng chỉnh thì người lưu sau bị từ chối.** Mỗi lần đổi, `layout_revision` tăng một. Lưu kèm số cũ thì nhận 409 và phải tải bản mới. Số này cũng được gửi trong `/availability`, nên trang bán vé đang mở biết để tải lại sơ đồ.
+
+**Ghế bị bỏ mà từng bán ở suất đã diễn thì giữ lại với `is_active = false`.** Xoá hẳn thì vé cũ không xem lại được. Thêm lại đúng ghế đó thì dùng lại dòng cũ.
+
+**Giá mới chỉ áp dụng cho ghế còn trống.** Ghế đang giữ hoặc đã bán giữ nguyên giá lúc người mua chọn.
+
+**Giới hạn: 12 khu, 3.000 ghế, cách sân khấu từ 2 m đến 100 m.** Phòng lớn nhất từng đo độ mượt có 2.059 ghế, nên cho nhiều hơn 3.000 là đoán mò. Các con số còn lại tự đặt.
+
+**Nhắc khi có hơn 17 ghế liền nhau,** theo [hướng dẫn sự kiện cộng đồng của City of Wanneroo, Úc](https://www.wanneroo.wa.gov.au/info/20108/public_community_events/372/public_community_events/9). Chỉ nhắc chứ không chặn, vì chưa đối chiếu với quy định của Việt Nam.
+
+**Ghế gấp đổi từ xanh đen sang xanh dương.** Trong cảnh 3D, xanh đen gần như trùng với màu ghế đã bán.

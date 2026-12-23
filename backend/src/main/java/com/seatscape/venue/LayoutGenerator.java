@@ -56,7 +56,7 @@ final class LayoutGenerator {
             boolean overlaps = isInSpaceOf(seat, other) || isInSpaceOf(other, seat);
             if (overlaps && !seat.section().equals(other.section())) {
               throw new IllegalArgumentException(
-                  "Cấu hình khán phòng sai: section %s và %s có ghế chồng lên nhau, ở hàng %s và %s"
+                  "%s và %s có ghế chồng lên nhau, ở hàng %s và %s"
                       .formatted(other.section(), seat.section(), other.row(), seat.row()));
             }
           }

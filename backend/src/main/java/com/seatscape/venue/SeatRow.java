@@ -98,6 +98,8 @@ sealed interface SeatRow {
           y(),
           round(backZ - section.rowDepth()),
           round(backZ),
+          round(section.centerX() - halfWidth()),
+          round(section.centerX() + halfWidth()),
           section.aislesAfterSeat().stream().map(this::aisleAfter).toList());
     }
 
@@ -105,14 +107,18 @@ sealed interface SeatRow {
     public DoubleStream crossings(Point from, Point to) {
       double share = (from.z() - round(z())) / (from.z() - to.z());
       double x = from.x() + share * (to.x() - from.x());
-      double halfWidth = seatX(section.seatsPerRow()) + section.seatSpacing() / 2;
-      boolean hits = share >= 0 && share <= 1 && Math.abs(x) <= halfWidth;
+      boolean hits = share >= 0 && share <= 1 && Math.abs(x - section.centerX()) <= halfWidth();
       return hits ? DoubleStream.of(share) : DoubleStream.empty();
     }
 
-    /** Cả hàng, tính luôn lối đi, được đặt cân giữa trục x = 0. */
+    /** Cả hàng, tính luôn lối đi, được đặt cân hai bên {@code centerX}. */
     private double seatX(int number) {
-      return distanceFromFirstSeat(number) - distanceFromFirstSeat(section.seatsPerRow()) / 2;
+      double middle = distanceFromFirstSeat(section.seatsPerRow()) / 2;
+      return section.centerX() + distanceFromFirstSeat(number) - middle;
+    }
+
+    private double halfWidth() {
+      return (distanceFromFirstSeat(section.seatsPerRow()) + section.seatSpacing()) / 2;
     }
 
     private double distanceFromFirstSeat(int number) {

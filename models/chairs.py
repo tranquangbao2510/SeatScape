@@ -321,5 +321,5 @@ class Chair:
 CHAIRS = {
     "rocker": Chair(rocker, "#b01230", "heather", 0.10, 0.8, 0.9, 0.45),
     "arena": Chair(arena, "#5a3fa6", "weave", 0.045, 1.0, 0.88, 0.42),
-    "folding": Chair(folding, "#2f3a4f", "leather", 0.075, 0.5, 0.5, 0.35),
+    "folding": Chair(folding, "#3f78b8", "leather", 0.075, 0.5, 0.5, 0.35),
 }

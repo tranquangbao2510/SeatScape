@@ -1,22 +1,29 @@
 package com.seatscape.venue;
 
+import com.seatscape.venue.PlanImpact.TakenSeat;
+import com.seatscape.venue.VenueLayouts.EditableVenue;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 @Repository
 class VenueRepository {
 
   private static final int BATCH_SIZE = 500;
+  private static final TypeReference<Map<String, Long>> PRICES = new TypeReference<>() {};
 
   private final JdbcClient jdbc;
   private final JdbcTemplate jdbcTemplate;
@@ -31,16 +38,40 @@ class VenueRepository {
     this.formulas = formulas;
   }
 
+  /** Suất chưa diễn xong. Dùng với {@code event_sessions s} và {@code events e}. */
+  private static final String NOT_OVER =
+      """
+      (s.status = 'ON_SALE'
+       AND s.starts_at + e.duration_minutes * interval '1 minute' > statement_timestamp())
+      """;
+
   /**
+   * @param sectionPrices {@code null} nếu ban tổ chức không được tự chỉnh phòng này
    * @param formulaVersion bản công thức đã chấm số điểm đang lưu, có thể cũ hơn bản đang chạy
    */
   record Venue(
-      String code, String name, LayoutConfig layout, String formulaVersion, List<Seat> seats) {}
+      long id,
+      String code,
+      String name,
+      int revision,
+      LayoutConfig layout,
+      Map<String, Long> sectionPrices,
+      String formulaVersion,
+      List<Seat> seats) {
 
-  /** Một phòng vừa đọc từ file. */
-  record NamedVenue(String code, String name, LayoutConfig layout) {}
+    Venue withLayout(LayoutConfig newLayout, List<Seat> newSeats) {
+      return new Venue(
+          id, code, name, revision, newLayout, sectionPrices, formulaVersion, newSeats);
+    }
+  }
 
-  private record VenueRow(long id, String code, String name, LayoutConfig layout) {}
+  /**
+   * Một phòng sắp được lưu.
+   *
+   * @param sectionPrices có giá theo khu nghĩa là ban tổ chức được tự chỉnh phòng này
+   */
+  record NamedVenue(
+      String code, String name, LayoutConfig layout, Map<String, Long> sectionPrices) {}
 
   record Seat(
       long id,
@@ -52,29 +83,125 @@ class VenueRepository {
       double z,
       double yaw,
       int segment,
-      SeatView view) {}
+      SeatView view) {
+
+    Seat(long id, SeatPosition at, SeatView view) {
+      this(
+          id,
+          at.section(),
+          at.row(),
+          at.number(),
+          at.x(),
+          at.y(),
+          at.z(),
+          at.yaw(),
+          at.segment(),
+          view);
+    }
+  }
+
+  /** Tên ghế. Đổi sơ đồ mà tên còn nguyên thì vẫn là ghế đó. */
+  record SeatKey(String section, String row, int number) {
+    static SeatKey of(Seat seat) {
+      return new SeatKey(seat.section(), seat.row(), seat.number());
+    }
+
+    static SeatKey of(SeatPosition seat) {
+      return new SeatKey(seat.section(), seat.row(), seat.number());
+    }
+  }
+
+  private record Place(double x, double y, double z, double yaw) {}
+
+  /** Ghế đang có người giữ hoặc đã bán ở ít nhất một suất chưa diễn xong. */
+  record Taken(long id, SeatKey key, Place place, boolean isSold) {}
 
   /**
    * Cấu hình và ghế phải cùng một thời điểm, nên hai câu truy vấn dùng chung một ảnh chụp dữ liệu.
    */
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   Optional<Venue> findByCode(String code) {
-    return jdbc.sql("SELECT id, code, name, layout_config FROM venues WHERE code = :code")
+    return jdbc.sql("SELECT * FROM venues WHERE code = :code")
         .param("code", code)
+        .query((rs, rowNum) -> {
+          long id = rs.getLong("id");
+          String prices = rs.getString("section_prices");
+          return new Venue(
+              id,
+              rs.getString("code"),
+              rs.getString("name"),
+              rs.getInt("layout_revision"),
+              json.readValue(rs.getString("layout_config"), LayoutConfig.class),
+              prices == null ? null : json.readValue(prices, PRICES),
+              findFormulaVersion(id),
+              findSeats(id));
+        })
+        .optional();
+  }
+
+  Optional<Venue> findEditable(String code) {
+    return findByCode(code).filter(venue -> venue.sectionPrices() != null);
+  }
+
+  List<EditableVenue> findEditable() {
+    return jdbc.sql(
+            """
+            SELECT code, name,
+                   (SELECT count(*) FROM seats WHERE venue_id = venues.id AND is_active) AS seat_count
+            FROM venues
+            WHERE section_prices IS NOT NULL
+            ORDER BY name
+            """)
         .query((rs, rowNum) ->
-            new VenueRow(
+            new EditableVenue(rs.getString("code"), rs.getString("name"), rs.getInt("seat_count")))
+        .list();
+  }
+
+  List<Taken> findTaken(long venueId) {
+    return jdbc.sql(
+            """
+            SELECT seats.id, section, row_label, seat_number, x, y, z, yaw,
+                   bool_or(state.status = 'SOLD') AS is_sold
+            FROM seats
+            JOIN session_seat_states state ON state.seat_id = seats.id
+            JOIN event_sessions s ON s.id = state.session_id
+            JOIN events e ON e.id = s.event_id
+            WHERE seats.venue_id = :venueId AND state.status <> 'AVAILABLE' AND %s
+            GROUP BY seats.id
+            ORDER BY section, length(row_label), row_label, seat_number
+            """
+                .formatted(NOT_OVER))
+        .param("venueId", venueId)
+        .query((rs, rowNum) ->
+            new Taken(
                 rs.getLong("id"),
-                rs.getString("code"),
-                rs.getString("name"),
-                json.readValue(rs.getString("layout_config"), LayoutConfig.class)))
-        .optional()
-        .map(row ->
-            new Venue(
-                row.code(),
-                row.name(),
-                row.layout(),
-                findFormulaVersion(row.id()),
-                findSeats(row.id())));
+                new SeatKey(
+                    rs.getString("section"), rs.getString("row_label"), rs.getInt("seat_number")),
+                new Place(
+                    rs.getDouble("x"), rs.getDouble("y"), rs.getDouble("z"), rs.getDouble("yaw")),
+                rs.getBoolean("is_sold")))
+        .list();
+  }
+
+  static PlanImpact impactOf(List<SeatPosition> seats, List<Taken> taken) {
+    Map<SeatKey, Place> places = new HashMap<>();
+    for (SeatPosition seat : seats) {
+      places.put(SeatKey.of(seat), new Place(seat.x(), seat.y(), seat.z(), seat.yaw()));
+    }
+    List<TakenSeat> lost = new ArrayList<>();
+    List<TakenSeat> moved = new ArrayList<>();
+    for (Taken seat : taken) {
+      SeatKey key = seat.key();
+      Place place = places.get(key);
+      if (seat.place().equals(place)) continue;
+      (place == null ? lost : moved)
+          .add(new TakenSeat(key.section(), key.row(), key.number(), seat.isSold()));
+    }
+    return new PlanImpact(lost, moved);
+  }
+
+  List<SeatView> score(LayoutConfig layout) {
+    return SeatScorer.score(layout, formulas.forType(layout.type()));
   }
 
   /** Mọi ghế của một phòng luôn được chấm cùng lúc, nên xem một ghế là đủ. */
@@ -96,7 +223,7 @@ class VenueRepository {
             """
             SELECT *
             FROM seats JOIN seat_views ON seat_views.seat_id = seats.id
-            WHERE venue_id = :venueId
+            WHERE venue_id = :venueId AND is_active
             ORDER BY section, length(row_label), row_label, seat_number
             """)
         .param("venueId", venueId)
@@ -131,50 +258,89 @@ class VenueRepository {
         rs.getInt("score"));
   }
 
-  /** Lưu được hết các phòng, hoặc không phòng nào. */
+  /**
+   * Từ đây tới hết giao dịch, ai muốn giữ hay mua ghế thì phải chờ. Khoá cả bảng để không khoá từng
+   * ghế chéo thứ tự với họ.
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  void lockSeats() {
+    jdbc.sql("LOCK TABLE session_seats IN EXCLUSIVE MODE").update();
+  }
+
+  /**
+   * Lưu được hết các phòng đọc từ file, hoặc không phòng nào. Phòng mà ban tổ chức tự chỉnh thì giữ
+   * sơ đồ và giá đang có trong database, file chỉ dùng cho lần đầu.
+   */
   @Transactional
   void saveAll(List<NamedVenue> loaded) {
-    // Có thể đã có người đang giữ ghế. Cho họ chờ, để không khoá ghế chéo thứ tự với họ.
-    jdbc.sql("LOCK TABLE session_seats IN EXCLUSIVE MODE").update();
-    loaded.forEach(this::save);
+    lockSeats();
+    for (NamedVenue venue : loaded) {
+      Optional<Venue> edited =
+          venue.sectionPrices() == null ? Optional.empty() : findEditable(venue.code());
+      save(
+          edited
+              .map(
+                  it -> new NamedVenue(venue.code(), venue.name(), it.layout(), it.sectionPrices()))
+              .orElse(venue));
+    }
   }
 
   /**
    * Lưu khán phòng và làm cho bảng ghế khớp với cấu hình. Ghế còn trong cấu hình thì giữ nguyên id,
-   * ghế không còn thì bị xoá. Điểm nhìn được chấm lại từ đầu.
+   * ghế không còn thì bị bỏ. Điểm nhìn được chấm lại từ đầu. Phải gọi {@link #lockSeats} trước.
    */
-  private void save(NamedVenue venue) {
+  @Transactional(propagation = Propagation.MANDATORY)
+  void save(NamedVenue venue) {
     LayoutConfig layout = venue.layout();
     long venueId =
         jdbc.sql(
                 """
-                INSERT INTO venues (code, name, type, layout_config)
-                VALUES (:code, :name, :type, :layout::jsonb)
+                INSERT INTO venues (code, name, type, layout_config, section_prices)
+                VALUES (:code, :name, :type, :layout::jsonb, :prices::jsonb)
                 ON CONFLICT (code) DO UPDATE
                 SET name = excluded.name,
                     type = excluded.type,
-                    layout_config = excluded.layout_config
+                    layout_config = excluded.layout_config,
+                    section_prices = excluded.section_prices,
+                    layout_revision = venues.layout_revision + CASE
+                      WHEN (venues.layout_config, venues.section_prices)
+                           IS DISTINCT FROM (excluded.layout_config, excluded.section_prices)
+                      THEN 1 ELSE 0 END
                 RETURNING id
                 """)
             .param("code", venue.code())
             .param("name", venue.name())
             .param("type", layout.type().name())
             .param("layout", json.writeValueAsString(layout))
+            .param(
+                "prices",
+                venue.sectionPrices() == null
+                    ? null
+                    : json.writeValueAsString(venue.sectionPrices()),
+                Types.VARCHAR)
             .query(Long.class)
             .single();
 
     List<SeatPosition> seats = LayoutGenerator.seats(layout);
-    deleteSeatsNotIn(venue.code(), venueId, seats);
+    if (!impactOf(seats, findTaken(venueId)).lost().isEmpty()) {
+      throw new IllegalStateException(
+          venue.code() + ".json: không bỏ bớt ghế được, vì có ghế đã bán hoặc đang có người giữ");
+    }
+    removeSeatsNotIn(venueId, seats);
     upsertSeats(venueId, seats);
     replaceViews(venueId, layout, seats);
   }
 
-  private void deleteSeatsNotIn(String code, long venueId, List<SeatPosition> seats) {
+  /**
+   * Rút ghế khỏi các suất chưa diễn xong. Suất đã diễn thì để nguyên, nên ghế nào từng nằm trong
+   * suất đã diễn thì chỉ ẩn đi chứ không xoá.
+   */
+  private void removeSeatsNotIn(long venueId, List<SeatPosition> seats) {
     List<Long> removed =
         jdbc.sql(
                 """
                 SELECT id FROM seats
-                WHERE venue_id = :venueId
+                WHERE venue_id = :venueId AND is_active
                   AND (section, row_label, seat_number) NOT IN (
                     SELECT * FROM unnest(:sections::text[], :rows::text[], :numbers::integer[]))
                 """)
@@ -187,21 +353,26 @@ class VenueRepository {
     if (removed.isEmpty()) return;
 
     Long[] ids = removed.toArray(Long[]::new);
-    // Chưa ai mua hay giữ thì ghế rút khỏi các suất được. Đã có người mua thì phải giữ lại ghế.
     jdbc.sql(
             """
             DELETE FROM session_seats
-            WHERE seat_id = ANY(:ids)
-              AND (status = 'AVAILABLE' OR (status = 'HELD' AND hold_expires_at <= statement_timestamp()))
+            USING event_sessions s JOIN events e ON e.id = s.event_id
+            WHERE s.id = session_seats.session_id AND seat_id = ANY(:ids) AND %s
+              AND (session_seats.status = 'AVAILABLE'
+                   OR (session_seats.status = 'HELD' AND hold_expires_at <= statement_timestamp()))
+            """
+                .formatted(NOT_OVER))
+        .param("ids", ids)
+        .update();
+    jdbc.sql("UPDATE seats SET is_active = false WHERE id = ANY(:ids)").param("ids", ids).update();
+    jdbc.sql(
+            """
+            DELETE FROM seats
+            WHERE id = ANY(:ids)
+              AND NOT EXISTS (SELECT FROM session_seats WHERE seat_id = seats.id)
             """)
         .param("ids", ids)
         .update();
-    try {
-      jdbc.sql("DELETE FROM seats WHERE id = ANY(:ids)").param("ids", ids).update();
-    } catch (DataIntegrityViolationException e) {
-      throw new IllegalStateException(
-          code + ".json: không bỏ bớt ghế được, vì có ghế đã bán hoặc đang có người giữ", e);
-    }
   }
 
   private void upsertSeats(long venueId, List<SeatPosition> seats) {
@@ -211,9 +382,10 @@ class VenueRepository {
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT (venue_id, section, row_label, seat_number) DO UPDATE
         SET x = excluded.x, y = excluded.y, z = excluded.z, yaw = excluded.yaw,
-            segment_no = excluded.segment_no
-        WHERE (seats.x, seats.y, seats.z, seats.yaw, seats.segment_no) IS DISTINCT FROM
-              (excluded.x, excluded.y, excluded.z, excluded.yaw, excluded.segment_no)
+            segment_no = excluded.segment_no, is_active = true
+        WHERE (seats.x, seats.y, seats.z, seats.yaw, seats.segment_no, seats.is_active)
+              IS DISTINCT FROM
+              (excluded.x, excluded.y, excluded.z, excluded.yaw, excluded.segment_no, true)
         """,
         seats,
         BATCH_SIZE,
@@ -239,8 +411,8 @@ class VenueRepository {
         .param("venueId", venueId)
         .update();
 
-    ScoringFormula formula = formulas.forType(layout.type());
-    List<SeatView> views = SeatScorer.score(layout, formula);
+    String formulaVersion = formulas.forType(layout.type()).version();
+    List<SeatView> views = score(layout);
     List<Object[]> rows = new ArrayList<>(seats.size());
     for (int i = 0; i < seats.size(); i++) {
       SeatPosition seat = seats.get(i);
@@ -258,7 +430,7 @@ class VenueRepository {
             view.scores().elevationAngle(),
             view.scores().cValueMm(),
             view.score(),
-            formula.version(),
+            formulaVersion,
             venueId,
             seat.section(),
             seat.row(),

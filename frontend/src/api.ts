@@ -24,7 +24,7 @@ const csrfToken = () => /(?:^|; )XSRF-TOKEN=([^;]*)/.exec(document.cookie)?.[1]
  * đọc được, để backend biết yêu cầu đến từ chính trang này.
  */
 async function send(
-  method: 'POST' | 'DELETE',
+  method: 'POST' | 'PUT' | 'DELETE',
   path: string,
   body?: URLSearchParams | object,
   signal?: AbortSignal,
@@ -49,5 +49,8 @@ async function send(
 
 export const post = (path: string, body?: URLSearchParams | object, signal?: AbortSignal) =>
   send('POST', path, body, signal)
+
+export const put = (path: string, body: object, signal?: AbortSignal) =>
+  send('PUT', path, body, signal)
 
 export const del = (path: string, signal?: AbortSignal) => send('DELETE', path, undefined, signal)

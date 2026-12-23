@@ -20,9 +20,17 @@ public sealed interface Tier {
   /**
    * @param frontZ mép phía màn hình
    * @param backZ mép phía cuối phòng
+   * @param leftX mép trái của khu ghế. Trong nhà thì bậc vẫn trải ra tới tường
    */
   record Straight(
-      String section, String row, double y, double frontZ, double backZ, List<Aisle> aisles)
+      String section,
+      String row,
+      double y,
+      double frontZ,
+      double backZ,
+      double leftX,
+      double rightX,
+      List<Aisle> aisles)
       implements Tier {
 
     /** Lối đi cắt ngang hàng ghế, {@code x} là đường giữa lối đi. */

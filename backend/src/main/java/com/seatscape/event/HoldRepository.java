@@ -42,12 +42,18 @@ public class HoldRepository {
    * Tình trạng ghế của một suất, theo mắt một người. Ghế không có trong {@code held}, {@code sold}
    * hay {@code myHold} là còn trống.
    *
+   * @param layoutRevision sơ đồ phòng đang ở bản nào. Khác bản đã tải thì phải tải lại sơ đồ và giá
    * @param maxSeats mỗi người giữ được mấy ghế
    * @param held ghế người khác đang giữ
    * @param myHold {@code null} nếu không giữ ghế nào
    */
   public record Availability(
-      boolean onSale, int maxSeats, List<Long> held, List<Long> sold, Hold myHold) {}
+      boolean onSale,
+      int layoutRevision,
+      int maxSeats,
+      List<Long> held,
+      List<Long> sold,
+      Hold myHold) {}
 
   /**
    * @param total đồng Việt Nam
@@ -89,7 +95,7 @@ public class HoldRepository {
    */
   @Transactional(readOnly = true)
   public Optional<Availability> findAvailability(long sessionId, Long userId) {
-    return isOnSale(sessionId).map(onSale -> readAvailability(sessionId, userId, onSale));
+    return findSale(sessionId).map(sale -> readAvailability(sessionId, userId, sale));
   }
 
   /**
@@ -107,9 +113,9 @@ public class HoldRepository {
       throw new IllegalArgumentException("Phải chọn từ 1 đến %d ghế".formatted(maxSeats));
     }
     lock(sessionId, userId, seatIds);
-    Optional<Boolean> onSale = isOnSale(sessionId);
-    if (onSale.isEmpty()) return Optional.empty();
-    if (!onSale.get()) throw new NotOnSaleException();
+    Optional<Sale> sale = findSale(sessionId);
+    if (sale.isEmpty()) return Optional.empty();
+    if (!sale.get().isOn()) throw new NotOnSaleException();
 
     List<LockedSeat> locked = readLocked(sessionId, userId, seatIds);
     List<LockedSeat> wanted = locked.stream().filter(seat -> seatIds.contains(seat.id())).toList();
@@ -139,7 +145,7 @@ public class HoldRepository {
         .param("sessionId", sessionId)
         .param("seatIds", seatIds.toArray(Long[]::new))
         .update();
-    return Optional.of(readAvailability(sessionId, userId, true));
+    return Optional.of(readAvailability(sessionId, userId, sale.get()));
   }
 
   /**
@@ -151,7 +157,7 @@ public class HoldRepository {
   public Optional<Availability> releaseAll(long sessionId, long userId) {
     lock(sessionId, userId, Set.of());
     release(sessionId, userId);
-    return isOnSale(sessionId).map(onSale -> readAvailability(sessionId, userId, onSale));
+    return findSale(sessionId).map(sale -> readAvailability(sessionId, userId, sale));
   }
 
   /**
@@ -250,15 +256,22 @@ public class HoldRepository {
         .update();
   }
 
-  private Optional<Boolean> isOnSale(long sessionId) {
+  private record Sale(boolean isOn, int layoutRevision) {}
+
+  private Optional<Sale> findSale(long sessionId) {
     return jdbc.sql(
-            "SELECT %s FROM event_sessions s WHERE s.id = :id".formatted(EventRepository.ON_SALE))
+            """
+            SELECT %s AS is_on, v.layout_revision
+            FROM event_sessions s JOIN venues v ON v.id = s.venue_id
+            WHERE s.id = :id
+            """
+                .formatted(EventRepository.ON_SALE))
         .param("id", sessionId)
-        .query(Boolean.class)
+        .query((rs, rowNum) -> new Sale(rs.getBoolean("is_on"), rs.getInt("layout_revision")))
         .optional();
   }
 
-  private Availability readAvailability(long sessionId, Long userId, boolean onSale) {
+  private Availability readAvailability(long sessionId, Long userId, Sale sale) {
     record Seat(long id, long price, boolean isSold, boolean isMine, long msLeft) {}
     List<Seat> seats =
         jdbc.sql(
@@ -282,7 +295,8 @@ public class HoldRepository {
             .list();
     List<Seat> mine = seats.stream().filter(Seat::isMine).toList();
     return new Availability(
-        onSale,
+        sale.isOn(),
+        sale.layoutRevision(),
         maxSeats,
         seats.stream().filter(seat -> !seat.isSold() && !seat.isMine()).map(Seat::id).toList(),
         seats.stream().filter(Seat::isSold).map(Seat::id).toList(),
