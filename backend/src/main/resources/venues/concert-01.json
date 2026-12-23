@@ -10,6 +10,7 @@
       {
         "code": "Sàn",
         "shape": "STRAIGHT",
+        "seatType": "ARENA",
         "rows": 18,
         "seatsPerRow": 30,
         "firstRowY": 0,
@@ -23,6 +24,7 @@
       {
         "code": "Tầng 1",
         "shape": "ARC",
+        "seatType": "ARENA",
         "rows": 8,
         "firstRowY": 1,
         "firstRowRadius": 25,
@@ -36,6 +38,7 @@
       {
         "code": "Tầng 2",
         "shape": "ARC",
+        "seatType": "ARENA",
         "rows": 6,
         "firstRowY": 5,
         "firstRowRadius": 32.2,

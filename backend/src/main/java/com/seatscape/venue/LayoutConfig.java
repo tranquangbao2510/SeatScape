@@ -28,7 +28,6 @@ public record LayoutConfig(
   private static final int MAX_ROWS = 100;
   private static final int MAX_SEATS_PER_ROW = 200;
   private static final double MIN_ROW_DEPTH = 0.6;
-  private static final double MIN_SEAT_SPACING = 0.4;
 
   public LayoutConfig {
     require(version == SUPPORTED_VERSION, "version phải là " + SUPPORTED_VERSION);
@@ -82,6 +81,8 @@ public record LayoutConfig(
   public sealed interface Section {
     String code();
 
+    SeatType seatType();
+
     int rows();
 
     /** Độ cao sàn của hàng đầu. */
@@ -107,6 +108,7 @@ public record LayoutConfig(
    */
   public record StraightSection(
       String code,
+      SeatType seatType,
       int rows,
       int seatsPerRow,
       double firstRowY,
@@ -119,7 +121,8 @@ public record LayoutConfig(
       implements Section {
 
     public StraightSection {
-      String at = requireCommon(code, rows, firstRowY, rowDepth, riserHeight, seatSpacing);
+      String at =
+          requireCommon(code, seatType, rows, firstRowY, rowDepth, riserHeight, seatSpacing);
       require(
           seatsPerRow >= 1 && seatsPerRow <= MAX_SEATS_PER_ROW,
           at + "seatsPerRow phải từ 1 đến " + MAX_SEATS_PER_ROW);
@@ -147,6 +150,7 @@ public record LayoutConfig(
    */
   public record ArcSection(
       String code,
+      SeatType seatType,
       int rows,
       double firstRowY,
       double firstRowRadius,
@@ -162,7 +166,8 @@ public record LayoutConfig(
     private static final double MAX_SWEEP = 180;
 
     public ArcSection {
-      String at = requireCommon(code, rows, firstRowY, rowDepth, riserHeight, seatSpacing);
+      String at =
+          requireCommon(code, seatType, rows, firstRowY, rowDepth, riserHeight, seatSpacing);
       requirePositive(firstRowRadius, at + "firstRowRadius");
       requirePositive(sweepDegrees, at + "sweepDegrees");
       require(sweepDegrees <= MAX_SWEEP, at + "sweepDegrees không được quá " + MAX_SWEEP);
@@ -203,6 +208,7 @@ public record LayoutConfig(
   /** Kiểm tra phần chung của mọi khu. Trả về đoạn đầu của câu báo lỗi. */
   private static String requireCommon(
       String code,
+      SeatType seatType,
       int rows,
       double firstRowY,
       double rowDepth,
@@ -210,11 +216,12 @@ public record LayoutConfig(
       double seatSpacing) {
     require(code != null && !code.isBlank(), "section thiếu code");
     String at = "section " + code + ": ";
+    require(seatType != null, at + "thiếu seatType");
     require(rows >= 1 && rows <= MAX_ROWS, at + "rows phải từ 1 đến " + MAX_ROWS);
     requireNotNegative(firstRowY, at + "firstRowY");
     requireAtLeast(rowDepth, MIN_ROW_DEPTH, at + "rowDepth");
     requireNotNegative(riserHeight, at + "riserHeight");
-    requireAtLeast(seatSpacing, MIN_SEAT_SPACING, at + "seatSpacing");
+    requireAtLeast(seatSpacing, seatType.minSpacing(), at + "seatSpacing của ghế " + seatType);
     return at;
   }
 

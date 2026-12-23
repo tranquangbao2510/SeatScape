@@ -1,8 +1,32 @@
 # Tiến độ
 
-**Task hiện tại:** T9 đã đạt nghiệm thu.
+**Task hiện tại:** nâng cấp giao diện, bắt đầu từ ghế 3D. T0 đến T9 đã đạt nghiệm thu.
 
-**Task kế tiếp:** T10.
+**Task kế tiếp:** sân khấu ngoài trời và trang chỉnh sơ đồ cho ban tổ chức. T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
+
+## Ghế 3D mới, 24/12/2026
+
+| Việc | Bằng chứng |
+|---|---|
+| Rạp phim dùng ghế nệm đỏ kiểu Liberty Rocker, nhà hát dùng ghế cố định, ghế gấp để sẵn cho sân ngoài trời | Khai báo bằng `seatType` theo từng khu, test API kiểm tra từng khu |
+| Cấu hình phòng cũ trong database vẫn đọc được | Test nâng cấp database từ bản trước khi có concert |
+| Phòng 2.059 ghế không nặng thêm nhiều | Đếm số tam giác mỗi khung hình, bảng dưới |
+
+| Góc nhìn ở Nhà hát Sóng Đêm | Số tam giác |
+|---|---|
+| Ghế cũ, chỉ tính riêng ghế, mọi góc | 1,34 triệu |
+| Toàn cảnh | 1,07 triệu |
+| Ngồi ở Tầng 2, F60 | 1,27 triệu |
+| Ngồi giữa sàn, J14, góc nặng nhất trong các góc đã thử | 1,51 triệu |
+
+Test: 191 test backend, 149 test giao diện, 27 test trên trình duyệt, chạy qua trên máy cloud (Linux) với backend và PostgreSQL thật.
+
+**Chưa làm:**
+- Chưa đo FPS trên máy Windows, và chưa chạy lại test ở đó. Lệnh đo: `node perf/fps.mjs concert-01 1536x864 1.25`, lần đo trước với ghế cũ là 60 FPS.
+- Chưa thử trên điện thoại thật.
+- Chưa có ChatGPT và Gemini soi chéo, vì hai công cụ này chạy trên máy Windows.
+- Ghế gấp chưa có phòng nào dùng.
+
 
 ## T9. Tư vấn chọn ghế, 23/12/2026
 

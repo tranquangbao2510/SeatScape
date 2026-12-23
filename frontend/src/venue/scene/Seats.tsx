@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
-import { Color, MathUtils, Matrix4, MeshStandardMaterial, type InstancedMesh } from 'three'
+import { Color } from 'three'
 import { TAKEN_SEATS, type TakenStatus } from '../takenSeats'
 import { bandOf } from '../seatView'
-import type { Seat } from '../venueLayout'
-import type { SeatModel } from './seatModel'
+import type { Seat, VenueLayout } from '../venueLayout'
+import { SeatField } from './seatField'
+import type { SeatModels } from './useSeatModels'
 
 const SELECTED = new Color('#35e0c8')
 const HOVERED = new Color('#ff8fa0')
@@ -14,8 +15,8 @@ const HOVERED_SCORE = new Color('#ffffff')
 const MAX_CLICK_TRAVEL = 8
 
 type Props = {
-  seats: Seat[]
-  model: SeatModel
+  layout: VenueLayout
+  models: SeatModels
   selectedSeats: Seat[]
   taken?: ReadonlyMap<number, TakenStatus>
   hoveredSeat: Seat | null
@@ -25,12 +26,50 @@ type Props = {
   onToggle: (seat: Seat) => void
 }
 
-/** Vẽ mọi ghế bằng InstancedMesh: card đồ hoạ nhận hình một lần rồi lặp lại ở từng vị trí. */
 export function Seats(props: Props) {
-  const { model, selectedSeats, taken, hoveredSeat, showsScores } = props
-  // Khán giả và camera thường ở phía sau nhìn tới, nên vẽ hàng sau cùng trước. Chỗ nào ghế gần đã
-  // che thì card đồ hoạ bỏ qua ghế xa, khỏi tô rồi lại tô đè.
-  const seats = useMemo(() => props.seats.toReversed(), [props.seats])
+  const { layout, models, selectedSeats, taken, hoveredSeat, showsScores } = props
+  const fields = useMemo(
+    () =>
+      [...models].map(([seatType, model]) => {
+        const sections = new Set(
+          layout.sections.filter((it) => it.seatType === seatType).map((it) => it.code),
+        )
+        // Khán giả và camera thường ở phía sau nhìn tới, nên vẽ hàng sau cùng trước. Chỗ nào ghế
+        // gần đã che thì card đồ hoạ bỏ qua ghế xa, khỏi tô rồi lại tô đè.
+        const seats = layout.seats.filter((seat) => sections.has(seat.section)).reverse()
+        return new SeatField(seats, model)
+      }),
+    [layout, models],
+  )
+  const getThree = useThree((three) => three.get)
+  useEffect(() => {
+    const { scene, invalidate } = getThree()
+    // Chạy ngay trước khi vẽ, sau khi camera đã dời xong, nên khung hình nào cũng đúng mức chi tiết.
+    scene.onBeforeRender = (_renderer, _scene, camera) => {
+      fields.forEach((field) => field.update(camera.position))
+    }
+    invalidate()
+    return () => {
+      scene.onBeforeRender = () => {}
+      fields.forEach((field) => field.dispose())
+    }
+  }, [fields, getThree])
+
+  useLayoutEffect(() => {
+    const selected = new Set(selectedSeats)
+    const color = new Color()
+    for (const field of fields) {
+      field.setColors((seat) => {
+        const status = taken?.get(seat.id)
+        if (status) return color.set(TAKEN_SEATS[status].color)
+        if (selected.has(seat)) return SELECTED
+        if (seat === hoveredSeat) return showsScores ? HOVERED_SCORE : HOVERED
+        return showsScores ? color.set(bandOf(seat.view.score).color) : field.fabricColor
+      })
+    }
+    getThree().invalidate()
+  }, [fields, selectedSeats, taken, hoveredSeat, showsScores, getThree])
+
   const { interactive, onHover, onToggle } = props
   const canvas = useThree((three) => three.gl.domElement)
   /** Ghế dưới con trỏ lúc vừa nhấn xuống. Kéo đi thì bỏ, dù sau đó có kéo ngược về chỗ cũ. */
@@ -49,7 +88,8 @@ export function Seats(props: Props) {
   const seatAt = (event: ThreeEvent<MouseEvent>) => {
     // Tia từ con trỏ xuyên qua nhiều ghế. Chỉ ghế gần mắt nhất được nhận.
     event.stopPropagation()
-    return event.instanceId === undefined ? undefined : seats[event.instanceId]
+    const field = fields.find((it) => it.hitMesh === event.object)
+    return event.instanceId === undefined ? undefined : field?.seats[event.instanceId]
   }
   const handlers = interactive && {
     onPointerMove: (event: ThreeEvent<PointerEvent>) => {
@@ -69,105 +109,13 @@ export function Seats(props: Props) {
     },
   }
   return (
-    <group {...handlers}>
-      {model.map((part, index) =>
-        part.isFabric ? (
-          <FabricPart
-            key={index}
-            seats={seats}
-            part={part}
-            selectedSeats={selectedSeats}
-            taken={taken}
-            hoveredSeat={hoveredSeat}
-            showsScores={showsScores}
-          />
-        ) : (
-          <SeatPart key={index} seats={seats} part={part} />
-        ),
-      )}
-    </group>
-  )
-}
-
-type Part = SeatModel[number]
-
-/** Vẽ ghế trước sàn và tường, để không phải tô phần bị ghế che. */
-const BEFORE_ROOM = -1
-
-/** Ghế thứ i trong `seats` là bản sao thứ i của mesh. */
-function usePlacedSeats(seats: Seat[], part: Part) {
-  const meshRef = useRef<InstancedMesh>(null)
-  const invalidate = useThree((three) => three.invalidate)
-
-  useLayoutEffect(() => {
-    const mesh = meshRef.current
-    if (!mesh) return
-    const matrix = new Matrix4()
-    seats.forEach((seat, i) => {
-      matrix.makeRotationY(MathUtils.degToRad(seat.yaw)).setPosition(seat.x, seat.y, seat.z)
-      mesh.setMatrixAt(i, matrix)
-    })
-    mesh.instanceMatrix.needsUpdate = true
-    mesh.computeBoundingSphere()
-    invalidate()
-  }, [seats, part, invalidate])
-
-  return meshRef
-}
-
-function SeatPart({ seats, part }: { seats: Seat[]; part: Part }) {
-  const meshRef = usePlacedSeats(seats, part)
-  return (
-    <instancedMesh
-      ref={meshRef}
-      args={[part.geometry, part.material, seats.length]}
-      renderOrder={BEFORE_ROOM}
-    />
-  )
-}
-
-type FabricProps = Pick<
-  Props,
-  'seats' | 'selectedSeats' | 'taken' | 'hoveredSeat' | 'showsScores'
-> & {
-  part: Part
-}
-
-/** Phần vải đổi màu theo trạng thái và điểm của từng ghế. */
-function FabricPart({ seats, part, selectedSeats, taken, hoveredSeat, showsScores }: FabricProps) {
-  const meshRef = usePlacedSeats(seats, part)
-  const invalidate = useThree((three) => three.invalidate)
-  // Màu của từng ghế được nhân với màu chất liệu, nên chất liệu phải trắng thì màu mới ra đúng.
-  const material = useMemo(() => {
-    const white = part.material.clone()
-    if (white instanceof MeshStandardMaterial) white.color.set('white')
-    return white
-  }, [part])
-  useEffect(() => () => material.dispose(), [material])
-
-  useLayoutEffect(() => {
-    const mesh = meshRef.current
-    if (!mesh) return
-    const normal =
-      part.material instanceof MeshStandardMaterial ? part.material.color : new Color('white')
-    const selected = new Set(selectedSeats)
-    const color = new Color()
-    seats.forEach((seat, i) => {
-      const status = taken?.get(seat.id)
-      if (status) mesh.setColorAt(i, color.set(TAKEN_SEATS[status].color))
-      else if (selected.has(seat)) mesh.setColorAt(i, SELECTED)
-      else if (seat === hoveredSeat) mesh.setColorAt(i, showsScores ? HOVERED_SCORE : HOVERED)
-      else mesh.setColorAt(i, showsScores ? color.set(bandOf(seat.view.score).color) : normal)
-    })
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
-    invalidate()
-  }, [meshRef, seats, part, material, selectedSeats, taken, hoveredSeat, showsScores, invalidate])
-
-  return (
-    <instancedMesh
-      ref={meshRef}
-      args={[part.geometry, material, seats.length]}
-      renderOrder={BEFORE_ROOM}
-    />
+    <>
+      {fields.map((field, index) => (
+        <group key={index}>
+          <primitive object={field.group} />
+          <primitive object={field.hitMesh} {...handlers} />
+        </group>
+      ))}
+    </>
   )
 }

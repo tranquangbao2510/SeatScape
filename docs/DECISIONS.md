@@ -42,9 +42,9 @@
 
 ## 22/12/2026, model ghế
 
-**Ghế dựng bằng script Blender (`models/seat.py`), không nặn tay.** Muốn đổi thì sửa số rồi chạy lại, và Git thấy được đã sửa gì. Cái giá: khó làm các chi tiết tự do như vải nhăn.
+**Ghế dựng bằng script Blender (thư mục `models`), không nặn tay.** Muốn đổi thì sửa số rồi chạy lại, và Git thấy được đã sửa gì. Cái giá: khó làm các chi tiết tự do như vải nhăn.
 
-**Tối đa 800 tam giác một ghế,** có test giữ giới hạn này. Bản hiện tại có 652, ghế khối cũ có 960. Phòng 2.000 ghế là hơn 1,3 triệu tam giác, vẫn hai lần vẽ cho toàn bộ ghế.
+(Đã thay ngày 24/12/2026, xem mục cuối.) **Tối đa 800 tam giác một ghế,** có test giữ giới hạn này. Bản hiện tại có 652, ghế khối cũ có 960. Phòng 2.000 ghế là hơn 1,3 triệu tam giác, vẫn hai lần vẽ cho toàn bộ ghế.
 
 **Bóng ở khe kẽ được tính sẵn trong Blender và lưu vào màu của từng đỉnh,** nên lúc chạy web không tốn thêm phép tính hay ảnh nào. Cái giá: bóng này không đổi khi đèn trong phòng đổi.
 
@@ -257,3 +257,17 @@ Các mốc C-value này viết cho sân vận động và mới có nguồn th�
 **Giới hạn số lần hỏi AI nằm trong bộ nhớ của backend:** mỗi người 6 lần mỗi phút và 100 lần mỗi ngày, cả app 400 lần mỗi ngày. Khởi động lại là đếm lại từ đầu. Khách chưa đăng nhập được đếm theo địa chỉ mạng, mà sau một proxy thì mọi khách có chung một địa chỉ. T10 đưa lên mạng phải cấu hình để backend thấy địa chỉ thật.
 
 **60 câu tiếng Việt để đo AI do ChatGPT và Gemini viết, mỗi bên 30 câu,** không bên nào được xem lời dặn AI. Lời dặn viết xong trước khi đọc các câu này. Tự viết đề rồi tự chấm thì điểm cao mà vô nghĩa. Điểm yếu còn lại: đây là câu do máy viết, chưa phải câu của người dùng thật.
+
+## 24/12/2026, ghế 3D mới
+
+**Mẫu ghế khai báo theo từng khu (`seatType`), không theo cả phòng.** Một nơi diễn có thể vừa có ghế cố định vừa có ghế gấp kê thêm. Rạp phim dùng `ROCKER`, nhà hát dùng `ARENA`, `FOLDING` để dành cho sân tự dựng. Backend chỉ biết tên mẫu và khoảng cách tối thiểu, còn hình nằm ở frontend.
+
+**Mỗi ghế có ba mức chi tiết, chọn theo khoảng cách tới mắt:** 9.000 tam giác khi cách dưới 2,5 m, 1.800 khi dưới 5,5 m, còn lại là 500. Vẽ kỹ hết 2.059 ghế là hơn 18 triệu tam giác. Số lần vẽ tăng từ 2 lên tối đa 12 cho mỗi mẫu ghế. Mức chi tiết được chọn ngay trước lúc vẽ, và chỉ chép lại danh sách ghế khi có ghế đổi mức, nên ngồi yên nhìn quanh thì không tốn thêm gì.
+
+**Hai ghế cạnh nhau dùng chung tay vịn và chân bên.** Mỗi ghế chỉ vẽ phần bên trái, ghế cuối dãy có thêm phần bên phải. Vẽ cả hai bên cho mọi ghế thì hai tay vịn trùng khít nhau, vừa tốn gấp đôi vừa nhấp nháy khi hai ghế khác màu. Cái giá: chọn một ghế thì chỉ tay vịn bên trái đổi màu theo.
+
+**Lưng ghế có tấm ốp vải.** Góc toàn cảnh nhìn phòng từ phía sau. Lưng đen hết thì không thấy ghế nào đang chọn, đã bán hay điểm bao nhiêu.
+
+**Nhận cú bấm bằng một bản ghế nhẹ không vẽ ra,** không dùng hình đang hiện. Nhờ vậy ghế đổi mức chi tiết không ảnh hưởng tới việc chọn ghế.
+
+**Khung nhiều màu nhưng chỉ một chất liệu,** màu ghi vào từng đỉnh cùng với bóng khe kẽ. Cái giá: mọi phần của khung có cùng độ bóng, thép và nhựa không khác nhau nhiều.

@@ -27,6 +27,9 @@ public class VenueLayouts {
         layout.eyeHeight(),
         layout.focus(),
         layout.stage(),
+        layout.sections().stream()
+            .map(section -> new VenueLayoutResponse.Section(section.code(), section.seatType()))
+            .toList(),
         venue.formulaVersion(),
         LayoutGenerator.tiers(layout),
         venue.seats());

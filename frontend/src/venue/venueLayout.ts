@@ -75,6 +75,9 @@ export type Seat = {
   view: SeatView
 }
 
+/** Mẫu ghế của một khu: ghế rạp phim, ghế cố định trong nhà hát, ghế gấp của sân tự dựng. */
+export type SeatType = 'ROCKER' | 'ARENA' | 'FOLDING'
+
 export type VenueLayout = {
   code: string
   name: string
@@ -83,6 +86,7 @@ export type VenueLayout = {
   focus: Focus
   /** `null` nếu là rạp phim. */
   stage: StageSize | null
+  sections: { code: string; seatType: SeatType }[]
   /** Điểm ghế được tính bằng bản công thức nào. */
   formulaVersion: string
   tiers: Tier[]

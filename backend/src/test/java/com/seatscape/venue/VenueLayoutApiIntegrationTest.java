@@ -39,6 +39,9 @@ class VenueLayoutApiIntegrationTest {
     var body = assertThat(response).bodyJson();
     body.extractingPath("$.type").isEqualTo("CINEMA");
     body.extractingPath("$.focus.width").isEqualTo(12.0);
+    body.extractingPath("$.sections").asArray().hasSize(1);
+    body.extractingPath("$.sections[0].code").isEqualTo("MAIN");
+    body.extractingPath("$.sections[0].seatType").isEqualTo("ROCKER");
     body.extractingPath("$.seats.length()").isEqualTo(150);
     body.extractingPath("$.tiers.length()").isEqualTo(10);
     body.extractingPath("$.seats[0].row").isEqualTo("A");
@@ -60,6 +63,8 @@ class VenueLayoutApiIntegrationTest {
     var body = assertThat(response).bodyJson();
     body.extractingPath("$.type").isEqualTo("CONCERT");
     body.extractingPath("$.stage.height").isEqualTo(1.5);
+    body.extractingPath("$.sections[*].code").asArray().containsExactly("Sàn", "Tầng 1", "Tầng 2");
+    body.extractingPath("$.sections[*].seatType").asArray().containsOnly("ARENA");
     body.extractingPath("$.formulaVersion").isEqualTo("concert-1");
     body.extractingPath("$.tiers.length()").isEqualTo(32);
     body.extractingPath("$.tiers[0].shape").isEqualTo("STRAIGHT");

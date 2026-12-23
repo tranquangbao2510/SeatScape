@@ -8,7 +8,7 @@ import { Room } from './Room'
 import { roomSize } from './roomSize'
 import { SeatMarkers } from './SeatMarkers'
 import { Seats } from './Seats'
-import { useSeatModel } from './useSeatModel'
+import { useSeatModels } from './useSeatModels'
 
 type Props = {
   layout: VenueLayout
@@ -38,7 +38,7 @@ export default function VenueScene({
   onToggle,
 }: Props) {
   const room = useMemo(() => roomSize(layout), [layout])
-  const seatModel = useSeatModel()
+  const seatModels = useSeatModels(layout.sections)
   // Ghế có thể đã chọn sẵn từ sơ đồ 2D. Nhãn gắn vào lúc khung vẽ chưa xong thì không bao giờ hiện.
   const [isReady, setIsReady] = useState(false)
   return (
@@ -54,8 +54,8 @@ export default function VenueScene({
       <directionalLight position={[4, 12, 14]} intensity={1.6} color="#ffe2c4" />
       <Room layout={layout} room={room} />
       <Seats
-        seats={layout.seats}
-        model={seatModel}
+        layout={layout}
+        models={seatModels}
         selectedSeats={selectedSeats}
         taken={taken}
         hoveredSeat={hoveredSeat}

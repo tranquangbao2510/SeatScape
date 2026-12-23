@@ -15,7 +15,7 @@ export function pixelOf(seat: Seat, layout: VenueLayout) {
   camera.lookAt(target)
   camera.updateMatrixWorld()
   // Nửa trên của lưng ghế, chỗ không bị ghế nào che. Ghế ở khán đài cong quay theo `yaw`.
-  const back = new Vector3(0, 0.95, 0.25).applyAxisAngle(
+  const back = new Vector3(0, 0.82, 0.2).applyAxisAngle(
     new Vector3(0, 1, 0),
     MathUtils.degToRad(seat.yaw),
   )

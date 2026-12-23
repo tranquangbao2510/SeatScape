@@ -3,7 +3,7 @@
 //   node perf/fps.mjs concert-01 1920x1080 1
 //
 // Mở Chrome thật, kéo chuột liên tục để cảnh phải vẽ lại, rồi ghi khoảng cách giữa các khung hình.
-// Chỉ đếm khung nào thật sự có vẽ ghế. Đừng thu nhỏ hay che cửa sổ Chrome trong lúc đo.
+// Chỉ đếm khung nào thật sự có vẽ cảnh. Đừng thu nhỏ hay che cửa sổ Chrome trong lúc đo.
 //
 // Bình thường Chrome chờ màn hình nên không vượt quá 60 FPS trên màn hình 60 Hz. Thêm
 // --khong-gioi-han để bỏ việc chờ, xem máy còn dư sức bao nhiêu.
@@ -30,22 +30,32 @@ try {
     deviceScaleFactor: Number(density),
   })
   const layout = await (await page.request.get(`${url}/api/venues/${venue}/layout`)).json()
-  await page.addInitScript((seatCount) => {
+  await page.addInitScript(() => {
     window.draws_ = 0
+    window.triangles_ = 0
     const prototype = WebGL2RenderingContext.prototype
-    // Số bản sao đứng ngay sau tham số cuối của lệnh vẽ thường. Đèn và bậc thang có ít bản sao hơn.
-    for (const [name, countAt] of [
-      ['drawElementsInstanced', 4],
-      ['drawArraysInstanced', 3],
+    // Three.js xoá khung hình đúng một lần trước khi vẽ cảnh.
+    const clear = prototype.clear
+    prototype.clear = function (...args) {
+      window.draws_++
+      window.triangles_ = 0
+      return clear.apply(this, args)
+    }
+    // Vị trí của số đỉnh, rồi của số bản sao trong tham số của từng lệnh vẽ.
+    for (const [name, verticesAt, copiesAt] of [
+      ['drawElements', 1],
+      ['drawArrays', 2],
+      ['drawElementsInstanced', 1, 4],
+      ['drawArraysInstanced', 2, 3],
     ]) {
       const draw = prototype[name]
       prototype[name] = function (...args) {
-        if (args[countAt] === seatCount) window.draws_++
+        window.triangles_ += (args[verticesAt] / 3) * (copiesAt ? args[copiesAt] : 1)
         return draw.apply(this, args)
       }
     }
     window.addEventListener('pointerdown', (event) => (window.pointer_ = event.pointerId), true)
-  }, layout.seats.length)
+  })
   await page.goto(`${url}/venues/${venue}`)
   await page.locator('canvas').waitFor()
   await page.waitForTimeout(3000)
@@ -122,10 +132,13 @@ async function measure(page, name) {
     { width, height, duration: SECONDS * 1000 },
   )
   await page.mouse.up()
-  if (times.length < 10) throw new Error(`${name}: chỉ thấy ${times.length} khung có vẽ ghế`)
+  if (times.length < 10) throw new Error(`${name}: chỉ thấy ${times.length} khung có vẽ cảnh`)
   const gaps = times.slice(1).map((time, i) => time - times[i])
   gaps.sort((a, b) => a - b)
   const at = (share) => gaps[Math.floor((gaps.length - 1) * share)].toFixed(1)
   const fps = ((gaps.length * 1000) / (times.at(-1) - times[0])).toFixed(1)
-  console.log(`${name}: ${fps} FPS, giữa ${at(0.5)} ms, 95% dưới ${at(0.95)} ms`)
+  const triangles = Math.round(await page.evaluate(() => window.triangles_)).toLocaleString('vi-VN')
+  console.log(
+    `${name}: ${fps} FPS, giữa ${at(0.5)} ms, 95% dưới ${at(0.95)} ms, ${triangles} tam giác`,
+  )
 }

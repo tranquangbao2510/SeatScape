@@ -135,15 +135,25 @@ Kết quả ghi vào `docs/danh-gia-ai.md`.
 
 Các mốc điểm và trọng số nằm trong `backend/src/main/resources/scoring`: `cinema.json` cho rạp phim, `concert.json` cho concert. `weight` là phần trăm của tiêu chí trong điểm tổng, bốn số cộng lại phải bằng 100. `curve` là các mốc "số đo bằng `at` thì được `score` điểm", ở giữa hai mốc thì tính theo đường thẳng. Rạp phim chấm cỡ màn hình (`horizontalAngle`), concert chấm khoảng cách (`distance`). Sửa xong thì đổi luôn `version`, tắt rồi bật lại backend, sau đó tải lại trang.
 
-## Đổi hình ghế
+## Đổi mẫu ghế
 
-Ghế được dựng bằng script `models/seat.py` chạy trong [Blender](https://www.blender.org/download/) 5.2 trở lên, xuất ra `frontend/src/venue/scene/seat.glb`. File này đã có sẵn trong repo, chỉ cần Blender khi muốn sửa ghế. Sửa số trong script rồi đứng ở `D:\seatscape` chạy (đổi đường dẫn cho đúng chỗ cài Blender):
+Mỗi khu ghế trong `backend/src/main/resources/venues` chọn mẫu ghế bằng `seatType`:
+
+| `seatType` | Ghế | Khoảng cách tối thiểu (`seatSpacing`) |
+|---|---|---|
+| `ROCKER` | Ghế rạp phim nệm đỏ | 0,6 m |
+| `ARENA` | Ghế cố định trong nhà hát | 0,6 m |
+| `FOLDING` | Ghế gấp khung thép | 0,5 m |
+
+Sửa xong thì tắt rồi bật lại backend.
+
+Hình ghế được dựng bằng script trong thư mục `models`, chạy trong [Blender](https://www.blender.org/download/) 5.2 trở lên, xuất ra `frontend/src/venue/scene/seats`. Các file này đã có sẵn trong repo, chỉ cần Blender khi muốn sửa ghế. Sửa số trong `models/chairs.py` rồi đứng ở `D:\seatscape` chạy (đổi đường dẫn cho đúng chỗ cài Blender, mất khoảng 2 phút):
 
 ```powershell
-& "D:\Blender 5.2\blender.exe" --background --factory-startup --python-exit-code 1 --python models/seat.py
+& "D:\Blender 5.2\blender.exe" --background --factory-startup --python-exit-code 1 --python models/seats.py
 ```
 
-Tải lại trang để xem ghế mới. Đừng sửa tay file `.glb`, lần chạy script sau sẽ ghi đè.
+Chỉ muốn dựng lại một ghế thì thêm tên vào cuối, ví dụ `-- rocker`. Tải lại trang để xem ghế mới. Đừng sửa tay file `.glb`, lần chạy script sau sẽ ghi đè.
 
 ## Kiểm tra code
 

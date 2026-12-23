@@ -27,6 +27,7 @@ export function cinemaLayout(rows: number): VenueLayout {
     eyeHeight: 1.2,
     focus: { x: 0, y: 3, z: 0, width: 10, height: 4 },
     stage: null,
+    sections: [{ code: 'MAIN', seatType: 'ROCKER' }],
     formulaVersion: 'test-1',
     tiers: indexes.map((i) => ({
       shape: 'STRAIGHT',
@@ -62,6 +63,7 @@ export function concertLayout(): VenueLayout {
     type: 'CONCERT',
     focus: { x: 0, y: 2.5, z: -2, width: 14, height: 2 },
     stage: { width: 18, depth: 10, height: 1.5 },
+    sections: sections.map((i) => ({ code: `Tầng ${i + 1}`, seatType: 'ARENA' })),
     tiers: sections.map((i) => ({
       shape: 'ARC',
       section: `Tầng ${i + 1}`,

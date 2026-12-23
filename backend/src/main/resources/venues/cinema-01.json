@@ -9,6 +9,7 @@
       {
         "code": "MAIN",
         "shape": "STRAIGHT",
+        "seatType": "ROCKER",
         "rows": 10,
         "seatsPerRow": 15,
         "firstRowY": 0,

@@ -28,7 +28,8 @@ class LayoutGeneratorTest {
   }
 
   private static Section section(String code, int rows, int seatsPerRow, Integer... aisles) {
-    return new StraightSection(code, rows, seatsPerRow, 0, 6, 1.1, 0.3, 0.6, List.of(aisles), 1.2);
+    return new StraightSection(
+        code, SeatType.ROCKER, rows, seatsPerRow, 0, 6, 1.1, 0.3, 0.6, List.of(aisles), 1.2);
   }
 
   static LayoutConfig concert(Section... sections) {
@@ -43,7 +44,7 @@ class LayoutGeneratorTest {
 
   /** Nửa vòng tròn chia hai múi. */
   private static ArcSection halfCircle(String code, int rows, double radius) {
-    return new ArcSection(code, rows, 2, radius, 1, 0.5, 180, 2, 1, 1);
+    return new ArcSection(code, SeatType.ROCKER, rows, 2, radius, 1, 0.5, 180, 2, 1, 1);
   }
 
   @Test
@@ -154,7 +155,7 @@ class LayoutGeneratorTest {
 
   @Test
   void curvedTiersTouchEachOtherAndHaveAislesBetweenBlocks() {
-    var section = new ArcSection("Vòng", 2, 0, 10, 1, 0.5, 120, 3, 0.6, 1.2);
+    var section = new ArcSection("Vòng", SeatType.ROCKER, 2, 0, 10, 1, 0.5, 120, 3, 0.6, 1.2);
     List<Tier> tiers = LayoutGenerator.tiers(concert(section));
 
     assertThat(tiers)
@@ -174,7 +175,8 @@ class LayoutGeneratorTest {
         .hasMessageContaining("Tầng 1");
 
     // Hàng của khu này nằm xen giữa hai hàng của khu kia.
-    var interleaved = new StraightSection("Tầng 1", 2, 4, 0, 6.55, 1.1, 0, 0.6, List.of(), 1.2);
+    var interleaved =
+        new StraightSection("Tầng 1", SeatType.ROCKER, 2, 4, 0, 6.55, 1.1, 0, 0.6, List.of(), 1.2);
     assertThatThrownBy(
             () -> LayoutGenerator.requireNoOverlap(concert(section("Sàn", 3, 4), interleaved)))
         .hasMessageContaining("chồng lên nhau");
@@ -189,8 +191,11 @@ class LayoutGeneratorTest {
     "1, 0.8, 6.59, true",
   })
   void leavesEverySeatItsOwnSpace(int seats, double spacing, double backZ, boolean overlaps) {
-    var front = new StraightSection("Trước", 1, seats, 0, 6, 1, 0, spacing, List.of(), 1.2);
-    var back = new StraightSection("Sau", 1, 1, 0, backZ, 1, 0, 0.6, List.of(), 1.2);
+    var front =
+        new StraightSection(
+            "Trước", SeatType.ROCKER, 1, seats, 0, 6, 1, 0, spacing, List.of(), 1.2);
+    var back =
+        new StraightSection("Sau", SeatType.ROCKER, 1, 1, 0, backZ, 1, 0, 0.6, List.of(), 1.2);
     var check = assertThatCode(() -> LayoutGenerator.requireNoOverlap(concert(front, back)));
     if (overlaps) {
       check.hasMessageContaining("chồng lên nhau");
@@ -222,10 +227,23 @@ class LayoutGeneratorTest {
         .hasMessageContaining("stage");
     // Múi 90 độ ở bán kính 1 chỉ dài 1,57 m, không đủ một ghế 1 m và lối đi 1 m.
     assertThatThrownBy(() -> halfCircle("Vòng", 1, 1)).hasMessageContaining("múi");
-    assertThatThrownBy(() -> new ArcSection("Vòng", 1, 0, 9, 1, 0, 181, 1, 0.6, 1))
+    assertThatThrownBy(() -> new ArcSection("Vòng", SeatType.ROCKER, 1, 0, 9, 1, 0, 181, 1, 0.6, 1))
         .hasMessageContaining("sweepDegrees");
-    assertThatThrownBy(() -> new ArcSection("Vòng", 1, 0, 90, 1, 0, 180, 1, 0.6, 1))
+    assertThatThrownBy(
+            () -> new ArcSection("Vòng", SeatType.ROCKER, 1, 0, 90, 1, 0, 180, 1, 0.6, 1))
         .hasMessageContaining("hàng cuối");
+  }
+
+  @Test
+  void keepsSeatsFarEnoughApartForTheirModel() {
+    assertThatCode(() -> rowOf(SeatType.FOLDING, 0.5)).doesNotThrowAnyException();
+    assertThatThrownBy(() -> rowOf(SeatType.ROCKER, 0.5)).hasMessageContaining("seatSpacing");
+    assertThatThrownBy(() -> rowOf(SeatType.ARENA, 0.59)).hasMessageContaining("seatSpacing");
+    assertThatThrownBy(() -> rowOf(null, 0.6)).hasMessageContaining("seatType");
+  }
+
+  private static Section rowOf(SeatType seatType, double spacing) {
+    return new StraightSection("Sàn", seatType, 1, 4, 0, 6, 1, 0, spacing, List.of(), 1.2);
   }
 
   private static LayoutConfig cinemaWith(Focus focus, Stage stage, Section... sections) {

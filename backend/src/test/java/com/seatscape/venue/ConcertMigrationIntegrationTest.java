@@ -49,6 +49,7 @@ class ConcertMigrationIntegrationTest {
       assertThat(layout.sections())
           .extracting(section -> section.code())
           .containsExactly("Trước", "Sau");
+      assertThat(layout.sections()).allMatch(section -> section.seatType() == SeatType.ROCKER);
       assertThat(layout.sections())
           .allMatch(section -> section instanceof StraightSection && section.firstRowY() == 0);
     }
