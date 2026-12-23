@@ -139,6 +139,16 @@ Câu dặn AI nằm trong `backend/src/main/resources/advisor/huong-dan-ai.txt`.
 
 Kết quả ghi vào `docs/danh-gia-ai.md`.
 
+## Đo lại chất lượng gợi ý ghế
+
+So gợi ý của app với chọn ngẫu nhiên và chọn ghế rẻ nhất, trên các phòng giả lập có seed cố định. Không gọi AI, không đụng dữ liệu của app. Đứng ở `D:\seatscape\backend`:
+
+```powershell
+.\mvnw.cmd test "-Dtest=SeatAdvisorEvaluation"
+```
+
+Kết quả ghi vào `docs/danh-gia-goi-y-bang.md` và `docs/danh-gia-goi-y.csv.gz`. Cách đo và nhận xét: [docs/danh-gia-goi-y.md](docs/danh-gia-goi-y.md).
+
 ## Đổi công thức chấm điểm
 
 Các mốc điểm và trọng số nằm trong `backend/src/main/resources/scoring`: `cinema.json` cho rạp phim, `concert.json` cho concert. `weight` là phần trăm của tiêu chí trong điểm tổng, bốn số cộng lại phải bằng 100. `curve` là các mốc "số đo bằng `at` thì được `score` điểm", ở giữa hai mốc thì tính theo đường thẳng. Rạp phim chấm cỡ màn hình (`horizontalAngle`), concert chấm khoảng cách (`distance`). Sửa xong thì đổi luôn `version`, tắt rồi bật lại backend, sau đó tải lại trang.
