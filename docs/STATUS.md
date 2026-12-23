@@ -1,8 +1,32 @@
 # Tiến độ
 
-**Task hiện tại:** nâng cấp giao diện: ghế 3D, sân ngoài trời, trang chỉnh sơ đồ, phần giới hạn số lần gọi, phần sửa lỗi mua vé, phần mua vé thử như khách lạ và phần đo gợi ý ghế đã có code, còn phần kiểm tra trên máy Windows. T0 đến T9 đã đạt nghiệm thu.
+**Task hiện tại:** nâng cấp giao diện: ghế 3D, sân ngoài trời, trang chỉnh sơ đồ, phần giới hạn số lần gọi, phần sửa lỗi mua vé, phần mua vé thử như khách lạ, phần đo gợi ý ghế và giao diện mới của cả app đã có code, còn phần kiểm tra trên máy Windows. Giao diện mới chờ duyệt rồi mới gộp. T0 đến T9 đã đạt nghiệm thu.
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
+
+## Giao diện mới của cả app, 24/12/2026
+
+Sửa 26 chỗ xấu hoặc khó hiểu ghi lại lúc mua vé thử, rồi làm lại trang chủ, chọn suất, chọn ghế, thanh toán và vé cho cùng một kiểu. Không đổi luồng mua vé, backend và database.
+
+| Chỗ cũ | Bây giờ |
+|---|---|
+| Điện thoại 360 x 640: chữ và nút che gần hết phòng 3D, nút chính nằm dưới mép màn hình | Phòng nằm trọn phía trên thanh mua vé. Nút chính và đồng hồ giữ ghế luôn thấy, kể cả máy 320 x 568 và khi xoay ngang |
+| Muốn biết giá phải bấm từng ghế | Sơ đồ 2D tô màu theo giá, có chú thích khu nào giá bao nhiêu |
+| Nút chính mờ, bấm vào im lặng | Bấm thì nói vì sao chưa đi tiếp được |
+| Đang giữ ghế mà ra trang khác thì không nơi nào nhắc | Có dòng nhắc kèm đồng hồ và đường quay lại |
+| Trang chọn ghế không có đường đổi suất | Có link "Đổi suất" |
+| Đang ngồi thử, bấm nút lùi thì rời trang | Nút lùi là đứng dậy |
+| Poster là màu chuyển với một hình tròn | Mỗi sự kiện mẫu có tranh riêng. Trang chủ cho xem thử góc nhìn từ ba ghế |
+| Trang trả tiền hẹp, vé là ô mã QR trơn | Tóm tắt đơn nằm cạnh phần trả tiền. Vé giống tờ vé giấy, in được |
+
+Các chỗ nhỏ hơn: xem mật khẩu vừa gõ, giữ lại email khi đổi giữa đăng nhập và tạo tài khoản, lời nhắc bằng tiếng Việt, ngân sách nhận "500k" và "1 triệu", Enter là tìm, suất hết ghế trông khác suất còn ghế, đơn hỏng tách khỏi vé, ghế liền nhau dùng chung một nhãn trong 3D.
+
+Test: 198 test giao diện, 32 test trên trình duyệt, chạy qua trên máy cloud (Linux) với backend và PostgreSQL thật. Chữ ở các trang chính đạt độ tương phản 4,5:1 (chữ lớn 3:1), đo bằng script trên trình duyệt, chưa tính chữ đè lên ảnh và cảnh 3D. Ở Nhà hát Sóng Đêm, góc toàn cảnh, mỗi khung hình 3D vẽ đúng bằng số tam giác và số lệnh vẽ của bản cũ.
+
+**Chưa làm:**
+- Chưa đo FPS và chạy test trên máy Windows, chưa thử điện thoại thật, chưa có ChatGPT và Gemini soi chéo.
+- Trang quản trị và trang chỉnh sơ đồ chỉ đổi màu và chữ theo kiểu mới, không xếp lại.
+- Sự kiện mới chưa có tranh riêng thì dùng chung hình hàng ghế.
 
 ## Đo chất lượng gợi ý ghế, 24/12/2026
 

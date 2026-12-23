@@ -353,3 +353,23 @@ Các mốc C-value này viết cho sân vận động và mới có nguồn th�
 **Ghế đã bán được giả lập mà không dùng điểm của ghế.** Dùng điểm thì coi như đã giả định người mua nghĩ giống công thức.
 
 **Không sửa thuật toán theo kết quả đo.** Sửa cho hợp đúng các phòng này thì số đẹp lên mà không chứng minh được gì. Muốn sửa thì đo lại bằng seed mới và ghi rõ là đã xem kết quả cũ.
+
+## 24/12/2026, giao diện mới
+
+**Màu xanh ngọc chỉ dành cho ghế mình chọn và nút chính.** Nhìn vào là biết cái nào của mình và bấm vào đâu để đi tiếp. Các nút đang bật khác dùng màu trắng.
+
+**Sơ đồ 2D mặc định tô theo giá, cảnh 3D mặc định giữ màu vải ghế.** Sơ đồ dùng để so chỗ và so tiền. Cảnh 3D dùng để thấy phòng thật ra sao. Cả hai đều bật tắt được.
+
+**Phân biệt ghế không chỉ bằng màu:** ghế mình chọn có dấu tick, ghế đang có người giữ và ghế đã bán có ký hiệu riêng. Khu giá nào cũng có chữ trong chú thích.
+
+**Trên điện thoại, thanh mua vé cao cố định và cảnh 3D chỉ vẽ ở phần còn lại.** Để cảnh nằm dưới thanh như bản máy tính thì khán đài bị che. Cao cố định thì chọn ghế hay hiện đồng hồ cũng không làm phòng nhảy chỗ.
+
+**Ngồi thử thêm một mục vào lịch sử trình duyệt.** Người dùng điện thoại quen bấm lùi để thoát thứ vừa mở. Đổi qua ghế khác thì thay mục cũ, nên lùi một cái luôn là đứng dậy.
+
+**Dòng nhắc đang giữ ghế nhớ suất trong trình duyệt, rồi hỏi lại máy chủ.** Không thêm API nào. Cái giá: giữ ghế ở máy này thì máy kia không nhắc.
+
+**Tranh sự kiện vẽ bằng SVG ngay trong code, tìm theo tên sự kiện.** Không phải xin phép dùng ảnh và nét ở mọi cỡ màn hình. Đổi tên sự kiện mẫu thì sửa tên trong `posters/art.ts`.
+
+**Ba ảnh ở trang chủ chụp từ chính cảnh 3D của app,** không mở cảnh 3D thật ở đó, để trang chủ nhẹ. Sửa sân khấu hay ghế ở nhà hát thì chụp lại.
+
+**Phông Phudu cho tiêu đề, Be Vietnam Pro cho chữ thường.** Cả hai có đủ dấu tiếng Việt, giấy phép mở OFL, và nằm trong app chứ không tải từ Google.

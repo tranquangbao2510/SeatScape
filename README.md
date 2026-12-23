@@ -72,7 +72,7 @@ Chờ tới khi thấy dòng `Started SeatScapeApplication`.
 npm.cmd run dev
 ```
 
-**4.** Mở <http://localhost:5173> (hoặc địa chỉ Vite in ra, nếu đã đổi `FRONTEND_PORT`). Phải thấy danh sách sự kiện. Chọn một sự kiện, chọn suất, rồi chọn ghế: bấm vào ghế để chọn, bấm "Xem từ ..." để ngồi thử, bấm Esc để quay lại. Bấm "Tô màu theo điểm" để xem chỗ nào ngồi đẹp. Bấm "Sơ đồ 2D" để xem phòng từ trên xuống: lăn chuột để phóng to, kéo để dời, hoặc dùng phím mũi tên và phím cách. Trình duyệt nhớ lựa chọn này cho lần mở sau.
+**4.** Mở <http://localhost:5173> (hoặc địa chỉ Vite in ra, nếu đã đổi `FRONTEND_PORT`). Phải thấy danh sách sự kiện. Chọn một sự kiện, chọn suất, rồi chọn ghế: bấm vào ghế để chọn, bấm "Xem từ ..." để ngồi thử, bấm Esc hoặc nút lùi của trình duyệt để đứng dậy. Bấm "Tô màu theo điểm" để xem chỗ nào ngồi đẹp. Bấm "Sơ đồ 2D" để xem phòng từ trên xuống, tô màu theo giá: lăn chuột để phóng to, kéo để dời, hoặc dùng phím mũi tên và phím cách. Trình duyệt nhớ lựa chọn này cho lần mở sau.
 
 Bấm "Giữ ghế" (phải đăng nhập) thì các ghế đang chọn được giữ trong 10 phút, người khác không lấy được. Bỏ giữ rồi giữ lại ngay thì dùng tiếp thời gian còn lại. Giữ hết 10 phút thì phải chờ 1 phút mới giữ lại được đúng các ghế đó. Muốn thử cảnh giành ghế thì mở thêm một cửa sổ ẩn danh và đăng nhập bằng tài khoản khác.
 
@@ -194,7 +194,7 @@ Test backend tự bật một PostgreSQL riêng rồi tắt, không đụng dữ
 | `Không thấy ...\pg_ctl.exe` | Sửa `PG_BIN` trong `.env` |
 | `Không bật được database` | Xem `.pgdata\server.log`. Thường do cổng 5433 đang bị dùng, đổi `DB_PORT` trong `.env` |
 | Backend báo `Connection refused` | Database chưa bật hoặc đã tắt, chạy lại `node scripts/db.mjs start` |
-| Trang báo "Không gọi được backend" | Backend chưa chạy hoặc chưa khởi động xong, đợi rồi bấm "Tải lại" |
+| Trang báo "Không kết nối được tới máy chủ" | Backend chưa chạy hoặc chưa khởi động xong, đợi rồi bấm "Tải lại" |
 | Backend dừng với lỗi có tên file `.json` | Sửa mục được nêu trong file đó, ở `backend/src/main/resources/venues` hoặc `events` |
 | Backend dừng với lỗi `Cần đủ ADMIN_EMAIL và ADMIN_PASSWORD` | Điền cả hai trong `.env`, hoặc bỏ trống cả hai |
 | Backend dừng với lỗi nhắc tới `GEMINI_API_KEY` | Điền key trong `.env`, hoặc đổi `AI_PROVIDER=none` |
