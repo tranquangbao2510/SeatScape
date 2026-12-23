@@ -123,7 +123,7 @@ Với bản miễn phí, Google có thể dùng nội dung gửi lên để cả
 
 Muốn tắt thì đổi lại `AI_PROVIDER=none`. Muốn đổi model thì thêm dòng `GEMINI_MODEL=...`.
 
-Câu dặn AI nằm trong `backend/src/main/resources/advisor/huong-dan-ai.txt`. Sửa xong thì đo lại tỉ lệ hiểu đúng trên 60 câu mẫu, đứng ở `D:\seatscape\backend` (khoảng 5 phút, tốn 60 lượt gọi):
+Câu dặn AI nằm trong `backend/src/main/resources/advisor/huong-dan-ai.txt`. Sửa xong thì đo lại tỉ lệ hiểu đúng trên 60 câu mẫu, đứng ở `D:\seatscape\backend` (khoảng 5 phút, tốn ít nhất 60 lượt gọi):
 
 ```powershell
 .\mvnw.cmd test "-Dtest=WishParserEvaluation"

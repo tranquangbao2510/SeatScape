@@ -50,8 +50,15 @@ class WishParserEvaluation {
 
   /**
    * @param actual {@code null} nếu gọi AI mấy lần đều hỏng
+   * @param failedCalls số lần gọi hỏng trước khi được
    */
-  record Result(String writer, String text, ParsedWishes expected, ParsedWishes actual, long ms) {
+  record Result(
+      String writer,
+      String text,
+      ParsedWishes expected,
+      ParsedWishes actual,
+      int failedCalls,
+      long ms) {
 
     boolean isRight(Function<ParsedWishes, Object> field) {
       return actual != null && Objects.equals(field.apply(actual), field.apply(expected));
@@ -105,6 +112,7 @@ class WishParserEvaluation {
 
   private static Result ask(WishParser parser, Example example) throws InterruptedException {
     ParsedWishes actual = null;
+    int failedCalls = 0;
     long ms = 0;
     for (int attempt = 0; attempt < ATTEMPTS && actual == null; attempt++) {
       Thread.sleep(PAUSE_MS * (attempt + 1));
@@ -113,10 +121,12 @@ class WishParserEvaluation {
         actual = parser.parse(SentenceReader.withoutContacts(example.text()));
       } catch (AiUnavailableException e) {
         System.out.println(e.getMessage());
+        failedCalls++;
       }
       ms = (System.nanoTime() - start) / 1_000_000;
     }
-    return new Result(example.writer(), example.text(), example.expected(), actual, ms);
+    return new Result(
+        example.writer(), example.text(), example.expected(), actual, failedCalls, ms);
   }
 
   private static String report(String model, List<Result> results) {
@@ -132,11 +142,13 @@ class WishParserEvaluation {
     FIELDS.forEach((name, field) -> addRow(text, name, results, writers, r -> r.isRight(field)));
     addRow(text, "**Đúng hết cả câu**", results, writers, Result::isAllRight);
 
+    long failedFirst = results.stream().filter(result -> result.failedCalls() > 0).count();
     long failed = results.stream().filter(result -> result.actual() == null).count();
     long[] times = results.stream().mapToLong(Result::ms).sorted().toArray();
     text.append(
-        "\nGọi mãi không được: %d câu. Thời gian trả lời: một nửa số câu dưới %d ms, chậm nhất %d ms.\n"
-            .formatted(failed, times[times.length / 2], times[times.length - 1]));
+        "\nLần gọi đầu bị lỗi hoặc quá chậm: %d câu. App không gọi lại mà bảo người dùng điền bộ lọc, còn ở đây thì gọi tối đa %d lần để đo được khả năng hiểu. Gọi mãi không được: %d câu. Thời gian trả lời: một nửa số câu dưới %d ms, chậm nhất %d ms.\n"
+            .formatted(
+                failedFirst, ATTEMPTS, failed, times[times.length / 2], times[times.length - 1]));
 
     text.append(
         "\n## Các câu hiểu sai\n\n| Câu | Trường | Đúng ra là | AI hiểu là |\n|---|---|---|---|\n");

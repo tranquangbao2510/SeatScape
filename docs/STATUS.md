@@ -1,8 +1,8 @@
 # Tiến độ
 
-**Task hiện tại:** T9. Phần tư vấn chạy được, còn thiếu số đo tỉ lệ AI hiểu đúng vì chưa có API key.
+**Task hiện tại:** T9 đã đạt nghiệm thu.
 
-**Task kế tiếp:** đo xong thì tới T10.
+**Task kế tiếp:** T10.
 
 ## T9. Tư vấn chọn ghế, 23/12/2026
 
@@ -11,15 +11,23 @@
 | Không gợi ý ghế đã bán hay vượt ngân sách | Test 3.000 phòng ngẫu nhiên, so với cách thử hết mọi nhóm ghế. Test qua API với giá thật của phòng 2.059 ghế, 20 mức ngân sách, tính cho cả nhóm và cho mỗi vé |
 | Nhóm ngồi cùng không bị lối đi cắt ngang | Cùng test ngẫu nhiên ở trên, phòng nào cũng có lối đi |
 | Tắt AI vẫn dùng được | Test trên trình duyệt chạy với AI tắt. Test API cho các kiểu AI hỏng: trả lỗi, trả sai khuôn, quá chậm |
-| Có ít nhất 50 câu tiếng Việt và báo cáo tỉ lệ đúng từng trường | Đã có 60 câu và chương trình đo (`WishParserEvaluation`). **Chưa đo**, cần API key của Gemini |
+| Có ít nhất 50 câu tiếng Việt và báo cáo tỉ lệ đúng từng trường | 60 câu, đo hai lần với Gemini thật: 58 rồi 59 câu đúng hết mọi trường. Trường kém nhất đúng 58/60. Bảng của lần sau: [danh-gia-ai.md](danh-gia-ai.md) |
 
 Test: 190 test backend, 142 test giao diện, 27 test trên trình duyệt, chạy qua trên máy Windows với backend thật. Có vài test giao diện rớt ngẫu nhiên khi máy bận, vì bấm nút trước khi React chạy xong effect. Đã sửa trong `test-setup.ts` cho mọi test, tái hiện được lúc chưa sửa và chạy lại nhiều lần thì qua hết.
+
+**Đo AI:** gọi từ máy trên cloud, bản miễn phí, không sửa lời dặn AI giữa hai lần đo. Mỗi lần có 7 trên 60 câu mà lần gọi đầu bị Gemini báo bận (503) hoặc quá 8 giây. Ba câu từng bị hiểu sai:
+- "bon minh 4 nguoi di xem show tam 800k...": không hỏi lại mà tự coi 800k là giá mỗi vé.
+- "Co ghe nao tam 1 trieu ngoi gan san khau ko ban oi": tự coi là đi một mình.
+- "Tầm 400 cành...": hiểu thành 400 triệu thay vì 400 nghìn.
 
 **Rà soát chéo:**
 - ChatGPT soi backend, 12 điểm. Đã sửa: AI đọc sai ngân sách thì thành không giới hạn, lỗi của AI có thể chép câu người dùng vào log, số 0 và 1 được hiểu nhầm thành lựa chọn trong bộ lọc, che thiếu số điện thoại bàn và che lố cả số tiền, một người có thể dùng hết lượt của cả ngày, tính toán chiếm kết nối database, hai nhóm đáng tiền ngang nhau bị xếp sai vì sai số, vài test quá dễ qua.
 - Gemini soi giao diện, 14 điểm. Đã sửa: câu trả lời cũ về muộn làm nút bật lại sớm, sửa câu trong lúc AI đang đọc mà vẫn điền theo câu cũ, Esc đóng hộp làm người đang ngồi thử đứng dậy, ô tiền hiểu sai "500.00", lăn chuột làm đổi số người, lời giải thích sai khi đi một mình, nút "Đóng" bị cuộn mất, vùng chạm nhỏ trên điện thoại, máy không có 3D thì sơ đồ không kéo tới ghế vừa chọn.
 
 **Biết trước, chưa xử lý:**
+- Gemini báo bận thì app không gọi lại, người dùng phải bấm lại hoặc điền bộ lọc. Lúc đo là khoảng 1 trên 8 câu.
+- Cùng một câu, AI có thể lúc hiểu đúng lúc hiểu sai. Người dùng phải nhìn lại bộ lọc đã điền.
+- 60 câu đo là do ChatGPT và Gemini viết, câu của người dùng thật có thể khó hơn.
 - Cho ngồi tách thì chỉ tìm các nhóm quây gần nhau, xem DECISIONS.
 - Khách chưa đăng nhập ở sau cùng một proxy bị tính chung lượt hỏi AI. Phải xử lý ở T10.
 - Ai cũng gọi được phần tìm ghế, chưa giới hạn số lần. Mỗi lần tìm trong phòng 2.059 ghế mất dưới 0,1 giây. Nên làm chung với giới hạn số lần thử mật khẩu ở T10.
