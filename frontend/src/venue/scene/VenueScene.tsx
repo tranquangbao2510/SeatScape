@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import type { Seat, VenueLayout } from '../venueLayout'
 import { CameraRig } from './CameraRig'
@@ -35,11 +35,14 @@ export default function VenueScene({
 }: Props) {
   const room = useMemo(() => roomSize(layout), [layout])
   const seatModel = useSeatModel()
+  // Ghế có thể đã chọn sẵn từ sơ đồ 2D. Nhãn gắn vào lúc khung vẽ chưa xong thì không bao giờ hiện.
+  const [isReady, setIsReady] = useState(false)
   return (
     // demand: đứng yên thì không vẽ lại, đỡ nóng máy và tốn pin.
     <Canvas
       frameloop="demand"
       dpr={[1, 2]}
+      onCreated={() => setIsReady(true)}
       camera={{ fov: OVERVIEW_FOV, near: 0.1, far: drawDistance(room) }}
     >
       <color attach="background" args={['#0d0e16']} />
@@ -57,7 +60,7 @@ export default function VenueScene({
         onHover={onHover}
         onToggle={onToggle}
       />
-      {viewedSeat === null && <SeatMarkers seats={selectedSeats} />}
+      {isReady && viewedSeat === null && <SeatMarkers seats={selectedSeats} />}
       <CameraRig
         layout={layout}
         room={room}

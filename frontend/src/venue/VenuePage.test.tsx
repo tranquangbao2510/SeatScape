@@ -10,10 +10,17 @@ import { VenuePage } from './VenuePage'
 vi.mock('./hasWebGL')
 // jsdom không có WebGL. Hình 3D thật được kiểm tra ở e2e/venue.spec.ts.
 vi.mock('./scene/VenueScene', () => ({
-  default: ({ layout, viewedSeat, showsScores, onToggle }: ComponentProps<typeof VenueScene>) => (
+  default: ({
+    layout,
+    selectedSeats,
+    viewedSeat,
+    showsScores,
+    onToggle,
+  }: ComponentProps<typeof VenueScene>) => (
     <>
       <p>cảnh 3D</p>
       <p>camera: {viewedSeat ? seatCode(viewedSeat) : 'toàn cảnh'}</p>
+      <p>đang chọn: {selectedSeats.map(seatCode).join(' ')}</p>
       <p>màu: {showsScores ? 'theo điểm' : 'thường'}</p>
       {layout.seats.map((seat) => (
         <button key={seat.id} onClick={() => onToggle(seat)}>
@@ -30,6 +37,8 @@ async function openVenue(rows: number) {
   await screen.findByText('cảnh 3D')
 }
 
+/** Ghế trong sơ đồ 2D. */
+const cell = (name: string) => screen.getByRole('gridcell', { name: `${name}, 89 điểm` })
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
 beforeEach(() => {
@@ -60,13 +69,118 @@ test('tải lỗi thì báo, bấm tải lại thì hiện phòng', async () => 
   expect(await screen.findByRole('heading', { name: 'Phòng thử' })).toBeInTheDocument()
 })
 
-test('trình duyệt không có WebGL thì báo thay vì vẽ', async () => {
+test('trình duyệt không có WebGL thì chỉ có sơ đồ, vẫn chọn ghế được', async () => {
   vi.mocked(hasWebGL).mockReturnValue(false)
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(cinemaLayout(3))))
   render(<VenuePage code="test" />)
 
   expect(await screen.findByText(/không vẽ được 3D/)).toBeInTheDocument()
   expect(screen.queryByText('cảnh 3D')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Phòng 3D' })).not.toBeInTheDocument()
+
+  // Chuột thật bấm vào ghế thì ghế đó nhận focus trước.
+  cell('Hàng B, ghế 2').focus()
+  fireEvent.click(cell('Hàng B, ghế 2'))
+  expect(screen.getByRole('list', { name: 'Ghế đang chọn' })).toHaveTextContent('B2')
+  // Không có 3D thì không ngồi thử được.
+  expect(screen.queryByRole('button', { name: /Xem từ/ })).not.toBeInTheDocument()
+
+  const remove = screen.getByRole('button', { name: 'Bỏ chọn: Hàng B, ghế 2' })
+  remove.focus()
+  fireEvent.click(remove)
+  expect(cell('Hàng B, ghế 2')).toHaveFocus()
+})
+
+test('chọn ở sơ đồ thì 3D thấy, chọn ở 3D thì sơ đồ thấy', async () => {
+  await openVenue(3)
+  click('B2')
+  click('Sơ đồ 2D')
+  expect(cell('Hàng B, ghế 2')).toHaveAttribute('aria-selected', 'true')
+  // Tab vào sơ đồ là tới ghế vừa chọn.
+  expect(cell('Hàng B, ghế 2')).toHaveAttribute('tabindex', '0')
+
+  fireEvent.click(cell('Hàng A, ghế 1'))
+  click('Phòng 3D')
+  expect(screen.getByText('đang chọn: B2 A1')).toBeInTheDocument()
+  expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+})
+
+test('chọn ghế trong sơ đồ chỉ bằng bàn phím', async () => {
+  await openVenue(3)
+  click('Sơ đồ 2D')
+  const press = (key: string) => fireEvent.keyDown(document.activeElement!, { key })
+
+  cell('Hàng A, ghế 1').focus()
+  press('ArrowDown')
+  press('ArrowRight')
+  expect(cell('Hàng B, ghế 2')).toHaveFocus()
+  expect(screen.getByRole('status')).toHaveTextContent('Hàng B, ghế 2: 89 điểm')
+  // Chỉ một ghế nhận phím Tab, không phải bấm Tab qua từng ghế.
+  expect(document.querySelectorAll('[role=gridcell][tabindex="0"]')).toHaveLength(1)
+
+  press(' ')
+  expect(cell('Hàng B, ghế 2')).toHaveAttribute('aria-selected', 'true')
+  // Chuột nằm trên ghế khác thì dòng chữ vẫn phải nói về ghế mà bàn phím sắp chọn.
+  fireEvent.pointerOver(cell('Hàng A, ghế 1'))
+  press('End')
+  expect(screen.getByRole('status')).toHaveTextContent('Hàng B, ghế 2: 89 điểm')
+  press('Enter')
+  expect(cell('Hàng B, ghế 2')).toHaveAttribute('aria-selected', 'false')
+})
+
+test('đủ ghế rồi mà chọn thêm trong sơ đồ thì trình đọc màn hình được báo', async () => {
+  await openVenue(5)
+  for (const code of ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'D1', 'D2']) click(code)
+  click('Sơ đồ 2D')
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+  cell('Hàng E, ghế 1').focus()
+  fireEvent.keyDown(cell('Hàng E, ghế 1'), { key: ' ' })
+  expect(screen.getByRole('alert')).toHaveTextContent('Chỉ chọn được tối đa 8 ghế')
+  expect(screen.getByRole('status')).toHaveTextContent('Chỉ chọn được tối đa 8 ghế')
+})
+
+test('ngồi thử từ sơ đồ rồi đứng dậy thì về lại sơ đồ', async () => {
+  await openVenue(3)
+  click('Sơ đồ 2D')
+  fireEvent.click(cell('Hàng C, ghế 1'))
+  click('Xem từ: Hàng C, ghế 1')
+  expect(screen.getByText('camera: C1')).toBeInTheDocument()
+  expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+
+  click('Về sơ đồ (Esc)')
+  expect(screen.getByRole('grid')).toBeInTheDocument()
+})
+
+test('lần sau mở lại vẫn là sơ đồ và chưa tải 3D, tới lúc ngồi thử mới tải', async () => {
+  localStorage.setItem('seatscape.viewMode', '2d')
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(cinemaLayout(3))))
+  render(<VenuePage code="test" />)
+  expect(await screen.findByRole('grid')).toBeInTheDocument()
+  expect(screen.queryByText('cảnh 3D')).not.toBeInTheDocument()
+
+  fireEvent.click(cell('Hàng A, ghế 1'))
+  click('Xem từ: Hàng A, ghế 1')
+  expect(await screen.findByText('camera: A1')).toBeInTheDocument()
+})
+
+test('nút vừa bấm biến mất thì bàn phím đi tiếp từ nút gần đó', async () => {
+  await openVenue(3)
+  for (const code of ['A1', 'A2', 'B1']) click(code)
+  const pressButton = (name: string) => {
+    screen.getByRole('button', { name }).focus()
+    click(name)
+  }
+  click('Xem từ: Hàng A, ghế 2')
+  pressButton('Về toàn cảnh (Esc)')
+  expect(screen.getByRole('button', { name: 'Xem từ: Hàng A, ghế 2' })).toHaveFocus()
+
+  pressButton('Bỏ chọn: Hàng A, ghế 2')
+  expect(screen.getByRole('button', { name: 'Bỏ chọn: Hàng B, ghế 1' })).toHaveFocus()
+  pressButton('Bỏ chọn: Hàng B, ghế 1')
+  expect(screen.getByRole('button', { name: 'Bỏ chọn: Hàng A, ghế 1' })).toHaveFocus()
+  pressButton('Bỏ chọn: Hàng A, ghế 1')
+  expect(screen.getByRole('button', { name: 'Sơ đồ 2D' })).toHaveFocus()
 })
 
 test('chọn ghế, ngồi thử, rồi quay lại bằng nút hoặc phím Esc mà ghế vẫn được chọn', async () => {

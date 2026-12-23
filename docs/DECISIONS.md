@@ -133,3 +133,19 @@ Các mốc C-value này viết cho sân vận động và mới có nguồn th�
 **Vẽ ghế từ hàng sau tới hàng trước, và vẽ trước sàn, tường.** Camera thường ở phía sau nhìn tới nên ghế gần được vẽ trước, card đồ hoạ bỏ qua phần bị che. Đo trên laptop của Bảo, một khung hình khi ngồi ở hàng cuối giảm từ khoảng 17,7 ms xuống 13,6 ms.
 
 **Sân khấu không có đèn thật,** chỉ có luồng sáng vẽ sẵn. Hai đèn thử ban đầu tốn thêm khoảng 2,5 ms mỗi khung hình vì phải tính trên cả phòng, mà nhìn gần như không khác.
+
+## 23/12/2026, T5
+
+**Sơ đồ là hình nhìn từ trên xuống, vẽ thẳng từ `x`, `z` và `yaw` của ghế trong API.** Không có dữ liệu riêng cho 2D nên đổi cấu hình phòng thì sơ đồ đổi theo. Vẽ được vì backend đã chặn hai khu có ghế chồng lên nhau trên mặt bằng. Cái giá: khoảng cách giống thật nên giữa màn hình và hàng A có khoảng trống lớn, không gọn như sơ đồ rạp vẽ tay.
+
+**Dùng SVG, mỗi ghế một phần tử,** không dùng canvas. Bàn phím và trình đọc màn hình cần ghế là phần tử thật trên trang. Cái giá: concert có hơn hai nghìn phần tử, nên mỗi ghế được bọc trong `memo` để chọn một ghế thì chỉ ghế đó vẽ lại.
+
+**Cả sơ đồ là một điểm dừng của phím Tab,** đi tiếp bằng phím mũi tên, theo [hướng dẫn bàn phím của W3C](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/). Nếu ghế nào cũng nhận Tab thì phải bấm hai nghìn lần mới qua được sơ đồ.
+
+**Các ghế đang chọn vẫn nằm ở `VenuePage`,** 3D và 2D chỉ nhận vào rồi vẽ. Không có hai bản để phải đồng bộ.
+
+**Ngồi thử luôn là 3D.** Bấm "Xem từ ..." trong sơ đồ thì qua 3D, đứng dậy thì về lại sơ đồ, đúng chỗ đang phóng to.
+
+**Nhớ người dùng đang xem kiểu nào** trong `localStorage`. Máy yếu đã chọn sơ đồ thì lần sau không phải tải 3D nữa, tới lúc ngồi thử mới tải.
+
+**Trên màn hình cảm ứng, ghế còn quá nhỏ thì chạm lần đầu chỉ phóng to.** Ghế concert trên điện thoại chỉ rộng vài pixel, chọn luôn thì gần như chắc chắn nhầm. Cái giá: thêm một lần chạm.

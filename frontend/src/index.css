@@ -117,6 +117,11 @@ summary:focus-visible,
   pointer-events: auto;
 }
 
+.seat-score p {
+  margin: 0;
+  color: #c3c4d4;
+}
+
 .seat-score h2 {
   display: flex;
   align-items: center;
@@ -166,6 +171,183 @@ summary:focus-visible,
   font-size: 1.1rem;
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+/* Sơ đồ 2D: bảng điểm bên trái, sơ đồ chiếm phần còn lại, các nút ở dưới. */
+.venue.is-map {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: 19.5rem minmax(0, 1fr);
+}
+
+/* Trang sơ đồ có thể cao hơn màn hình. Cảnh 3D đang ẩn phải giữ cỡ cũ, không thì camera bị đặt lại. */
+.is-map .venue-scene {
+  position: fixed;
+}
+
+.is-map .venue-footer {
+  grid-column: 1 / -1;
+}
+
+.venue-map {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  min-height: 0;
+}
+
+.is-map > .seat-score {
+  grid-row: 2;
+  grid-column: 1;
+  align-self: start;
+  max-height: 100%;
+  margin: 0 1.25rem;
+}
+
+/* Hai thứ thay chỗ nhau nên phải cao đúng bằng nhau. */
+.is-map .selected-seats,
+.is-map .no-seats {
+  flex-basis: 100%;
+  /* Chừa chỗ cho thanh cuộn ngang của Windows khi chọn nhiều ghế. */
+  height: 3.6rem;
+  line-height: 3.6rem;
+}
+
+.is-map .selected-seats {
+  scrollbar-width: thin;
+}
+
+.is-map .selected-seats button {
+  line-height: normal;
+}
+
+/* Không có 3D thì trước nút × là chữ, không phải nút. */
+.selected-seats span + button:last-child {
+  border-left: 1px solid #565a78;
+  border-radius: 0.5rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.seat-map {
+  position: relative;
+  height: 100%;
+}
+
+.seat-map-scroller {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  outline: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.seat-map-scroller:active {
+  cursor: grabbing;
+}
+
+.seat-map-sheet {
+  flex: none;
+  /* Nhỏ hơn khung thì nằm giữa, lớn hơn thì cuộn tới được mọi góc. */
+  margin: auto;
+}
+
+.seat-map svg {
+  display: block;
+}
+
+.seat-map text {
+  font-size: 0.26px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.map-front rect {
+  fill: #2b2e42;
+  stroke: #565a78;
+  stroke-width: 0.06;
+}
+
+.seat-map .map-front text {
+  font-size: 0.65px;
+  letter-spacing: 0.1px;
+  fill: #f2f1f5;
+}
+
+.seat-map .map-labels text {
+  font-size: 0.45px;
+  fill: #c3c4d4;
+}
+
+.seat-map .map-sections text {
+  font-size: inherit;
+  font-weight: 600;
+  fill: #f2f1f5;
+}
+
+.map-seat {
+  cursor: pointer;
+  outline: none;
+  /* Đi bằng phím mũi tên thì luôn thấy trước vài ghế xung quanh. */
+  scroll-margin: 4rem;
+}
+
+.map-seat rect {
+  /* Cùng màu vải ghế trong cảnh 3D. */
+  fill: #c23349;
+  stroke: transparent;
+  stroke-width: 0.08;
+}
+
+.map-seat text {
+  font-weight: 600;
+}
+
+.map-seat path {
+  fill: none;
+  stroke: #06231f;
+  stroke-width: 0.09;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.map-seat[aria-selected='true'] rect {
+  fill: #35e0c8;
+}
+
+.map-seat:hover rect {
+  stroke: #fff;
+}
+
+.map-seat:focus-visible rect {
+  /* Tính bằng pixel, để ghế còn nhỏ xíu thì viền vẫn thấy rõ. */
+  stroke: #fff;
+  stroke-width: 4px;
+  vector-effect: non-scaling-stroke;
+}
+
+.map-zoom {
+  position: absolute;
+  /* Góc trên, ngang chỗ sân khấu, là chỗ không có ghế nào để che. */
+  top: 4.25rem;
+  right: 1.25rem;
+  display: flex;
+  gap: 0.25rem;
+}
+
+.map-zoom button {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  font-size: 1.3rem;
 }
 
 .venue-footer {
@@ -238,6 +420,12 @@ summary:focus-visible,
 .selected-seats li {
   display: flex;
   flex: none;
+  align-items: center;
+  gap: 0;
+}
+
+.selected-seats span {
+  padding: 0 0.6rem;
 }
 
 .selected-seats button:focus-visible {
@@ -290,6 +478,58 @@ summary:focus-visible,
   background: #35e0c8;
 }
 
+/* Câu gợi ý dài hai dòng, tên ghế một dòng: giữ đủ hai dòng để sơ đồ không co giãn khi rê chuột. */
+@media (max-width: 1200px) {
+  .is-map .venue-footer [role='status'] {
+    flex-basis: 26rem;
+    min-height: 3em;
+    line-height: 1.5;
+  }
+}
+
+@media (max-width: 640px), (max-height: 600px), (max-width: 900px) and (orientation: portrait) {
+  /*
+   * Màn hình hẹp hoặc thấp: sơ đồ cao cố định, cả trang cuộn được. Bảng điểm nằm dưới sơ đồ, để chọn ghế thì
+   * sơ đồ không nhảy chỗ dưới ngón tay.
+   */
+  .venue.is-map {
+    display: flex;
+    justify-content: flex-start;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .is-map .venue-map {
+    flex: none;
+    height: max(60dvh, 17rem);
+  }
+
+  .is-map > .seat-score {
+    flex: none;
+    align-self: stretch;
+    margin-top: 0.75rem;
+    width: auto;
+    max-height: none;
+  }
+
+  /* Trang cuộn được, nên hai nút này phải trôi theo, không thì đè lên nút phóng to. */
+  body:has(.is-map) .venue-nav {
+    position: absolute;
+  }
+
+  .map-zoom {
+    top: 0;
+  }
+}
+
+/* Ở đây câu gợi ý dài ba dòng. Dòng này co lại lúc rời ghế thì nút bên dưới chạy khỏi ngón tay. */
+@media (max-width: 640px) {
+  .is-map .venue-footer [role='status'] {
+    min-height: 4.5em;
+  }
+}
+
 /* Màn hình hẹp thì thu nhỏ cho vừa dòng đầu, không đè lên tên phòng. */
 @media (max-width: 640px) {
   .venue-nav {
@@ -299,5 +539,16 @@ summary:focus-visible,
   .venue-nav a {
     padding: 0.3rem 0.5rem;
     font-size: 0.8rem;
+  }
+}
+
+/* Điện thoại xoay ngang: nhường chỗ cho phòng và bảng điểm. */
+@media (max-height: 500px) {
+  .venue-header > p:first-child {
+    display: none;
+  }
+
+  .venue-footer {
+    padding-block: 0.5rem;
   }
 }

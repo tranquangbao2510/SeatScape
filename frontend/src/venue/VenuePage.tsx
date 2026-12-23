@@ -1,7 +1,9 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { APP_NAME } from '../config'
 import { HealthStatus } from '../health/HealthStatus'
 import { hasWebGL } from './hasWebGL'
+import { SeatMap } from './map/SeatMap'
+import { loadViewMode, saveViewMode } from './viewMode'
 import { MAX_SELECTED_SEATS, seatName, toggleSeat } from './seatSelection'
 import { ScoreLegend } from './ScoreLegend'
 import { SeatScore } from './SeatScore'
@@ -64,6 +66,9 @@ export function VenuePage({ code }: { code: string }) {
 
 function Venue({ layout }: { layout: VenueLayout }) {
   const [canDraw3D] = useState(hasWebGL)
+  const [isTouch] = useState(() => window.matchMedia('(pointer: coarse)').matches)
+  const [preferredMode, setPreferredMode] = useState(loadViewMode)
+  const mode = canDraw3D ? preferredMode : '2d'
   const [selectedIds, setSelectedIds] = useState<readonly number[]>([])
   const [viewedId, setViewedId] = useState<number | null>(null)
   const [hoveredSeat, setHoveredSeat] = useState<Seat | null>(null)
@@ -78,23 +83,56 @@ function Venue({ layout }: { layout: VenueLayout }) {
   )
   const viewedSeat = viewedId === null ? null : (seatsById.get(viewedId) ?? null)
   const isSeated = viewedSeat !== null
+  /** Ngồi thử luôn là 3D. Đứng dậy thì về lại sơ đồ nếu trước đó đang xem sơ đồ. */
+  const showsMap = mode === '2d' && !isSeated
+  // Mở bằng sơ đồ thì chưa tải 3D. Đã dựng 3D rồi thì giữ lại, để không mất góc đang xem.
+  const [has3D, setHas3D] = useState(!showsMap)
+  if (!showsMap && !has3D) setHas3D(true)
+
+  const pageRef = useRef<HTMLElement>(null)
+  /** Nút vừa bấm sắp biến mất thì người dùng bàn phím đi tiếp từ phần tử này. */
+  const nextFocusRef = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    const next = nextFocusRef.current
+    nextFocusRef.current = null
+    if (next && document.activeElement === document.body) {
+      pageRef.current?.querySelector<HTMLElement | SVGElement>(next)?.focus()
+    }
+  }, [selectedIds, viewedId])
   /** Ghế đang được giải thích điểm: ghế đang ngồi, không thì ghế vừa chọn sau cùng. */
   const scoredSeat = viewedSeat ?? selectedSeats.at(-1)
 
+  function standUp() {
+    nextFocusRef.current = `[data-view="${viewedId}"]`
+    setViewedId(null)
+  }
+
   useEffect(() => {
-    if (!isSeated) return
+    if (viewedId === null) return
     const leaveOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setViewedId(null)
+      if (event.key !== 'Escape') return
+      nextFocusRef.current = `[data-view="${viewedId}"]`
+      setViewedId(null)
     }
     window.addEventListener('keydown', leaveOnEscape)
     return () => window.removeEventListener('keydown', leaveOnEscape)
-  }, [isSeated])
+  }, [viewedId])
 
   function toggle(seat: Seat) {
     const next = toggleSeat(selectedIds, seat.id)
     setIsFull(next === selectedIds)
     setSelectedIds(next)
     if (seat.id === viewedId) setViewedId(null)
+  }
+
+  function remove(seat: Seat) {
+    const index = selectedIds.indexOf(seat.id)
+    const neighbor = selectedIds[index + 1] ?? selectedIds[index - 1]
+    nextFocusRef.current =
+      neighbor === undefined
+        ? '.map-seat[tabindex="0"], .view-switch'
+        : `[data-remove="${neighbor}"]`
+    toggle(seat)
   }
 
   function hover(seat: Seat | null) {
@@ -114,20 +152,36 @@ function Venue({ layout }: { layout: VenueLayout }) {
     setOverviewRequests((n) => n + 1)
   }
 
+  function switchMode() {
+    const next = mode === '2d' ? '3d' : '2d'
+    setHoveredSeat(null)
+    setIsFull(false)
+    setPreferredMode(next)
+    saveViewMode(next)
+  }
+
+  const fullMessage = `Chỉ chọn được tối đa ${MAX_SELECTED_SEATS} ghế. Bỏ bớt một ghế để chọn ghế khác.`
+
   function hint(): string {
     if (viewedSeat) return `${seatName(viewedSeat)}. Kéo để nhìn quanh.`
-    if (isFull)
-      return `Chỉ chọn được tối đa ${MAX_SELECTED_SEATS} ghế. Bỏ bớt một ghế để chọn ghế khác.`
+    if (isFull) return fullMessage
     if (hoveredSeat) return `${seatName(hoveredSeat)}: ${hoveredSeat.view.score} điểm`
+    if (showsMap) {
+      return isTouch
+        ? 'Chạm vào ghế để chọn. Ghế còn nhỏ thì chạm lần đầu để phóng to.'
+        : 'Bấm vào ghế để chọn. Lăn chuột hoặc bấm + để phóng to, kéo để dời. Bàn phím: mũi tên và phím cách.'
+    }
     return 'Bấm vào ghế để chọn. Kéo để xoay. Lăn chuột hoặc dùng hai ngón để phóng to và dời phòng.'
   }
 
   const sceneClass = isSeated ? ' is-seated' : hoveredSeat ? ' is-hovering' : ''
   return (
-    <main className="venue">
-      {canDraw3D ? (
+    <main ref={pageRef} className={showsMap ? 'venue is-map' : 'venue'}>
+      {has3D && (
         <div
           className={`venue-scene${sceneClass}`}
+          // Chỉ ẩn chứ không gỡ ra: đứng yên thì cảnh 3D không vẽ lại nên không tốn máy.
+          style={{ visibility: showsMap ? 'hidden' : 'visible' }}
           role="img"
           aria-label={`Mô hình 3D của ${layout.name}`}
         >
@@ -144,47 +198,74 @@ function Venue({ layout }: { layout: VenueLayout }) {
             />
           </Suspense>
         </div>
-      ) : (
-        <p className="notice">
-          Trình duyệt này không vẽ được 3D. Hãy bật tăng tốc phần cứng hoặc dùng trình duyệt khác.
-        </p>
       )}
       <header className="venue-header">
         <p>{APP_NAME}</p>
         <h1>{layout.name}</h1>
         <p>{summary(layout)}</p>
-        {scoredSeat && <SeatScore seat={scoredSeat} isSeated={isSeated} />}
+        {!canDraw3D && <p>Trình duyệt này không vẽ được 3D nên chỉ có sơ đồ.</p>}
+        {scoredSeat && !showsMap && <SeatScore seat={scoredSeat} isSeated={isSeated} />}
       </header>
-      {canDraw3D && (
-        <footer className="venue-footer">
-          <SelectedSeats
-            seats={selectedSeats}
-            viewedSeatId={viewedId}
-            onView={view}
-            onRemove={toggle}
+      {mode === '2d' && (
+        // Ngồi thử thì ẩn, để lúc đứng dậy vẫn đúng chỗ đang phóng to.
+        <div className="venue-map" hidden={isSeated}>
+          <SeatMap
+            layout={layout}
+            selectedIds={selectedIds}
+            showsScores={showsScores}
+            onHover={hover}
+            onToggle={toggle}
           />
-          {showsScores && !isSeated && <ScoreLegend />}
-          <p role="status">{hint()}</p>
-          {isSeated ? (
-            <button type="button" onClick={() => setViewedId(null)}>
-              Về toàn cảnh (Esc)
-            </button>
-          ) : (
-            <div className="venue-actions">
-              <button
-                type="button"
-                aria-pressed={showsScores}
-                onClick={() => setShowsScores(!showsScores)}
-              >
-                Tô màu theo điểm
+        </div>
+      )}
+      {scoredSeat && showsMap && <SeatScore seat={scoredSeat} isSeated={false} />}
+      <footer className="venue-footer">
+        <SelectedSeats
+          seats={selectedSeats}
+          viewedSeatId={viewedId}
+          onView={canDraw3D ? view : undefined}
+          onRemove={remove}
+        />
+        {showsMap && selectedSeats.length === 0 && (
+          // Giữ sẵn chỗ, để chọn ghế đầu tiên thì sơ đồ không co lại dưới con trỏ.
+          <p className="no-seats">Chưa chọn ghế nào.</p>
+        )}
+        {showsScores && !isSeated && <ScoreLegend />}
+        {/* Trong sơ đồ, trình đọc màn hình đã đọc tên từng ghế, đọc thêm ở đây là hai lần. */}
+        <p role="status" aria-live={showsMap ? 'off' : 'polite'}>
+          {hint()}
+        </p>
+        {showsMap && isFull && (
+          <p role="alert" className="visually-hidden">
+            {fullMessage}
+          </p>
+        )}
+        {isSeated ? (
+          <button type="button" onClick={standUp}>
+            {mode === '2d' ? 'Về sơ đồ (Esc)' : 'Về toàn cảnh (Esc)'}
+          </button>
+        ) : (
+          <div className="venue-actions">
+            {canDraw3D && (
+              <button type="button" className="view-switch" onClick={switchMode}>
+                {mode === '2d' ? 'Phòng 3D' : 'Sơ đồ 2D'}
               </button>
+            )}
+            <button
+              type="button"
+              aria-pressed={showsScores}
+              onClick={() => setShowsScores(!showsScores)}
+            >
+              Tô màu theo điểm
+            </button>
+            {!showsMap && (
               <button type="button" onClick={showOverview}>
                 Về góc ban đầu
               </button>
-            </div>
-          )}
-        </footer>
-      )}
+            )}
+          </div>
+        )}
+      </footer>
     </main>
   )
 }

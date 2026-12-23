@@ -1,8 +1,32 @@
 # Tiến độ
 
-**Task hiện tại:** T4 đã đạt nghiệm thu trên laptop, chưa đo trên điện thoại.
+**Task hiện tại:** T5 đã đạt nghiệm thu.
 
-**Task kế tiếp:** T5. Sơ đồ 2D.
+**Task kế tiếp:** T6. Tài khoản, sự kiện và suất diễn.
+
+## T5. Sơ đồ 2D, 23/12/2026
+
+| Điều kiện nghiệm thu | Bằng chứng |
+|---|---|
+| Chọn ở 2D thì 3D thấy và ngược lại | Test trên trình duyệt: chọn bốn ghế ở bốn hàng cuối tầng 1 trong sơ đồ, qua 3D thấy đủ bốn nhãn. Chiều ngược lại có test giao diện |
+| Hoàn tất chọn ghế được chỉ bằng bàn phím | Test trên trình duyệt, không đụng chuột sau khi mở sơ đồ: đi bằng phím mũi tên, chọn, ngồi thử, đứng dậy, bỏ ghế |
+
+Test: 54 test giao diện, 21 test trên trình duyệt, chạy qua trên máy Windows với backend thật. Backend không đổi. Trong đó có test đủ 150 và 2.059 ghế đều bấm trúng được, không ghế nào bị che.
+
+**Kết quả đo** trên laptop của Bảo, concert 2.059 ghế, bản phát triển của Vite: rê chuột qua một ghế tới lúc vẽ xong khoảng 28 ms, chọn một ghế khoảng 31 ms, chậm nhất 109 ms.
+
+**Rà soát chéo:**
+- ChatGPT soi tương tác. Đã sửa: ghế ở góc phòng chạy khỏi con trỏ khi phóng to, sơ đồ nhảy về chỗ cũ sau khi kéo, cảnh 3D mất góc đang xem khi mở sơ đồ trên cửa sổ thấp, cú kéo bắt đầu từ ngoài vẫn làm sơ đồ dời, dòng chữ nói ghế này mà phím cách chọn ghế khác, ba test chưa bắt được lỗi.
+- Gemini soi bố cục và người dùng trình đọc màn hình. Đã sửa: nút đè lên nhau khi cuộn trên điện thoại, danh sách ghế bị thanh cuộn che, sơ đồ co giãn khi rê chuột ở vài cỡ màn hình, thông báo đủ 8 ghế không được đọc lên, thứ tự phím Tab khác thứ tự nhìn thấy, viền ghế đang đứng quá mỏng, chữ trên ghế tím khó đọc, tên khu dài bị cắt, thứ tự khu theo bảng chữ cái thay vì từ trước ra sau.
+
+**Đã xử lý từ các task trước:** ghế tầng 1 bị tầng 2 che khi nhìn 3D thì chọn được ở sơ đồ; rời ghế ngồi thử hay bỏ ghế bằng bàn phím không còn mất chỗ đang đứng trên trang.
+
+**Biết trước, chưa xử lý:**
+- Chạm mới thử bằng trình duyệt giả lập điện thoại, chưa thử trên điện thoại thật.
+- Chưa nghe thử bằng trình đọc màn hình thật như NVDA.
+- Chụm hai ngón để phóng to thì cả trang phóng to theo, không riêng sơ đồ.
+- Chưa có ghế đã bán hay đang có người giữ, tới T7 mới có. Khi đó sơ đồ phải thêm ký hiệu cho hai loại này, không chỉ đổi màu.
+- Khu cong ôm gần nửa vòng quanh sân khấu nhỏ thì tên khu có thể đè lên hình sân khấu. Phòng mẫu không bị.
 
 ## T4. Khán phòng concert, 23/12/2026
 
