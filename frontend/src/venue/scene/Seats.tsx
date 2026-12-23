@@ -1,11 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { Color, Matrix4, MeshStandardMaterial, type InstancedMesh } from 'three'
+import { bandOf } from '../seatView'
 import type { Seat } from '../venueLayout'
 import type { SeatModel } from './seatModel'
 
 const SELECTED = new Color('#35e0c8')
 const HOVERED = new Color('#ff8fa0')
+/** Đang tô màu theo điểm thì hồng dễ lẫn với màu của một mức điểm. */
+const HOVERED_SCORE = new Color('#ffffff')
 /** Tay run hay ngón tay lăn nhẹ vẫn là bấm. Xa hơn số pixel này là đang kéo để xoay phòng. */
 const MAX_CLICK_TRAVEL = 8
 
@@ -14,6 +17,7 @@ type Props = {
   model: SeatModel
   selectedSeats: Seat[]
   hoveredSeat: Seat | null
+  showsScores: boolean
   interactive: boolean
   onHover: (seat: Seat | null) => void
   onToggle: (seat: Seat) => void
@@ -21,7 +25,8 @@ type Props = {
 
 /** Vẽ mọi ghế bằng InstancedMesh: card đồ hoạ nhận hình một lần rồi lặp lại ở từng vị trí. */
 export function Seats(props: Props) {
-  const { seats, model, selectedSeats, hoveredSeat, interactive, onHover, onToggle } = props
+  const { seats, model, selectedSeats, hoveredSeat, showsScores } = props
+  const { interactive, onHover, onToggle } = props
   const canvas = useThree((three) => three.gl.domElement)
   /** Ghế dưới con trỏ lúc vừa nhấn xuống. Kéo đi thì bỏ, dù sau đó có kéo ngược về chỗ cũ. */
   const pressRef = useRef<{ seat: Seat; x: number; y: number } | null>(null)
@@ -68,6 +73,7 @@ export function Seats(props: Props) {
             part={part}
             selectedSeats={selectedSeats}
             hoveredSeat={hoveredSeat}
+            showsScores={showsScores}
           />
         ) : (
           <SeatPart key={index} seats={seats} part={part} />
@@ -104,10 +110,12 @@ function SeatPart({ seats, part }: { seats: Seat[]; part: Part }) {
   return <instancedMesh ref={meshRef} args={[part.geometry, part.material, seats.length]} />
 }
 
-type FabricProps = { seats: Seat[]; part: Part; selectedSeats: Seat[]; hoveredSeat: Seat | null }
+type FabricProps = Pick<Props, 'seats' | 'selectedSeats' | 'hoveredSeat' | 'showsScores'> & {
+  part: Part
+}
 
-/** Phần vải đổi màu theo trạng thái của từng ghế. */
-function FabricPart({ seats, part, selectedSeats, hoveredSeat }: FabricProps) {
+/** Phần vải đổi màu theo trạng thái và điểm của từng ghế. */
+function FabricPart({ seats, part, selectedSeats, hoveredSeat, showsScores }: FabricProps) {
   const meshRef = usePlacedSeats(seats, part)
   const invalidate = useThree((three) => three.invalidate)
   // Màu của từng ghế được nhân với màu chất liệu, nên chất liệu phải trắng thì màu mới ra đúng.
@@ -124,13 +132,15 @@ function FabricPart({ seats, part, selectedSeats, hoveredSeat }: FabricProps) {
     const normal =
       part.material instanceof MeshStandardMaterial ? part.material.color : new Color('white')
     const selected = new Set(selectedSeats)
+    const scoreColor = new Color()
     seats.forEach((seat, i) => {
-      const color = selected.has(seat) ? SELECTED : seat === hoveredSeat ? HOVERED : normal
-      mesh.setColorAt(i, color)
+      if (selected.has(seat)) mesh.setColorAt(i, SELECTED)
+      else if (seat === hoveredSeat) mesh.setColorAt(i, showsScores ? HOVERED_SCORE : HOVERED)
+      else mesh.setColorAt(i, showsScores ? scoreColor.set(bandOf(seat.view.score).color) : normal)
     })
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
     invalidate()
-  }, [meshRef, seats, part, material, selectedSeats, hoveredSeat, invalidate])
+  }, [meshRef, seats, part, material, selectedSeats, hoveredSeat, showsScores, invalidate])
 
   return <instancedMesh ref={meshRef} args={[part.geometry, material, seats.length]} />
 }

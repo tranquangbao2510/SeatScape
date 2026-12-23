@@ -112,5 +112,9 @@ class LayoutGeneratorTest {
             new LayoutConfig(
                 1, VenueType.CINEMA, 1.2, new Focus(0, 3.2, 0, 12, 5), List.of(section, section)))
         .hasMessageContaining("trùng mã");
+    assertThatThrownBy(() ->
+            new LayoutConfig(
+                1, VenueType.CINEMA, 1.2, new Focus(0, 3.2, 6, 12, 5), List.of(section)))
+        .hasMessageContaining("focus.z");
   }
 }

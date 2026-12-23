@@ -10,10 +10,11 @@ import { VenuePage } from './VenuePage'
 vi.mock('./hasWebGL')
 // jsdom không có WebGL. Hình 3D thật được kiểm tra ở e2e/venue.spec.ts.
 vi.mock('./scene/VenueScene', () => ({
-  default: ({ layout, viewedSeat, onToggle }: ComponentProps<typeof VenueScene>) => (
+  default: ({ layout, viewedSeat, showsScores, onToggle }: ComponentProps<typeof VenueScene>) => (
     <>
       <p>cảnh 3D</p>
       <p>camera: {viewedSeat ? seatCode(viewedSeat) : 'toàn cảnh'}</p>
+      <p>màu: {showsScores ? 'theo điểm' : 'thường'}</p>
       {layout.seats.map((seat) => (
         <button key={seat.id} onClick={() => onToggle(seat)}>
           {seatCode(seat)}
@@ -105,4 +106,35 @@ test('chọn quá số ghế cho phép thì báo và giữ nguyên các ghế c�
   expect(screen.getByRole('status')).toHaveTextContent('Chỉ chọn được tối đa 8 ghế')
   expect(screen.getAllByRole('listitem')).toHaveLength(8)
   expect(screen.queryByRole('button', { name: 'Xem từ hàng E, ghế 1' })).not.toBeInTheDocument()
+})
+
+test('bảng điểm nói về ghế vừa chọn, khi ngồi thử thì nói về ghế đang ngồi', async () => {
+  await openVenue(3)
+  expect(screen.queryByRole('region')).not.toBeInTheDocument()
+
+  click('A1')
+  click('B2')
+  expect(screen.getByRole('region', { name: 'Điểm ghế B2' })).toHaveTextContent(
+    'Lý do: màn hình vừa tầm mắt, hơi lệch trái, ít bị che.',
+  )
+  expect(screen.getByRole('group')).toHaveAttribute('open')
+
+  click('Xem từ hàng A, ghế 1')
+  expect(screen.getByRole('region', { name: 'Điểm ghế A1' })).toBeInTheDocument()
+  expect(screen.getByRole('group')).not.toHaveAttribute('open')
+})
+
+test('bật tô màu theo điểm thì có chú thích, ngồi vào ghế thì tạm tắt', async () => {
+  await openVenue(3)
+  expect(screen.getByText('màu: thường')).toBeInTheDocument()
+
+  click('Tô màu theo điểm')
+  expect(screen.getByText('màu: theo điểm')).toBeInTheDocument()
+  expect(screen.getByRole('list', { name: 'Màu theo điểm ghế' })).toBeInTheDocument()
+
+  click('A1')
+  click('Xem từ hàng A, ghế 1')
+  expect(screen.getByText('màu: thường')).toBeInTheDocument()
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(screen.getByText('màu: theo điểm')).toBeInTheDocument()
 })

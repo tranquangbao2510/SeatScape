@@ -67,3 +67,30 @@
 **Ghế đang chọn vừa đổi màu vừa có nhãn mã ghế,** để không phải phân biệt chỉ bằng màu. Đổi màu bằng màu riêng của từng bản sao trong `InstancedMesh`, số lần vẽ không tăng.
 
 **Máy bật giảm chuyển động thì chuyển cảnh ngay,** không bay.
+
+## 23/12/2026, T3
+
+**Mốc chấm điểm rạp phim** nằm trong `backend/src/main/resources/scoring/cinema.json`, bản `cinema-1`:
+
+| Tiêu chí | Trọng số | Mốc và nguồn |
+|---|---|---|
+| Cỡ màn hình (góc nhìn ngang) | 35 | 30° theo SMPTE EG 18-1994, 36° thường được gắn với THX. UNIC: dưới 80° là thoải mái, không quá 90° |
+| Độ lệch khỏi trục giữa | 30 | UNIC: tới 35° là tốt, tới 45° là chấp nhận được. SMPTE cũng lấy 45° làm giới hạn |
+| Ngước hay cúi (tới tâm màn hình) | 15 | SMPTE: ngước tới tâm nên trong 15°. UNIC: hàng đầu dưới 25° |
+| Che khuất (C-value) | 20 | 60, 80, 120 mm theo mục 5.5 của kế hoạch |
+
+Nguồn: [SMPTE EG 18-1994](https://pub.smpte.org/doc/eg18/19940325-pub/eg0018-1994_withdrawn2003.pdf) (đã bị rút năm 2003, chỉ dùng để tham khảo), [UNIC Cinema Auditorium Design](https://unic-cinemas.org/fileadmin/CinemaAuditoriumDesign_v1.0.pdf). Số điểm gắn với từng mốc và các trọng số là do dự án tự chọn, chưa kiểm chứng với người xem thật.
+
+**C-value theo UNIC khắt khe hơn nhiều:** từ 200 mm mới là tốt, dưới 120 mm là không đạt. Các mốc 60 đến 120 mm hay gặp ở sân vận động. Tạm giữ mốc của kế hoạch, cần chốt lại trước khi viết luận văn. Nếu theo UNIC, các hàng từ F trở lên trong phòng hiện tại bị coi là không đạt.
+
+**C-value tính tới mép dưới màn hình** và giả định người hàng trước ngồi ngay trước mặt. Vì vậy mọi ghế trong một hàng thẳng có cùng giá trị, và công thức không xét ghế so le hay lối đi phía trước.
+
+**Khoảng cách chỉ hiện ra, không chấm riêng,** vì trong rạp phim nó đã nằm trong cỡ màn hình. Chấm cả hai là tính một thứ hai lần. T4 xem lại cho concert.
+
+**Hàng đầu của mỗi khu được 100 điểm che khuất** vì coi như không có ai phía trước. Nếu sau này có hai khu nối nhau trên cùng mặt sàn thì phải xét cả khu phía trước. `cValueMm` khi đó là `null`, không phải 0.
+
+**Số đo làm tròn trước rồi mới chấm,** để lấy số trên màn hình tính tay cũng ra đúng điểm đó. Phần nội suy dùng `BigDecimal`, vì `double` làm vài giá trị x,5 bị tròn xuống.
+
+**Backend chấm điểm và lưu vào `seat_views`,** chấm lại mọi phòng có file cấu hình mỗi lần khởi động. API trả kèm tên bản công thức đã chấm số điểm đang lưu. Frontend chỉ đổi số thành lời, không tự tính điểm. Bảng lưu thêm điểm từng tiêu chí so với mục 5.3 của kế hoạch.
+
+**Bản đồ màu chia năm mức cố định,** không co giãn theo từng phòng, để cùng một màu luôn là cùng một mức điểm. Màu khác nhau cả về độ sáng, và điểm luôn hiện bằng số khi rê chuột.

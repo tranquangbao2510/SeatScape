@@ -1,5 +1,8 @@
 package com.seatscape.venue;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -17,19 +20,34 @@ class VenueRepository {
   private final JdbcClient jdbc;
   private final JdbcTemplate jdbcTemplate;
   private final JsonMapper json;
+  private final ScoringFormulas formulas;
 
-  VenueRepository(JdbcClient jdbc, JdbcTemplate jdbcTemplate, JsonMapper json) {
+  VenueRepository(
+      JdbcClient jdbc, JdbcTemplate jdbcTemplate, JsonMapper json, ScoringFormulas formulas) {
     this.jdbc = jdbc;
     this.jdbcTemplate = jdbcTemplate;
     this.json = json;
+    this.formulas = formulas;
   }
 
-  record Venue(String code, String name, LayoutConfig layout, List<Seat> seats) {}
+  /**
+   * @param formulaVersion bản công thức đã chấm số điểm đang lưu, có thể cũ hơn bản đang chạy
+   */
+  record Venue(
+      String code, String name, LayoutConfig layout, String formulaVersion, List<Seat> seats) {}
 
   private record VenueRow(long id, String code, String name, LayoutConfig layout) {}
 
   record Seat(
-      long id, String section, String row, int number, double x, double y, double z, int segment) {}
+      long id,
+      String section,
+      String row,
+      int number,
+      double x,
+      double y,
+      double z,
+      int segment,
+      SeatView view) {}
 
   /**
    * Cấu hình và ghế phải cùng một thời điểm, nên hai câu truy vấn dùng chung một ảnh chụp dữ liệu.
@@ -45,14 +63,34 @@ class VenueRepository {
                 rs.getString("name"),
                 json.readValue(rs.getString("layout_config"), LayoutConfig.class)))
         .optional()
-        .map(row -> new Venue(row.code(), row.name(), row.layout(), findSeats(row.id())));
+        .map(row ->
+            new Venue(
+                row.code(),
+                row.name(),
+                row.layout(),
+                findFormulaVersion(row.id()),
+                findSeats(row.id())));
+  }
+
+  /** Mọi ghế của một phòng luôn được chấm cùng lúc, nên xem một ghế là đủ. */
+  private String findFormulaVersion(long venueId) {
+    return jdbc.sql(
+            """
+            SELECT formula_version
+            FROM seat_views JOIN seats ON seats.id = seat_views.seat_id
+            WHERE venue_id = :venueId
+            LIMIT 1
+            """)
+        .param("venueId", venueId)
+        .query(String.class)
+        .single();
   }
 
   private List<Seat> findSeats(long venueId) {
     return jdbc.sql(
             """
-            SELECT id, section, row_label, seat_number, x, y, z, segment_no
-            FROM seats
+            SELECT *
+            FROM seats JOIN seat_views ON seat_views.seat_id = seats.id
             WHERE venue_id = :venueId
             ORDER BY section, length(row_label), row_label, seat_number
             """)
@@ -66,13 +104,29 @@ class VenueRepository {
                 rs.getDouble("x"),
                 rs.getDouble("y"),
                 rs.getDouble("z"),
-                rs.getInt("segment_no")))
+                rs.getInt("segment_no"),
+                readView(rs)))
         .list();
+  }
+
+  private static SeatView readView(ResultSet rs) throws SQLException {
+    return new SeatView(
+        rs.getDouble("distance"),
+        rs.getDouble("horizontal_angle"),
+        rs.getDouble("off_axis_angle"),
+        rs.getDouble("elevation_angle"),
+        rs.getObject("c_value_mm", Integer.class),
+        new SeatView.Scores(
+            rs.getInt("horizontal_angle_score"),
+            rs.getInt("off_axis_score"),
+            rs.getInt("elevation_score"),
+            rs.getInt("c_value_score")),
+        rs.getInt("score"));
   }
 
   /**
    * Lưu khán phòng và làm cho bảng ghế khớp với cấu hình. Ghế còn trong cấu hình thì giữ nguyên id,
-   * ghế không còn thì bị xoá.
+   * ghế không còn thì bị xoá. Điểm nhìn được chấm lại từ đầu.
    */
   @Transactional
   void save(String code, String name, LayoutConfig layout) {
@@ -97,6 +151,7 @@ class VenueRepository {
     List<SeatPosition> seats = LayoutGenerator.seats(layout);
     deleteSeatsNotIn(venueId, seats);
     upsertSeats(venueId, seats);
+    replaceViews(venueId, layout, seats);
   }
 
   private void deleteSeatsNotIn(long venueId, List<SeatPosition> seats) {
@@ -136,5 +191,52 @@ class VenueRepository {
           ps.setDouble(7, seat.z());
           ps.setInt(8, seat.segment());
         });
+  }
+
+  private void replaceViews(long venueId, LayoutConfig layout, List<SeatPosition> seats) {
+    jdbc.sql(
+            """
+            DELETE FROM seat_views USING seats
+            WHERE seats.id = seat_views.seat_id AND seats.venue_id = :venueId
+            """)
+        .param("venueId", venueId)
+        .update();
+
+    ScoringFormula formula = formulas.forType(layout.type());
+    List<SeatView> views = SeatScorer.score(layout, seats, formula);
+    List<Object[]> rows = new ArrayList<>(seats.size());
+    for (int i = 0; i < seats.size(); i++) {
+      SeatPosition seat = seats.get(i);
+      SeatView view = views.get(i);
+      rows.add(
+          new Object[] {
+            view.distance(),
+            view.horizontalAngle(),
+            view.offAxisAngle(),
+            view.elevationAngle(),
+            view.cValueMm(),
+            view.scores().horizontalAngle(),
+            view.scores().offAxisAngle(),
+            view.scores().elevationAngle(),
+            view.scores().cValueMm(),
+            view.score(),
+            formula.version(),
+            venueId,
+            seat.section(),
+            seat.row(),
+            seat.number()
+          });
+    }
+    jdbcTemplate.batchUpdate(
+        """
+        INSERT INTO seat_views (
+          seat_id, distance, horizontal_angle, off_axis_angle, elevation_angle, c_value_mm,
+          horizontal_angle_score, off_axis_score, elevation_score, c_value_score,
+          score, formula_version)
+        SELECT id, ?, ?, ?, ?, ?::integer, ?, ?, ?, ?, ?, ?
+        FROM seats
+        WHERE venue_id = ? AND section = ? AND row_label = ? AND seat_number = ?
+        """,
+        rows);
   }
 }

@@ -1,0 +1,45 @@
+{
+  "version": "cinema-1",
+  "horizontalAngle": {
+    "weight": 35,
+    "curve": [
+      { "at": 10, "score": 0 },
+      { "at": 30, "score": 85 },
+      { "at": 36, "score": 100 },
+      { "at": 50, "score": 100 },
+      { "at": 80, "score": 50 },
+      { "at": 90, "score": 30 },
+      { "at": 120, "score": 0 }
+    ]
+  },
+  "offAxisAngle": {
+    "weight": 30,
+    "curve": [
+      { "at": 0, "score": 100 },
+      { "at": 15, "score": 85 },
+      { "at": 35, "score": 50 },
+      { "at": 45, "score": 20 },
+      { "at": 60, "score": 0 }
+    ]
+  },
+  "elevationAngle": {
+    "weight": 15,
+    "curve": [
+      { "at": -35, "score": 0 },
+      { "at": -15, "score": 100 },
+      { "at": 0, "score": 100 },
+      { "at": 15, "score": 80 },
+      { "at": 25, "score": 40 },
+      { "at": 40, "score": 0 }
+    ]
+  },
+  "cValueMm": {
+    "weight": 20,
+    "curve": [
+      { "at": 0, "score": 0 },
+      { "at": 60, "score": 40 },
+      { "at": 80, "score": 70 },
+      { "at": 120, "score": 100 }
+    ]
+  }
+}

@@ -70,13 +70,17 @@ Chờ tới khi thấy dòng `Started SeatScapeApplication`.
 npm.cmd run dev
 ```
 
-**4.** Mở <http://localhost:5173> (hoặc địa chỉ Vite in ra, nếu đã đổi `FRONTEND_PORT`). Phải thấy phòng chiếu 3D với 150 ghế. Bấm vào ghế để chọn, bấm "Xem từ ..." để ngồi thử, bấm Esc để quay lại.
+**4.** Mở <http://localhost:5173> (hoặc địa chỉ Vite in ra, nếu đã đổi `FRONTEND_PORT`). Phải thấy phòng chiếu 3D với 150 ghế. Bấm vào ghế để chọn, bấm "Xem từ ..." để ngồi thử, bấm Esc để quay lại. Bấm "Tô màu theo điểm" để xem chỗ nào ngồi đẹp.
 
 Tắt: bấm `Ctrl+C` ở hai cửa sổ. Tắt database thì đứng ở `D:\seatscape` chạy `node scripts/db.mjs stop`.
 
 ## Đổi phòng chiếu
 
 Phòng được sinh ra từ file `backend/src/main/resources/venues/cinema-01.json`. Sửa số trong file, ví dụ `"rows": 10` thành `"rows": 14`, tắt rồi bật lại backend, sau đó tải lại trang. Backend tự thêm, bớt ghế trong database cho khớp. Gõ sai tên hoặc giá trị thì backend dừng và báo lỗi ở file nào, mục nào.
+
+## Đổi công thức chấm điểm
+
+Các mốc điểm và trọng số nằm trong `backend/src/main/resources/scoring/cinema.json`. `weight` là phần trăm của tiêu chí trong điểm tổng, bốn số cộng lại phải bằng 100. `curve` là các mốc "số đo bằng `at` thì được `score` điểm", ở giữa hai mốc thì tính theo đường thẳng. Sửa xong thì đổi luôn `version`, tắt rồi bật lại backend, sau đó tải lại trang.
 
 ## Đổi hình ghế
 

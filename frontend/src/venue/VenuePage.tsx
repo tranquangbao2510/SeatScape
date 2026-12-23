@@ -3,6 +3,8 @@ import { APP_NAME } from '../config'
 import { HealthStatus } from '../health/HealthStatus'
 import { hasWebGL } from './hasWebGL'
 import { MAX_SELECTED_SEATS, seatName, toggleSeat } from './seatSelection'
+import { ScoreLegend } from './ScoreLegend'
+import { SeatScore } from './SeatScore'
 import { SelectedSeats } from './SelectedSeats'
 import { fetchVenueLayout, type Seat, type VenueLayout } from './venueLayout'
 
@@ -50,7 +52,7 @@ export function VenuePage({ code }: { code: string }) {
     )
   }
 
-  return <Venue layout={state.layout} />
+  return <Venue key={state.layout.code} layout={state.layout} />
 }
 
 function Venue({ layout }: { layout: VenueLayout }) {
@@ -59,6 +61,7 @@ function Venue({ layout }: { layout: VenueLayout }) {
   const [viewedId, setViewedId] = useState<number | null>(null)
   const [hoveredSeat, setHoveredSeat] = useState<Seat | null>(null)
   const [isFull, setIsFull] = useState(false)
+  const [showsScores, setShowsScores] = useState(false)
   const [overviewRequests, setOverviewRequests] = useState(0)
 
   const seatsById = useMemo(() => new Map(layout.seats.map((seat) => [seat.id, seat])), [layout])
@@ -68,6 +71,8 @@ function Venue({ layout }: { layout: VenueLayout }) {
   )
   const viewedSeat = viewedId === null ? null : (seatsById.get(viewedId) ?? null)
   const isSeated = viewedSeat !== null
+  /** Ghế đang được giải thích điểm: ghế đang ngồi, không thì ghế vừa chọn sau cùng. */
+  const scoredSeat = viewedSeat ?? selectedSeats.at(-1)
 
   useEffect(() => {
     if (!isSeated) return
@@ -106,7 +111,7 @@ function Venue({ layout }: { layout: VenueLayout }) {
     if (viewedSeat) return `${seatName(viewedSeat)}. Kéo để nhìn quanh.`
     if (isFull)
       return `Chỉ chọn được tối đa ${MAX_SELECTED_SEATS} ghế. Bỏ bớt một ghế để chọn ghế khác.`
-    if (hoveredSeat) return seatName(hoveredSeat)
+    if (hoveredSeat) return `${seatName(hoveredSeat)}: ${hoveredSeat.view.score} điểm`
     return 'Bấm vào ghế để chọn. Kéo để xoay. Lăn chuột hoặc dùng hai ngón để phóng to và dời phòng.'
   }
 
@@ -125,6 +130,7 @@ function Venue({ layout }: { layout: VenueLayout }) {
               selectedSeats={selectedSeats}
               hoveredSeat={hoveredSeat}
               viewedSeat={viewedSeat}
+              showsScores={showsScores && !isSeated}
               overviewRequests={overviewRequests}
               onHover={hover}
               onToggle={toggle}
@@ -140,6 +146,7 @@ function Venue({ layout }: { layout: VenueLayout }) {
         <p>{APP_NAME}</p>
         <h1>{layout.name}</h1>
         <p>{summary(layout)}</p>
+        {scoredSeat && <SeatScore seat={scoredSeat} isSeated={isSeated} />}
       </header>
       {canDraw3D && (
         <footer className="venue-footer">
@@ -149,15 +156,25 @@ function Venue({ layout }: { layout: VenueLayout }) {
             onView={view}
             onRemove={toggle}
           />
+          {showsScores && !isSeated && <ScoreLegend />}
           <p role="status">{hint()}</p>
           {isSeated ? (
             <button type="button" onClick={() => setViewedId(null)}>
               Về toàn cảnh (Esc)
             </button>
           ) : (
-            <button type="button" onClick={showOverview}>
-              Về góc ban đầu
-            </button>
+            <div className="venue-actions">
+              <button
+                type="button"
+                aria-pressed={showsScores}
+                onClick={() => setShowsScores(!showsScores)}
+              >
+                Tô màu theo điểm
+              </button>
+              <button type="button" onClick={showOverview}>
+                Về góc ban đầu
+              </button>
+            </div>
           )}
         </footer>
       )}

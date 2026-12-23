@@ -28,6 +28,7 @@ class VenueController {
         layout.type(),
         layout.eyeHeight(),
         layout.focus(),
+        venue.formulaVersion(),
         LayoutGenerator.tiers(layout),
         venue.seats());
   }

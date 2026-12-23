@@ -1,8 +1,33 @@
 # Tiến độ
 
-**Task hiện tại:** T2 đã đạt nghiệm thu.
+**Task hiện tại:** T3 đã đạt nghiệm thu.
 
-**Task kế tiếp:** T3. Chấm điểm ghế.
+**Task kế tiếp:** T4. Khán phòng concert.
+
+## T3. Chấm điểm ghế, 23/12/2026
+
+| Điều kiện nghiệm thu | Bằng chứng |
+|---|---|
+| Test bằng các ca tính tay | Test với các hình có góc 45°, 90°, năm giá trị C-value tính tay, và ghế B8 trong phòng thật cộng tay ra 81 điểm. Ngoài ra một đoạn Python viết riêng, tính bằng phân số, cho 80 ghế nửa trái và giữa phòng, khớp cả 80 |
+| Hai ghế đối xứng có điểm bằng nhau | Test mọi cặp ghế trái, phải trong phòng 14 và 15 ghế mỗi hàng |
+| Hàng đầu xử lý đúng | Hàng đầu của mỗi khu không có C-value và được 100 điểm che khuất |
+| Điểm luôn từ 0 đến 100 | Test các vị trí vô lý như cách 5 km hay cao 300 m, và ràng buộc CHECK trong database |
+
+Phòng hiện tại: thấp nhất 66 điểm (A1, A15), cao nhất 96 điểm (giữa hàng G và H).
+
+Test: 43 test backend, 30 test giao diện, 8 test trên trình duyệt, chạy qua trên máy Windows với backend thật.
+
+**Rà soát chéo:** Gemini soi cả hai phần. ChatGPT hết lượt nên lần này không tham gia.
+- Giao diện, đã sửa: bảng điểm bị các nút đè trên điện thoại, chú thích khó đọc khi nằm trên ghế sáng màu, màu mức thấp quá tối, câu chữ sai khi số đo bằng 0, trình đọc màn hình đọc dính số ghế với điểm.
+- Backend, đã sửa: ghế B6 và B10 lệch 1 điểm cỡ màn hình do sai số `double`, API báo tên công thức đang chạy thay vì công thức đã chấm số điểm đang lưu, thiếu test ghế bên trái.
+
+**Biết trước, chưa xử lý:**
+- Điểm ứng với từng mốc và trọng số chưa được kiểm chứng với người xem thật.
+- Mốc C-value đang theo kế hoạch, dễ hơn khuyến nghị của UNIC cho rạp phim. Xem `docs/DECISIONS.md`.
+- C-value lấy hàng liền trước trong cùng khu và giả định hàng thẳng. T4 có hàng cong và nhiều khu nên phải xem lại.
+- Nạp nhiều file phòng chưa nằm trong một giao dịch: file sau lỗi ở database thì file trước đã được ghi. Sửa ở T6, khi suất chiếu bắt đầu giữ khoá ngoại tới ghế.
+- Rời ghế ngồi thử bằng bàn phím thì mất vị trí đang đứng trên trang, sửa cùng phần bàn phím ở T5.
+- Điện thoại xoay ngang chỉ đủ chỗ cho vài dòng của bảng điểm, phải cuộn.
 
 ## T2. Chọn ghế và xem góc nhìn, 22/12/2026
 

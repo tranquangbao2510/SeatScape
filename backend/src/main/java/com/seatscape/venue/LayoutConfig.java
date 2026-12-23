@@ -29,6 +29,9 @@ public record LayoutConfig(
     Set<String> codes = new HashSet<>();
     for (Section section : sections) {
       require(codes.add(section.code()), "section " + section.code() + " bị trùng mã");
+      require(
+          section.firstRowZ() > focus.z(),
+          "section " + section.code() + ": firstRowZ phải lớn hơn focus.z");
     }
   }
 

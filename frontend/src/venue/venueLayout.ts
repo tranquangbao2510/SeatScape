@@ -11,6 +11,28 @@ export type Tier = {
   aisles: { x: number; width: number }[]
 }
 
+/**
+ * Tầm nhìn từ một ghế, do backend đo và chấm. Khoảng cách tính bằng mét, góc tính bằng độ.
+ * `offAxisAngle` âm là lệch trái, `elevationAngle` dương là phải ngước lên.
+ */
+export type SeatView = {
+  distance: number
+  horizontalAngle: number
+  offAxisAngle: number
+  elevationAngle: number
+  /** Tia nhìn vượt mắt người hàng trước bao nhiêu milimét. Hàng đầu là `null`. */
+  cValueMm: number | null
+  /** Điểm từng tiêu chí, từ 0 đến 100. */
+  scores: {
+    horizontalAngle: number
+    offAxisAngle: number
+    elevationAngle: number
+    cValueMm: number
+  }
+  /** Điểm tổng, từ 0 đến 100. */
+  score: number
+}
+
 /** `y` là độ cao sàn tại hàng ghế, không phải độ cao mắt. */
 export type Seat = {
   id: number
@@ -21,6 +43,7 @@ export type Seat = {
   y: number
   z: number
   segment: number
+  view: SeatView
 }
 
 export type VenueLayout = {
@@ -29,6 +52,8 @@ export type VenueLayout = {
   type: 'CINEMA'
   eyeHeight: number
   focus: Focus
+  /** Điểm ghế được tính bằng bản công thức nào. */
+  formulaVersion: string
   tiers: Tier[]
   seats: Seat[]
 }

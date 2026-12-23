@@ -23,7 +23,9 @@ button:hover {
   background: #3a3e58;
 }
 
-button:focus-visible {
+button:focus-visible,
+summary:focus-visible,
+.seat-score:focus-visible {
   outline: 2px solid #ffc98a;
   outline-offset: 2px;
 }
@@ -34,8 +36,12 @@ button:focus-visible {
   padding: 30vh 1.5rem 0;
 }
 
+/* Tiêu đề ở trên, các nút ở dưới. Thiếu chỗ thì bảng điểm co lại và cuộn, không đè lên nút. */
 .venue {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   height: 100dvh;
   overflow: hidden;
 }
@@ -73,16 +79,16 @@ button:focus-visible {
 
 .venue-header,
 .venue-footer {
-  position: absolute;
-  left: 0;
-  right: 0;
+  position: relative;
   padding: 1rem 1.25rem;
   /* Kéo chuột lên chữ vẫn xoay được phòng phía sau. */
   pointer-events: none;
 }
 
 .venue-header {
-  top: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .venue-header h1 {
@@ -96,8 +102,72 @@ button:focus-visible {
   color: #c3c4d4;
 }
 
+.seat-score {
+  box-sizing: border-box;
+  width: min(17rem, 100%);
+  overflow-y: auto;
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  font-size: 0.9rem;
+  background: rgb(19 20 32 / 88%);
+  border: 1px solid #3a3d55;
+  border-radius: 0.5rem;
+  pointer-events: auto;
+}
+
+.seat-score h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+
+.score-badge {
+  flex: none;
+  padding: 0.1rem 0.5rem;
+  border: 2px solid;
+  border-radius: 1rem;
+}
+
+.seat-score summary {
+  margin-top: 0.5rem;
+  cursor: pointer;
+}
+
+.seat-score table {
+  width: 100%;
+  margin: 0.4rem 0;
+  border-collapse: collapse;
+}
+
+.seat-score th,
+.seat-score td {
+  padding: 0.35rem 0;
+  border-top: 1px solid #3a3d55;
+}
+
+.seat-score th {
+  font-weight: 600;
+  text-align: left;
+}
+
+.seat-score small {
+  display: block;
+  font-weight: 400;
+  color: #c3c4d4;
+}
+
+.seat-score td {
+  padding-left: 0.75rem;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 .venue-footer {
-  bottom: 0;
+  flex: none;
   /* Ngồi ở hàng sau thì ghế phía trước nằm ngay dưới chữ, không có nền này thì khó đọc. */
   background: linear-gradient(transparent, rgb(13 14 22 / 85%) 45%);
   display: flex;
@@ -107,8 +177,48 @@ button:focus-visible {
   justify-content: space-between;
 }
 
+.venue-footer p {
+  flex: 1 1 16rem;
+}
+
 .venue-footer button {
   pointer-events: auto;
+}
+
+.venue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.venue-actions button[aria-pressed='true'] {
+  color: #06231f;
+  background: #35e0c8;
+}
+
+.score-legend {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  gap: 0.25rem 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.score-legend li {
+  padding: 0.1rem 0.4rem;
+  background: rgb(13 14 22 / 80%);
+  border-radius: 0.3rem;
+}
+
+.score-legend span {
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.85rem;
+  margin-right: 0.4rem;
+  vertical-align: -0.1rem;
+  border-radius: 0.2rem;
 }
 
 .selected-seats {
@@ -131,6 +241,10 @@ button:focus-visible {
 .selected-seats button:focus-visible {
   /* Viền nằm trong nút, vì khung cuộn sẽ cắt mất phần nằm ngoài. */
   outline-offset: -2px;
+}
+
+.selected-seats button[aria-pressed='true']:focus-visible {
+  outline-color: #06231f;
 }
 
 .selected-seats button:first-child {

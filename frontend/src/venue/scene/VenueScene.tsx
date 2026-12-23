@@ -15,6 +15,8 @@ type Props = {
   hoveredSeat: Seat | null
   /** Ghế đang ngồi thử, `null` là đang đứng nhìn toàn cảnh. */
   viewedSeat: Seat | null
+  /** Tô màu ghế theo điểm nhìn. */
+  showsScores: boolean
   /** Tăng số này lên một thì camera về góc ban đầu. */
   overviewRequests: number
   onHover: (seat: Seat | null) => void
@@ -26,6 +28,7 @@ export default function VenueScene({
   selectedSeats,
   hoveredSeat,
   viewedSeat,
+  showsScores,
   overviewRequests,
   onHover,
   onToggle,
@@ -44,6 +47,7 @@ export default function VenueScene({
         model={seatModel}
         selectedSeats={selectedSeats}
         hoveredSeat={hoveredSeat}
+        showsScores={showsScores}
         // Ngồi trong ghế thì kéo để nhìn quanh, không chọn ghế, tránh chạm nhầm.
         interactive={viewedSeat === null}
         onHover={onHover}

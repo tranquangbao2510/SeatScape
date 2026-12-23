@@ -1,4 +1,14 @@
-import type { VenueLayout } from './venueLayout'
+import type { SeatView, VenueLayout } from './venueLayout'
+
+export const testView: SeatView = {
+  distance: 10.25,
+  horizontalAngle: 45.5,
+  offAxisAngle: -18.8,
+  elevationAngle: 4.4,
+  cValueMm: 84,
+  scores: { horizontalAngle: 100, offAxisAngle: 78, elevationAngle: 94, cValueMm: 73 },
+  score: 87,
+}
 
 /** Phòng nhỏ dùng trong test: mỗi hàng hai ghế, ở x = -1 và x = 1. */
 export function cinemaLayout(rows: number): VenueLayout {
@@ -10,6 +20,7 @@ export function cinemaLayout(rows: number): VenueLayout {
     type: 'CINEMA',
     eyeHeight: 1.2,
     focus: { x: 0, y: 3, z: 0, width: 10, height: 4 },
+    formulaVersion: 'test-1',
     tiers: indexes.map((i) => ({
       section: 'MAIN',
       row: row(i),
@@ -28,6 +39,7 @@ export function cinemaLayout(rows: number): VenueLayout {
         y: i * 0.5,
         z: 5.6 + i,
         segment: side + 1,
+        view: testView,
       })),
     ),
   }

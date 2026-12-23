@@ -62,7 +62,9 @@ test('rê chuột vào ghế nào hiện đúng tên ghế đó, đủ mọi gh�
   for (const seat of layout.seats) {
     const { x, y } = pixelOf(seat, layout)
     await page.mouse.move(x, y)
-    await expect(page.getByRole('status')).toHaveText(`Hàng ${seat.row}, ghế ${seat.number}`)
+    await expect(page.getByRole('status')).toHaveText(
+      `Hàng ${seat.row}, ghế ${seat.number}: ${seat.view.score} điểm`,
+    )
   }
 })
 
@@ -130,10 +132,56 @@ test('phóng to về phía ghế ở góc phòng rồi vẫn bấm trúng ghế 
   const { x, y } = pixelOf(findSeat(layout, 'A1'), layout)
   await page.mouse.move(x, y)
   const status = page.getByRole('status')
-  await expect(status).toHaveText('Hàng A, ghế 1')
+  await expect(status).toContainText('Hàng A, ghế 1:')
   for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -200)
   await waitUntilStill(page)
   // Phóng về phía con trỏ nên ghế dưới con trỏ vẫn là ghế cũ.
   await page.mouse.click(x, y)
   await expect(page.getByText('Xem từ A1', { exact: true })).toBeVisible()
+})
+
+test('tô màu theo điểm đổi màu cả phòng, tắt đi thì trở lại như cũ', async ({ page }) => {
+  await openVenue(page)
+  const button = page.getByRole('button', { name: 'Tô màu theo điểm' })
+  await page.mouse.move(5, 300)
+  const normal = await waitUntilStill(page)
+
+  await button.click()
+  await expect(page.getByRole('list', { name: 'Màu theo điểm ghế' })).toBeVisible()
+  await expect.poll(async () => (await takeScene(page)).equals(normal)).toBe(false)
+
+  await button.click()
+  await expect.poll(async () => (await takeScene(page)).equals(normal)).toBe(true)
+})
+
+test('chọn ghế thì hiện điểm và lý do lấy từ backend', async ({ page }) => {
+  const layout = await openVenue(page)
+  const seat = findSeat(layout, 'A1')
+  const { x, y } = pixelOf(seat, layout)
+  await page.mouse.click(x, y)
+
+  const panel = page.getByRole('region', { name: 'Điểm ghế A1' })
+  await expect(panel).toContainText(`${seat.view.score} điểm`)
+  await expect(panel).toContainText('lệch trái nhiều')
+  await expect(panel).toContainText('không có ai phía trước')
+})
+
+test('mở bảng điểm trên điện thoại dọc và ngang thì không đè lên các nút', async ({ page }) => {
+  const layout = await openVenue(page)
+  await page.getByRole('button', { name: 'Tô màu theo điểm' }).click()
+  const { x, y } = pixelOf(findSeat(layout, 'E8'), layout)
+  await page.mouse.click(x, y)
+  const panel = page.getByRole('region', { name: 'Điểm ghế E8' })
+  await expect(panel.getByRole('table')).toBeVisible()
+
+  for (const viewport of [
+    { width: 360, height: 640 },
+    { width: 667, height: 375 },
+  ]) {
+    await page.setViewportSize(viewport)
+    const panelBox = (await panel.boundingBox())!
+    const footerBox = (await page.locator('.venue-footer').boundingBox())!
+    expect(panelBox.height).toBeGreaterThan(45)
+    expect(panelBox.y + panelBox.height).toBeLessThanOrEqual(footerBox.y)
+  }
 })

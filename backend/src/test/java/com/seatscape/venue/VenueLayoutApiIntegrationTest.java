@@ -16,6 +16,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +29,7 @@ class VenueLayoutApiIntegrationTest {
   @Autowired MockMvcTester mvc;
   @Autowired VenueRepository venues;
   @Autowired VenueSeeder seeder;
+  @Autowired JdbcClient jdbc;
 
   @Test
   void returnsTheCinemaLoadedAtStartup() {
@@ -43,6 +45,11 @@ class VenueLayoutApiIntegrationTest {
     body.extractingPath("$.seats[0].number").isEqualTo(1);
     body.extractingPath("$.seats[149].row").isEqualTo("J");
     body.extractingPath("$.seats[149].segment").isEqualTo(3);
+    body.extractingPath("$.formulaVersion").isEqualTo("cinema-1");
+    body.extractingPath("$.seats[22].view.score").isEqualTo(81);
+    body.extractingPath("$.seats[22].view.scores.horizontalAngle").isEqualTo(52);
+    body.extractingPath("$.seats[22].view.cValueMm").isEqualTo(176);
+    body.extractingPath("$.seats[7].view.cValueMm").isNull();
   }
 
   @Test
@@ -61,6 +68,26 @@ class VenueLayoutApiIntegrationTest {
     seeder.load(cinemaFileReplacing("\"rows\": 10", "\"rows\": 9"));
     assertThat(seats()).isEqualTo(tenRows.subList(0, 135));
     assertThatApiReturns(9, 135, "I");
+  }
+
+  @Test
+  void raisingTheRowsInTheFileScoresTheSeatsAgain() throws Exception {
+    seeder.load(cinemaFileReplacing("\"riserHeight\": 0.3", "\"riserHeight\": 0"));
+
+    SeatView flat = seats().get(22).view();
+    // Sàn phẳng: C = 6 * 0,5 / 7,1 - 0,5 = -0,077 m, bị che.
+    assertThat(flat.cValueMm()).isEqualTo(-77);
+    assertThat(flat.scores().cValueMm()).isZero();
+  }
+
+  @Test
+  void reportsTheFormulaThatProducedTheStoredScores() {
+    jdbc.sql("UPDATE seat_views SET formula_version = 'cinema-0'").update();
+
+    assertThat(mvc.get().uri("/api/venues/cinema-01/layout"))
+        .bodyJson()
+        .extractingPath("$.formulaVersion")
+        .isEqualTo("cinema-0");
   }
 
   @Test
