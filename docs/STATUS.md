@@ -4,6 +4,14 @@
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
 
+## Hồ sơ dự án, 24/12/2026
+
+README viết lại: có ảnh, kiến trúc, bảng số đo kèm giới hạn và phần ghi rõ AI được dùng thế nào. Sơ đồ kiến trúc, dữ liệu, giữ ghế nằm ở [SO_DO.md](SO_DO.md). Các mục chỉnh phòng, giá, AI, công thức điểm chuyển qua [TUY_CHINH.md](TUY_CHINH.md). Không đổi code.
+
+Ảnh của README nằm hết trong `docs/anh`, chụp bằng giao diện mới. Giao diện đổi thì chép ảnh mới đè lên, giữ nguyên tên file.
+
+Chạy lại trên máy cloud (Linux): 245 test backend, 198 test giao diện, đều qua.
+
 ## Giao diện mới của cả app, 24/12/2026
 
 Sửa 26 chỗ xấu hoặc khó hiểu ghi lại lúc mua vé thử, rồi làm lại trang chủ, chọn suất, chọn ghế, thanh toán và vé cho cùng một kiểu. Không đổi luồng mua vé, backend và database.

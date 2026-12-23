@@ -1,18 +1,94 @@
 # SeatScape
 
-Ứng dụng web đặt vé có chọn ghế 3D: nhìn khán phòng, bấm vào ghế để xem trước góc nhìn, rồi giữ ghế và mua vé.
+Ứng dụng web đặt vé có chọn ghế 3D. Bấm vào một ghế là ngồi thử được ở đúng chỗ đó, thấy sân khấu trông ra sao và ghế được mấy điểm, rồi mới giữ ghế và mua vé.
 
-Tiến độ: [docs/STATUS.md](docs/STATUS.md) · Quyết định kỹ thuật: [docs/DECISIONS.md](docs/DECISIONS.md) · API: [docs/openapi.yaml](docs/openapi.yaml)
+![Ngồi thử ở hàng J, ghế 14 của Nhà hát Sóng Đêm](docs/anh/ngoi-thu.jpg)
 
-## Cấu trúc
+Đây là dự án học tập. Sự kiện, nơi diễn đều tự đặt ra, thanh toán là mô phỏng, chưa đưa lên mạng.
+
+**Xem thêm:** [sơ đồ hệ thống](docs/SO_DO.md) · [quyết định kỹ thuật](docs/DECISIONS.md) · [tiến độ và việc còn nợ](docs/STATUS.md) · [API](docs/openapi.yaml) · [tuỳ chỉnh phòng, giá, AI](docs/TUY_CHINH.md)
+
+## Làm được gì
+
+**Thấy trước góc nhìn từ mọi ghế.** Cùng một phòng phim, ghế G8 được 99 điểm, ghế A1 được 66 điểm. Điểm tính từ khoảng cách hoặc cỡ màn hình, độ lệch, độ ngước và độ che khuất, luôn kèm lý do.
+
+| Ghế G8, 99 điểm | Ghế A1, 66 điểm |
+|---|---|
+| ![Màn hình nhìn từ ghế G8, chính giữa](docs/anh/rap-g8.jpg) | ![Màn hình nhìn từ ghế A1, xiên và tràn khung](docs/anh/rap-a1.jpg) |
+
+**Sơ đồ 2D dùng chung dữ liệu với phòng 3D,** tô màu theo giá hoặc theo điểm, chọn ghế được chỉ bằng bàn phím.
+
+| Theo giá | Theo điểm |
+|---|---|
+| ![Sơ đồ 2D tô màu theo giá, đang chọn hai ghế](docs/anh/so-do-gia.jpg) | ![Sơ đồ 2D tô màu theo điểm tầm nhìn](docs/anh/so-do-diem.jpg) |
+
+**Tư vấn ghế cho cả nhóm.** Cho biết mấy người, bao nhiêu tiền, thích ngồi chỗ nào, app đưa ra tối đa ba nhóm ghế. Bật Gemini thì gõ được một câu tiếng Việt thay cho bộ lọc. AI chỉ đọc câu, còn chọn ghế là việc của thuật toán, nên AI không bịa ra ghế hay giá được.
+
+**Giữ ghế 10 phút, không bán trùng.** Người khác lấy mất ghế thì màn hình báo sau vài giây. Mua xong mỗi ghế có một vé kèm mã QR.
+
+| Gợi ý cho 4 người, 4 triệu đồng | Ghế vừa bị người khác lấy |
+|---|---|
+| ![Hộp tư vấn với ba lựa chọn](docs/anh/tu-van.jpg) | ![Thông báo ghế vừa có người khác lấy](docs/anh/mat-ghe.jpg) |
+
+**Ban tổ chức tự chỉnh sân ngoài trời:** số khu, số hàng, số ghế, lối đi, vị trí và giá, có xem trước. Sơ đồ bỏ mất ghế đang giữ hoặc đã bán thì không lưu được.
+
+| Trang chỉnh sơ đồ | Sân Bến Gió, 952 ghế |
+|---|---|
+| ![Trang chỉnh sơ đồ sân ngoài trời](docs/anh/quan-tri.jpg) | ![Sân ngoài trời trong cảnh 3D](docs/anh/ngoai-troi.jpg) |
+
+**Dùng được trên điện thoại.** Ảnh chụp ở khổ 360 x 640.
+
+![Trang chủ, sơ đồ 2D, ngồi thử và giữ ghế trên điện thoại](docs/anh/dien-thoai.jpg)
+
+## Kiến trúc
+
+```mermaid
+flowchart LR
+  web["Trình duyệt<br/>React, Three.js"] -->|"/api"| api["Backend<br/>Spring Boot"]
+  api -->|"SQL"| db[("PostgreSQL 17")]
+  api -.->|"một câu, tắt được"| ai["Gemini"]
+```
+
+Backend sinh ghế từ một file cấu hình, chấm điểm rồi lưu vào database. Phòng 3D, sơ đồ 2D, tư vấn và đặt vé đều đọc từ đó. Sơ đồ đầy đủ về kiến trúc, dữ liệu và giữ ghế: [docs/SO_DO.md](docs/SO_DO.md).
+
+| Phần | Công nghệ |
+|---|---|
+| Giao diện | React 19, TypeScript, Vite, Three.js, React Three Fiber |
+| Backend | Spring Boot 4.2, Java 21, Flyway |
+| Database | PostgreSQL 17 |
+| Model ghế | Dựng bằng script Blender |
+| Test | JUnit và PostgreSQL thật, Vitest, Playwright |
 
 | Thư mục | Nội dung |
 |---|---|
-| `frontend/` | Giao diện React, TypeScript, Vite |
-| `backend/` | API Spring Boot, migration database bằng Flyway |
-| `models/` | Script Blender dựng model 3D |
+| `frontend/` | Giao diện, test trên trình duyệt, chương trình đo FPS |
+| `backend/` | API, migration database, cấu hình phòng, sự kiện và công thức điểm |
+| `models/` | Script Blender dựng ghế |
 | `scripts/` | Bật, tắt database trên máy |
-| `docs/` | Tiến độ, quyết định kỹ thuật |
+| `docs/` | Sơ đồ, quyết định kỹ thuật, tiến độ, kết quả đo |
+
+## Kết quả đo
+
+| Đo gì | Kết quả | Điều kiện |
+|---|---|---|
+| 200 người cùng lúc giành một ghế | Đúng 1 người được, 199 người nhận 409 | Test qua API, PostgreSQL thật |
+| Một yêu cầu trả tiền gửi 200 lần cùng lúc | 1 đơn | Như trên |
+| Độ mượt cảnh 3D, 2.059 ghế | 60 FPS, chạm trần của màn hình 60 Hz | Laptop Ryzen 5 3450U, đồ hoạ tích hợp, 1920 x 1080, đo với **mẫu ghế cũ** |
+| AI hiểu câu tiếng Việt | Đo hai lần: 58 rồi 59 trên 60 câu đúng hết mọi trường | `gemini-3.5-flash-lite`. Câu do ChatGPT và Gemini viết. [Chi tiết](docs/danh-gia-ai.md) |
+| Điểm ghế app gợi ý so với chọn ngẫu nhiên cùng giá | Hơn 7,4 đến 11,8 điểm trên 100 | 300 phòng giả lập, nhóm ngồi liền. [Chi tiết](docs/danh-gia-goi-y.md) |
+| Test tự động | 245 test backend, 198 test giao diện, 32 test trên trình duyệt đều qua | Chạy trên Linux ngày 24/12/2026 |
+
+**Đọc các số này cần nhớ:**
+
+- App chọn ghế theo chính công thức điểm của nó nên có lợi sẵn khi so điểm. Trọng số do dự án tự chọn, chưa khảo sát người xem thật.
+- Mẫu ghế đã đổi và sân ngoài trời mới thêm sau lần đo FPS, chưa đo lại.
+- Cảm ứng và khổ điện thoại mới thử trên trình duyệt giả lập, chưa thử trên điện thoại thật.
+- Góc nhìn là mô phỏng từ kích thước phòng, không xét khán giả đứng dậy, loa hay cột che.
+- Các việc còn nợ khác nằm trong [docs/STATUS.md](docs/STATUS.md).
+
+## AI được dùng thế nào khi làm dự án
+
+Code, test và tài liệu trong repo do công cụ AI viết: Claude Code viết phần lớn, ChatGPT (Codex) và Gemini (Antigravity) viết vài phần nhỏ và soi lỗi chéo. Chủ dự án đặt đề bài, chọn phạm vi, chốt các quyết định và duyệt kết quả. Phần nào đã được soi chéo, phần nào chưa đều ghi trong [docs/STATUS.md](docs/STATUS.md).
 
 ## Cần cài sẵn
 
@@ -72,106 +148,9 @@ Chờ tới khi thấy dòng `Started SeatScapeApplication`.
 npm.cmd run dev
 ```
 
-**4.** Mở <http://localhost:5173> (hoặc địa chỉ Vite in ra, nếu đã đổi `FRONTEND_PORT`). Phải thấy danh sách sự kiện. Chọn một sự kiện, chọn suất, rồi chọn ghế: bấm vào ghế để chọn, bấm "Xem từ ..." để ngồi thử, bấm Esc hoặc nút lùi của trình duyệt để đứng dậy. Bấm "Tô màu theo điểm" để xem chỗ nào ngồi đẹp. Bấm "Sơ đồ 2D" để xem phòng từ trên xuống, tô màu theo giá: lăn chuột để phóng to, kéo để dời, hoặc dùng phím mũi tên và phím cách. Trình duyệt nhớ lựa chọn này cho lần mở sau.
-
-Bấm "Giữ ghế" (phải đăng nhập) thì các ghế đang chọn được giữ trong 10 phút, người khác không lấy được. Bỏ giữ rồi giữ lại ngay thì dùng tiếp thời gian còn lại. Giữ hết 10 phút thì phải chờ 1 phút mới giữ lại được đúng các ghế đó. Muốn thử cảnh giành ghế thì mở thêm một cửa sổ ẩn danh và đăng nhập bằng tài khoản khác.
-
-Bấm "Tư vấn ghế" thì nói đi mấy người, có bao nhiêu tiền, thích ngồi chỗ nào, app đưa ra tối đa ba nhóm ghế. Bấm một nhóm là camera bay tới đó.
-
-Giữ được rồi thì nút đó đổi thành "Thanh toán". Đây là thanh toán mô phỏng, không có tiền thật: tự chọn kết quả là thành công, bị từ chối hay quá thời gian. Thành công thì mỗi ghế có một vé kèm mã QR. Xem lại vé ở trang "Tài khoản".
-
-Đăng nhập bằng tài khoản quản trị rồi vào "Tài khoản", "Trang quản trị" để xem các suất và đơn.
-
-Muốn xem một khán phòng mà không cần suất nào thì mở `/venues/cinema-01`, `/venues/concert-01` hoặc `/venues/outdoor-01`.
+**4.** Mở <http://localhost:5173> (hoặc địa chỉ Vite in ra, nếu đã đổi `FRONTEND_PORT`). Phải thấy danh sách sự kiện. Muốn thử cảnh giành ghế thì mở thêm một cửa sổ ẩn danh và đăng nhập bằng tài khoản khác. Muốn vào trang quản trị thì đăng nhập bằng `ADMIN_EMAIL`, vào "Tài khoản", "Trang quản trị".
 
 Tắt: bấm `Ctrl+C` ở hai cửa sổ. Tắt database thì đứng ở `D:\seatscape` chạy `node scripts/db.mjs stop`.
-
-## Chỉnh sơ đồ sân ngoài trời
-
-Đăng nhập bằng tài khoản quản trị, vào "Tài khoản", "Trang quản trị", bấm "Sân Bến Gió". Ở đó thêm, bớt khu, đổi số hàng, số ghế, lối đi, vị trí và giá. Hình bên cạnh vẽ lại theo số vừa gõ, bấm vào ghế để ngồi thử. Bấm "Lưu sơ đồ" thì các suất sắp diễn đổi theo.
-
-Sơ đồ bỏ mất ghế đang có người giữ hoặc đã bán thì không lưu được. Nếu chỉ dời chỗ các ghế đó thì phải tick đồng ý.
-
-File `outdoor-01.json` chỉ dùng cho lần chạy đầu tiên, sau đó sơ đồ nằm trong database. Muốn một phòng khác cũng chỉnh được trên web thì thêm mục `prices` (giá từng khu) vào file của phòng, và bỏ `prices` trong lịch diễn ở phòng đó.
-
-## Đổi khán phòng
-
-Mỗi phòng được sinh ra từ một file trong `backend/src/main/resources/venues`: `cinema-01.json` là rạp phim, `concert-01.json` là phòng concert. Riêng `outdoor-01.json` xem mục trên. Sửa số trong file, ví dụ `"rows": 10` thành `"rows": 14`, tắt rồi bật lại backend, sau đó tải lại trang. Backend tự thêm, bớt ghế trong database cho khớp. Gõ sai tên hoặc giá trị, hay đặt hai khu ghế chồng lên nhau, thì backend dừng và báo lỗi ở file nào, mục nào.
-
-Bỏ bớt ghế thì các suất cũng mất ghế đó. Nếu trong đó có ghế đã bán hoặc đang có người giữ, ở suất chưa diễn xong, thì backend dừng và báo lỗi. Thêm hàng hay đổi tên khu thì sửa cả bảng giá, xem mục dưới.
-
-Có hai kiểu khu ghế:
-
-- `"shape": "STRAIGHT"`: các hàng thẳng, mỗi hàng `seatsPerRow` ghế.
-- `"shape": "ARC"`: các hàng cong quanh giữa mép trước sân khấu. `firstRowRadius` là khoảng cách tới hàng đầu, `sweepDegrees` là khán đài ôm bao nhiêu độ, `blocks` là lối đi chia khán đài thành mấy múi. Số ghế mỗi hàng do backend tự tính theo chiều dài hàng.
-
-## Đổi sự kiện, suất và giá
-
-Mỗi sự kiện là một file trong `backend/src/main/resources/events`. Mỗi lần khởi động, backend mở sẵn các suất sắp tới theo lịch trong file, nên để app chạy nhiều ngày thì khởi động lại để có thêm suất.
-
-- `days`: những thứ có suất, ví dụ `["SATURDAY"]`. Bỏ trống là ngày nào cũng có.
-- `times`: giờ Việt Nam. `daysAhead`: mở bán trước tới bao nhiêu ngày.
-- `prices`: giá từng khu, tính bằng đồng. Thêm `rows` để đặt giá riêng cho vài hàng, giá này thắng giá chung của khu. Hàng nào cũng phải có giá.
-
-Đổi giá thì chỉ ghế còn trống của các suất sắp tới đổi theo. Đổi giờ thì suất cũ được thay bằng suất mới, trừ suất đã có người giữ ghế hoặc đặt vé. Hai suất chồng giờ trong cùng một phòng thì backend dừng và báo lỗi. Xoá cả file thì các suất đã mở vẫn còn.
-
-## Đổi thời gian giữ ghế
-
-Sửa `seatscape.hold` trong `backend/src/main/resources/application.yml` rồi tắt và bật lại backend: `duration` là giữ được bao lâu (ví dụ `30s` để thử cảnh hết giờ), `max-seats` là mỗi người giữ được mấy ghế trong một suất. Ghế đang giữ từ trước vẫn theo giờ cũ.
-
-## Bật AI cho phần tư vấn ghế
-
-Không bật thì bộ lọc và gợi ý ghế vẫn chạy đủ. Bật thì có thêm ô gõ một câu như "2 người, tầm 400k, ngồi giữa", AI đọc câu đó rồi điền bộ lọc giúp.
-
-1. Vào <https://aistudio.google.com/apikey>, đăng nhập và tạo API key. Không bật thanh toán thì dùng bản miễn phí.
-2. Mở `D:\seatscape\.env`, sửa `AI_PROVIDER=gemini` và dán key vào sau `GEMINI_API_KEY=`. Đừng dán key vào chat hay đưa lên GitHub.
-3. Tắt rồi bật lại backend.
-
-Với bản miễn phí, Google có thể dùng nội dung gửi lên để cải thiện sản phẩm và có người đọc. App nhắc người dùng đừng gõ thông tin riêng, và tự che email, số điện thoại trước khi gửi.
-
-Muốn tắt thì đổi lại `AI_PROVIDER=none`. Muốn đổi model thì thêm dòng `GEMINI_MODEL=...`.
-
-Câu dặn AI nằm trong `backend/src/main/resources/advisor/huong-dan-ai.txt`. Sửa xong thì đo lại tỉ lệ hiểu đúng trên 60 câu mẫu, đứng ở `D:\seatscape\backend` (khoảng 5 phút, tốn ít nhất 60 lượt gọi):
-
-```powershell
-.\mvnw.cmd test "-Dtest=WishParserEvaluation"
-```
-
-Kết quả ghi vào `docs/danh-gia-ai.md`.
-
-## Đo lại chất lượng gợi ý ghế
-
-So gợi ý của app với chọn ngẫu nhiên và chọn ghế rẻ nhất, trên các phòng giả lập có seed cố định. Không gọi AI, không đụng dữ liệu của app. Đứng ở `D:\seatscape\backend`:
-
-```powershell
-.\mvnw.cmd test "-Dtest=SeatAdvisorEvaluation"
-```
-
-Kết quả ghi vào `docs/danh-gia-goi-y-bang.md` và `docs/danh-gia-goi-y.csv.gz`. Cách đo và nhận xét: [docs/danh-gia-goi-y.md](docs/danh-gia-goi-y.md).
-
-## Đổi công thức chấm điểm
-
-Các mốc điểm và trọng số nằm trong `backend/src/main/resources/scoring`: `cinema.json` cho rạp phim, `concert.json` cho concert. `weight` là phần trăm của tiêu chí trong điểm tổng, bốn số cộng lại phải bằng 100. `curve` là các mốc "số đo bằng `at` thì được `score` điểm", ở giữa hai mốc thì tính theo đường thẳng. Rạp phim chấm cỡ màn hình (`horizontalAngle`), concert chấm khoảng cách (`distance`). Sửa xong thì đổi luôn `version`, tắt rồi bật lại backend, sau đó tải lại trang.
-
-## Đổi mẫu ghế
-
-Mỗi khu ghế trong `backend/src/main/resources/venues` chọn mẫu ghế bằng `seatType`:
-
-| `seatType` | Ghế | Khoảng cách tối thiểu (`seatSpacing`) |
-|---|---|---|
-| `ROCKER` | Ghế rạp phim nệm đỏ | 0,6 m |
-| `ARENA` | Ghế cố định trong nhà hát | 0,6 m |
-| `FOLDING` | Ghế gấp khung thép | 0,5 m |
-
-Sửa xong thì tắt rồi bật lại backend.
-
-Hình ghế được dựng bằng script trong thư mục `models`, chạy trong [Blender](https://www.blender.org/download/) 5.2 trở lên, xuất ra `frontend/src/venue/scene/seats`. Các file này đã có sẵn trong repo, chỉ cần Blender khi muốn sửa ghế. Sửa số trong `models/chairs.py` rồi đứng ở `D:\seatscape` chạy (đổi đường dẫn cho đúng chỗ cài Blender, mất khoảng 2 phút):
-
-```powershell
-& "D:\Blender 5.2\blender.exe" --background --factory-startup --python-exit-code 1 --python models/seats.py
-```
-
-Chỉ muốn dựng lại một ghế thì thêm tên vào cuối, ví dụ `-- rocker`. Tải lại trang để xem ghế mới. Đừng sửa tay file `.glb`, lần chạy script sau sẽ ghi đè.
 
 ## Kiểm tra code
 
@@ -184,6 +163,8 @@ Chỉ muốn dựng lại một ghế thì thêm tên vào cuối, ví dụ `-- 
 | Build giao diện | `D:\seatscape\frontend` | `npm.cmd run build` |
 | Test trên trình duyệt (app phải đang chạy) | `D:\seatscape\frontend` | `npm.cmd run test:e2e` |
 | Đo FPS (app phải đang chạy) | `D:\seatscape\frontend` | `node perf/fps.mjs concert-01 1920x1080 1` |
+| Đo lại gợi ý ghế | `D:\seatscape\backend` | `.\mvnw.cmd test "-Dtest=SeatAdvisorEvaluation"` |
+| Đo lại AI đọc câu (cần API key, tốn lượt gọi) | `D:\seatscape\backend` | `.\mvnw.cmd test "-Dtest=WishParserEvaluation"` |
 
 Test backend tự bật một PostgreSQL riêng rồi tắt, không đụng dữ liệu của app. Test trên trình duyệt thì dùng app đang chạy, mỗi lần chạy để lại vài tài khoản `e2e-...@example.com` và một ghế đã bán ở suất cuối của phim "Trạm Cuối Trên Mây".
 
@@ -199,7 +180,7 @@ Test backend tự bật một PostgreSQL riêng rồi tắt, không đụng dữ
 | Backend dừng với lỗi `Cần đủ ADMIN_EMAIL và ADMIN_PASSWORD` | Điền cả hai trong `.env`, hoặc bỏ trống cả hai |
 | Backend dừng với lỗi nhắc tới `GEMINI_API_KEY` | Điền key trong `.env`, hoặc đổi `AI_PROVIDER=none` |
 | Trang đăng nhập báo nhập sai quá nhiều lần | Chờ đủ thời gian ghi trên trang. Trên máy mình thì khởi động lại backend là đếm lại từ đầu |
-| "Tư vấn ghế" không có ô gõ câu | Chưa bật AI, xem mục "Bật AI cho phần tư vấn ghế" |
+| "Tư vấn ghế" không có ô gõ câu | Chưa bật AI, xem [cách bật](docs/TUY_CHINH.md#bật-ai-cho-phần-tư-vấn-ghế) |
 | Gõ câu mà báo AI không trả lời được | Xem dòng `Không đọc được câu bằng AI` ở cửa sổ backend. Thường do key sai hoặc hết lượt miễn phí trong ngày. Bộ lọc vẫn dùng được |
 | Trang trắng hoặc báo không tìm thấy `react-router` | Thiếu thư viện mới, đứng ở `D:\seatscape\frontend` chạy lại `npm.cmd ci` |
 | Trang báo không vẽ được 3D | Bật tăng tốc phần cứng trong cài đặt trình duyệt |
