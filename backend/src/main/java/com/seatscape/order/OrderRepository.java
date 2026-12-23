@@ -97,8 +97,8 @@ class OrderRepository {
 
   /**
    * Ghi lại một lần không trả được tiền. Mỗi người chỉ có một đơn hỏng trong mỗi suất: hỏng lần nữa
-   * thì ghi đè lên đơn hỏng trước, không thì bấm bao nhiêu lần có bấy nhiêu đơn. Phải khoá người dùng
-   * trước, để hai yêu cầu cùng lúc không tạo ra hai đơn.
+   * thì ghi đè lên đơn hỏng trước, không thì bấm bao nhiêu lần có bấy nhiêu đơn. Phải khoá người
+   * dùng trước, để hai yêu cầu cùng lúc không tạo ra hai đơn.
    */
   long recordFailure(long userId, Purchase purchase, String status) {
     return jdbc.sql(

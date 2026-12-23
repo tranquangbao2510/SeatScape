@@ -15,8 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Giữ ghế trong lúc chờ thanh toán. Mỗi người có tối đa một nhóm ghế đang giữ trong mỗi suất.
  *
- * <p>Mỗi lượt giữ một ghế kéo dài tối đa {@code duration}, kể cả khi bỏ giữa chừng rồi giữ lại. Muốn
- * có lượt mới thì ghế đó phải được để trống ít nhất {@code rest}, cho người khác còn kịp lấy.
+ * <p>Mỗi lượt giữ một ghế kéo dài tối đa {@code duration}, kể cả khi bỏ giữa chừng rồi giữ lại.
+ * Muốn có lượt mới thì ghế đó phải được để trống ít nhất {@code rest}, cho người khác còn kịp lấy.
  *
  * <p>Mọi giao dịch đụng tới ghế đang giữ phải khoá theo cùng một thứ tự: dòng của người dùng trước,
  * rồi các ghế theo {@code seat_id} tăng dần. Khoá khác thứ tự thì hai giao dịch có thể chờ nhau
