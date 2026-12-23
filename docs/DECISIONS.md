@@ -231,3 +231,29 @@ Các mốc C-value này viết cho sân vận động và mới có nguồn th�
 **Không làm `/api/tickets/{id}`** (khác mục 5.7 của kế hoạch). `/api/orders/{id}` đã trả kèm các vé, cả nhóm bốn người chỉ cần một trang.
 
 **Danh sách vé nằm trong trang "Tài khoản",** không thêm link thứ ba ở góc trên, vì trên điện thoại hẹp nó đè lên tên app.
+
+## 23/12/2026, T9
+
+**Chọn ghế bằng thuật toán, AI chỉ điền bộ lọc.** Người dùng bấm bộ lọc hay gõ một câu thì cũng ra cùng một bộ điều kiện, rồi cùng một thuật toán đi tìm ghế. AI không thấy sơ đồ, giá hay ghế nào, nên có hiểu sai câu thì người dùng vẫn thấy và sửa được trên bộ lọc, không bao giờ có chuyện nó bịa ra ghế đã bán. Tắt AI thì chỉ mất ô gõ câu.
+
+**Không nhờ AI viết lại lời giải thích** (mục 5.6 của kế hoạch cho phép nhưng không bắt buộc). Lời giải thích ghép từ số liệu thật bằng mẫu câu có sẵn. Để AI viết thì tốn thêm một lượt gọi cho mỗi lần tìm, chờ lâu hơn, và có thể khen sai chỗ. Cái giá: câu chữ hơi giống nhau giữa các lần.
+
+**Nhóm ngồi cạnh nhau thì xét mọi đoạn ghế liền nhau,** không cắt ngang lối đi, nên chắc chắn không sót nhóm nào. Test so kết quả với cách thử hết mọi nhóm trên 3.000 phòng ngẫu nhiên. Cho ngồi tách thì số cách chọn quá lớn, nên chỉ xét các ghế gần nhau quanh từng ghế, cộng thêm nhóm ghế rẻ nhất. Vì vậy khi ngồi tách, "hợp ý nhất" là nhất trong các nhóm quây gần nhau: hai ghế điểm cao nhất mà ở hai đầu phòng thì không được gợi ý. Còn rẻ nhất và có đủ tiền hay không thì vẫn chính xác.
+
+**Mức hợp ý tính lại cho từng người, điểm ghế không đổi.** Điểm tổng của ghế nặng gấp đôi mỗi điều người dùng nêu ra. Điểm nhóm là trung bình của điểm trung bình và điểm ghế tệ nhất, để không ai trong nhóm bị đẩy vào chỗ quá dở.
+
+**"Đáng tiền nhất" là hợp ý cộng 0,25 điểm cho mỗi phần trăm rẻ hơn** nhóm hợp ý nhất. Rẻ hơn 20% thì được phép kém 5 điểm. Con số này tự đặt sau khi xem thử trên hai phòng mẫu, chưa có khảo sát người dùng nào chống lưng.
+
+**Gần, vừa, xa tính theo thứ hạng trong phòng,** không theo mét. Mười mét là xa ở rạp phim mà rất gần ở concert.
+
+**Không có nhóm nào thì nói rõ bị chặn ở đâu và nới ra bao nhiêu thì có ghế,** thay vì đưa ghế vượt ngân sách. Câu không nói rõ ngân sách là cho cả nhóm hay mỗi vé thì hỏi lại, không đoán.
+
+**Tư vấn không giữ ghế hộ.** Bấm một gợi ý chỉ là chọn ghế trên màn hình, giữ hay không vẫn là nút "Giữ ghế".
+
+**Dùng Gemini, model `gemini-3.5-flash-lite`,** đổi được bằng `GEMINI_MODEL`. Việc này chỉ là đọc một câu ngắn nên không cần model lớn. Tra ngày 23/12/2026: Google không công bố con số giới hạn của bản miễn phí, một bên thứ ba đo được 15 lượt mỗi phút và 500 lượt mỗi ngày. Backend chỉ biết giao diện `WishParser`, nên đổi nhà cung cấp là viết thêm một lớp. Câu trả lời bị ép theo khuôn JSON, rồi backend vẫn kiểm tra lại từng số.
+
+**Bản miễn phí của Gemini cho Google dùng nội dung để cải thiện sản phẩm, và có người đọc** ([điều khoản](https://ai.google.dev/gemini-api/terms)). Vì vậy app nhắc đừng ghi thông tin cá nhân, chỉ gửi đúng câu đó, và che email, số điện thoại trước khi gửi. Che kiểu này không bắt được tên người.
+
+**Giới hạn số lần hỏi AI nằm trong bộ nhớ của backend:** mỗi người 6 lần mỗi phút và 100 lần mỗi ngày, cả app 400 lần mỗi ngày. Khởi động lại là đếm lại từ đầu. Khách chưa đăng nhập được đếm theo địa chỉ mạng, mà sau một proxy thì mọi khách có chung một địa chỉ. T10 đưa lên mạng phải cấu hình để backend thấy địa chỉ thật.
+
+**60 câu tiếng Việt để đo AI do ChatGPT và Gemini viết, mỗi bên 30 câu,** không bên nào được xem lời dặn AI. Lời dặn viết xong trước khi đọc các câu này. Tự viết đề rồi tự chấm thì điểm cao mà vô nghĩa. Điểm yếu còn lại: đây là câu do máy viết, chưa phải câu của người dùng thật.

@@ -14,6 +14,10 @@ spring:
     deserialization:
       # Ghế số 12.9 là gửi sai, không phải ghế số 12.
       accept-float-as-int: false
+    datatype:
+      enum:
+        # Nếu không thì số 0, 1 cũng được hiểu là lựa chọn thứ nhất, thứ hai.
+        fail-on-numbers-for-enums: true
   mvc:
     # Trả lỗi theo một dạng JSON chung (RFC 9457).
     problemdetails:
@@ -45,3 +49,15 @@ seatscape:
   admin:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}
+  ai:
+    # Đổi câu nói thành bộ lọc tư vấn ghế: none hoặc gemini. Tắt đi thì vẫn tư vấn được bằng bộ lọc.
+    provider: ${AI_PROVIDER:none}
+    timeout: 8s
+    # Để một người bấm liên tục không dùng hết lượt miễn phí của mọi người.
+    calls-per-minute: 6
+    calls-per-person-per-day: 100
+    calls-per-day: 400
+    gemini:
+      url: https://generativelanguage.googleapis.com
+      model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
+      api-key: ${GEMINI_API_KEY:}

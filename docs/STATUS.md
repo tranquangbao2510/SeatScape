@@ -1,8 +1,30 @@
 # Tiến độ
 
-**Task hiện tại:** T8 đã đạt nghiệm thu.
+**Task hiện tại:** T9. Phần tư vấn chạy được, còn thiếu số đo tỉ lệ AI hiểu đúng vì chưa có API key.
 
-**Task kế tiếp:** T9. Tư vấn chọn ghế.
+**Task kế tiếp:** đo xong thì tới T10.
+
+## T9. Tư vấn chọn ghế, 23/12/2026
+
+| Điều kiện nghiệm thu | Bằng chứng |
+|---|---|
+| Không gợi ý ghế đã bán hay vượt ngân sách | Test 3.000 phòng ngẫu nhiên, so với cách thử hết mọi nhóm ghế. Test qua API với giá thật của phòng 2.059 ghế, 20 mức ngân sách, tính cho cả nhóm và cho mỗi vé |
+| Nhóm ngồi cùng không bị lối đi cắt ngang | Cùng test ngẫu nhiên ở trên, phòng nào cũng có lối đi |
+| Tắt AI vẫn dùng được | Test trên trình duyệt chạy với AI tắt. Test API cho các kiểu AI hỏng: trả lỗi, trả sai khuôn, quá chậm |
+| Có ít nhất 50 câu tiếng Việt và báo cáo tỉ lệ đúng từng trường | Đã có 60 câu và chương trình đo (`WishParserEvaluation`). **Chưa đo**, cần API key của Gemini |
+
+Test: 190 test backend, 142 test giao diện, 27 test trên trình duyệt, chạy qua trên máy Windows với backend thật. Có vài test giao diện rớt ngẫu nhiên khi máy bận, vì bấm nút trước khi React chạy xong effect. Đã sửa trong `test-setup.ts` cho mọi test, tái hiện được lúc chưa sửa và chạy lại nhiều lần thì qua hết.
+
+**Rà soát chéo:**
+- ChatGPT soi backend, 12 điểm. Đã sửa: AI đọc sai ngân sách thì thành không giới hạn, lỗi của AI có thể chép câu người dùng vào log, số 0 và 1 được hiểu nhầm thành lựa chọn trong bộ lọc, che thiếu số điện thoại bàn và che lố cả số tiền, một người có thể dùng hết lượt của cả ngày, tính toán chiếm kết nối database, hai nhóm đáng tiền ngang nhau bị xếp sai vì sai số, vài test quá dễ qua.
+- Gemini soi giao diện, 14 điểm. Đã sửa: câu trả lời cũ về muộn làm nút bật lại sớm, sửa câu trong lúc AI đang đọc mà vẫn điền theo câu cũ, Esc đóng hộp làm người đang ngồi thử đứng dậy, ô tiền hiểu sai "500.00", lăn chuột làm đổi số người, lời giải thích sai khi đi một mình, nút "Đóng" bị cuộn mất, vùng chạm nhỏ trên điện thoại, máy không có 3D thì sơ đồ không kéo tới ghế vừa chọn.
+
+**Biết trước, chưa xử lý:**
+- Cho ngồi tách thì chỉ tìm các nhóm quây gần nhau, xem DECISIONS.
+- Khách chưa đăng nhập ở sau cùng một proxy bị tính chung lượt hỏi AI. Phải xử lý ở T10.
+- Ai cũng gọi được phần tìm ghế, chưa giới hạn số lần. Mỗi lần tìm trong phòng 2.059 ghế mất dưới 0,1 giây. Nên làm chung với giới hạn số lần thử mật khẩu ở T10.
+- Che thông tin cá nhân không bắt được tên người.
+- Chưa thử trên điện thoại thật và trình đọc màn hình thật.
 
 ## T8. Đặt vé, 23/12/2026
 

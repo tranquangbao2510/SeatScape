@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: SeatScape API
-  version: 0.8.0
+  version: 0.9.0
   description: |
     Thời điểm là chuỗi ISO 8601 theo giờ UTC. Tiền là số nguyên đồng Việt Nam.
 
@@ -209,6 +209,58 @@ paths:
         '200': { $ref: '#/components/responses/Availability' }
         '401': { description: Chưa đăng nhập }
         '404': { description: Không có suất này }
+  /api/sessions/{id}/recommendations:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      summary: Tư vấn ghế theo bộ lọc, không dùng AI
+      description: |
+        Chỉ gợi ý ghế đang trống. Đã đăng nhập thì ghế mình đang giữ cũng tính là trống. Không giữ
+        ghế hộ, muốn giữ thì gọi `/holds`.
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: '#/components/schemas/SeatWishes' } }
+      responses:
+        '200':
+          description: Tối đa ba lựa chọn, hoặc lý do không có lựa chọn nào
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/SeatAdvice' } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { description: Không có suất này }
+        '410': { description: Suất đã ngừng bán }
+  /api/advisor:
+    get:
+      summary: Có gõ câu nói được không, hay chỉ có bộ lọc
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [understandsText]
+                properties:
+                  understandsText: { type: boolean, description: false khi chưa bật AI }
+  /api/advisor/parse:
+    post:
+      summary: Nhờ AI đọc một câu tiếng Việt thành bộ lọc
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        '200':
+          description: Những gì hiểu được. Câu không nói tới thì để trống cho người dùng điền
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/ParsedWishes' } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '429': { description: Hỏi quá nhiều lần }
+        '503': { description: Chưa bật AI hoặc AI không trả lời được. Bộ lọc vẫn dùng được }
   /api/orders:
     post:
       summary: Trả tiền cho các ghế đang giữ, bằng thanh toán mô phỏng
@@ -394,3 +446,66 @@ components:
         section: { type: string }
         row: { type: string }
         number: { type: integer }
+    SeatWishes:
+      type: object
+      required: [partySize, mustSitTogether, distancePreference, priorities]
+      properties:
+        partySize: { type: integer, minimum: 1, description: Không quá số ghế một người được giữ }
+        budget: { type: [integer, 'null'], minimum: 1, description: Bỏ trống là không giới hạn }
+        budgetScope:
+          type: [string, 'null']
+          enum: [TOTAL, PER_TICKET, null]
+          description: Có ngân sách thì phải có
+        mustSitTogether: { type: boolean }
+        distancePreference: { type: string, enum: [ANY, NEAR, MEDIUM, FAR] }
+        priorities: { $ref: '#/components/schemas/Priorities' }
+    ParsedWishes:
+      type: object
+      required: [partySize, budget, budgetScope, mustSitTogether, distancePreference, priorities]
+      properties:
+        partySize: { type: [integer, 'null'] }
+        budget: { type: [integer, 'null'] }
+        budgetScope:
+          type: [string, 'null']
+          enum: [TOTAL, PER_TICKET, UNKNOWN, null]
+          description: UNKNOWN là câu không nói rõ, phải hỏi lại người dùng
+        mustSitTogether: { type: boolean }
+        distancePreference: { type: string, enum: [ANY, NEAR, MEDIUM, FAR] }
+        priorities: { $ref: '#/components/schemas/Priorities' }
+    Priorities:
+      type: array
+      uniqueItems: true
+      description: Ngồi giữa, ít bị che, không mỏi cổ
+      items: { type: string, enum: [CENTER, CLEAR_VIEW, EASY_ON_NECK] }
+    SeatAdvice:
+      type: object
+      required: [options, problem]
+      properties:
+        options:
+          type: array
+          maxItems: 3
+          items:
+            type: object
+            required: [reasons, seatIds, total, together, averageScore, lowestScore]
+            properties:
+              reasons:
+                type: array
+                minItems: 1
+                items: { type: string, enum: [BEST_VIEW, BEST_VALUE, CHEAPEST, ALTERNATIVE] }
+              seatIds: { type: array, items: { type: integer } }
+              total: { type: integer }
+              together: { type: boolean, description: Liền nhau, không bị lối đi cắt ngang }
+              averageScore: { type: integer }
+              lowestScore: { type: integer }
+        problem:
+          description: null khi có ít nhất một lựa chọn
+          oneOf:
+            - type: object
+              required: [blocker, freeSeats, longestRun, budgetNeeded, splitHelps]
+              properties:
+                blocker: { type: string, enum: [NOT_ENOUGH_SEATS, NOT_TOGETHER, BUDGET] }
+                freeSeats: { type: integer }
+                longestRun: { type: integer, description: Còn nhiều nhất mấy ghế liền nhau }
+                budgetNeeded: { type: [integer, 'null'], description: Ngân sách thấp nhất để có ghế }
+                splitHelps: { type: boolean, description: Cho ngồi tách là có ghế ngay }
+            - { type: 'null' }

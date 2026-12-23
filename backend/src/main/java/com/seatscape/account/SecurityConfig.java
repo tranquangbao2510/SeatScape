@@ -42,9 +42,14 @@ class SecurityConfig {
                     "/api/sessions/*/layout",
                     "/api/sessions/*/prices",
                     "/api/sessions/*/availability",
+                    "/api/advisor",
                     "/api/venues/*/layout")
                 .permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/auth/register")
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/auth/register",
+                    "/api/sessions/*/recommendations",
+                    "/api/advisor/parse")
                 .permitAll()
                 .anyRequest()
                 .authenticated())

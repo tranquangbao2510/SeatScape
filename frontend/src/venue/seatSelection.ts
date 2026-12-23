@@ -24,9 +24,9 @@ export function seatCode({ section, row, number }: SeatLabel): string {
   return section === ONLY_SECTION ? `${row}${number}` : `${section} ${row}${number}`
 }
 
+/** Ví dụ "Hàng C", hoặc "Tầng 1, hàng C". */
+export const rowName = ({ section, row }: Pick<Seat, 'section' | 'row'>) =>
+  section === ONLY_SECTION ? `Hàng ${row}` : `${section}, hàng ${row}`
+
 /** Ví dụ "Hàng C, ghế 7", hoặc "Tầng 1, hàng C, ghế 7". */
-export function seatName({ section, row, number }: Seat): string {
-  return section === ONLY_SECTION
-    ? `Hàng ${row}, ghế ${number}`
-    : `${section}, hàng ${row}, ghế ${number}`
-}
+export const seatName = (seat: Seat) => `${rowName(seat)}, ghế ${seat.number}`

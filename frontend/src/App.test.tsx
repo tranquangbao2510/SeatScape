@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import type { ParsedWishes, SeatAdvice, SeatWishes } from './advisor/advisor'
 import type { Account } from './account/account'
 import type { EventDetail, SessionDetail } from './event/events'
 import type { Availability } from './event/holds'
@@ -53,6 +54,21 @@ const PRICES = LAYOUT.seats.map(({ id, row }) => ({
 }))
 const ALL_FREE: Availability = { onSale: true, maxSeats: 8, held: [], sold: [], myHold: null }
 
+const BEST_OPTION: SeatAdvice['options'][number] = {
+  reasons: ['BEST_VIEW'],
+  seatIds: [5, 6],
+  total: 160_000,
+  together: true,
+  averageScore: 95,
+  lowestScore: 94,
+}
+const CHEAP_OPTION: SeatAdvice['options'][number] = {
+  ...BEST_OPTION,
+  reasons: ['BEST_VALUE', 'CHEAPEST'],
+  seatIds: [3, 4],
+  total: 100_000,
+}
+
 const PASSWORD = 'mat-khau-dung'
 
 /** Backend giả, nhớ ai đang đăng nhập. */
@@ -64,6 +80,12 @@ let adminStatus: number
 let orders: OrderWithTickets[] | null
 /** Các lần trả tiền tiếp theo không nhận được câu trả lời. */
 let isPaymentCutOff: boolean
+/** AI hiểu câu nói ra sao. Số là mã lỗi, `null` là AI đang tắt. */
+let parsed: ParsedWishes | number | null
+/** `null` là suất đã ngừng bán. */
+let advice: SeatAdvice | null
+/** Backend chờ tới lúc này mới trả lời lần tìm ghế. */
+let searchGate: Promise<void>
 let requests: { path: string; init: RequestInit | undefined }[]
 
 const posts = () => requests.filter(({ init }) => init?.method === 'POST').map(({ path }) => path)
@@ -76,6 +98,9 @@ beforeEach(() => {
   adminStatus = 200
   orders = []
   isPaymentCutOff = false
+  parsed = null
+  advice = { options: [BEST_OPTION, CHEAP_OPTION], problem: null }
+  searchGate = Promise.resolve()
   requests = []
   document.cookie = 'XSRF-TOKEN=ma-csrf'
   vi.stubGlobal(
@@ -133,6 +158,15 @@ beforeEach(() => {
           availability = { ...availability, myHold: { seatIds, total, msLeft: 600_000 } }
           return Response.json(availability)
         }
+        case '/api/advisor':
+          return Response.json({ understandsText: parsed !== null })
+        case '/api/advisor/parse':
+          return typeof parsed === 'number'
+            ? new Response(null, { status: parsed })
+            : Response.json(parsed)
+        case '/api/sessions/1/recommendations':
+          await searchGate
+          return advice ? Response.json(advice) : new Response(null, { status: 410 })
         case '/api/orders/me':
           if (!orders) return new Response(null, { status: 502 })
           return Response.json(orders.map(({ order }) => order))
@@ -509,6 +543,18 @@ describe('khi thời gian trôi', () => {
     expect(screen.getByText(/Đang chọn 1 ghế/)).toBeInTheDocument()
   })
 
+  test('ghế vừa được gợi ý mà bị lấy mất thì nút đổi thành tìm lại', async () => {
+    const dialog = await openAdvisor()
+    fireEvent.click(dialog.getByRole('button', { name: 'Tìm ghế' }))
+    const pick = await dialog.findByRole('button', { name: 'Xem chỗ này: Hàng B, ghế 1 và 2' })
+    pick.focus()
+
+    availability = { ...ALL_FREE, sold: [4] }
+    await wait(4100)
+    expect(dialog.getByText('Vừa có người khác lấy hàng B, ghế 1 và 2.')).toBeInTheDocument()
+    expect(dialog.getByRole('button', { name: 'Tìm lại' })).toHaveFocus()
+  })
+
   test('đếm ngược tới hết giờ thì hỏi lại ngay, báo, và vẫn giữ lựa chọn', async () => {
     const endsAt = performance.now() + 62_000
     const backend = {
@@ -645,4 +691,174 @@ test('đăng nhập giữa lúc xem một sự kiện thì quay lại sự kiệ
   fillIn('an@example.com', PASSWORD, 'Đăng nhập')
   expect(await screen.findByText('Mô tả phim')).toBeInTheDocument()
   expect(router.state.location.pathname).toBe('/events/7')
+})
+
+/** Các bộ lọc đã gửi đi để tìm ghế. */
+const searches = () =>
+  requests
+    .filter(({ path }) => path === '/api/sessions/1/recommendations')
+    .map(({ init }) => JSON.parse(init!.body as string) as SeatWishes)
+
+async function openAdvisor() {
+  openPage('/sessions/1')
+  fireEvent.click(await screen.findByRole('button', { name: 'Tư vấn ghế' }))
+  return within(await screen.findByRole('dialog', { name: 'Tư vấn ghế' }))
+}
+
+async function say(sentence: string) {
+  fireEvent.change(await screen.findByLabelText('Bạn muốn ngồi sao?'), {
+    target: { value: sentence },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Tìm theo câu này' }))
+}
+
+const PARSED: ParsedWishes = {
+  partySize: 2,
+  budget: 200_000,
+  budgetScope: 'TOTAL',
+  mustSitTogether: true,
+  distancePreference: 'FAR',
+  priorities: ['CENTER'],
+}
+
+test('không có AI vẫn tư vấn được bằng bộ lọc, bấm gợi ý là chọn cả nhóm ghế', async () => {
+  const dialog = await openAdvisor()
+  expect(dialog.queryByLabelText('Bạn muốn ngồi sao?')).not.toBeInTheDocument()
+
+  fireEvent.change(dialog.getByLabelText(/^Ngân sách/), { target: { value: '200.000' } })
+  fireEvent.click(dialog.getByRole('button', { name: 'Tìm ghế' }))
+  expect(dialog.getByText('Số tiền này là cho cả nhóm hay cho mỗi vé?')).toBeInTheDocument()
+  expect(searches()).toEqual([])
+
+  fireEvent.click(dialog.getByLabelText('Cả nhóm'))
+  fireEvent.click(dialog.getByLabelText('Ít bị che'))
+  fireEvent.click(dialog.getByRole('button', { name: 'Tìm ghế' }))
+
+  expect(await dialog.findByText('Đáng tiền nhất, rẻ nhất')).toBeInTheDocument()
+  expect(searches()).toEqual([
+    {
+      partySize: 2,
+      budget: 200_000,
+      budgetScope: 'TOTAL',
+      mustSitTogether: true,
+      distancePreference: 'ANY',
+      priorities: ['CLEAR_VIEW'],
+    },
+  ])
+
+  fireEvent.click(dialog.getByRole('button', { name: 'Xem chỗ này: Hàng B, ghế 1 và 2' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.getByText(/Đang chọn 2 ghế: 100\.000\s₫/)).toBeInTheDocument()
+})
+
+test('gõ một câu thì bộ lọc được điền theo và tìm luôn', async () => {
+  parsed = PARSED
+  const dialog = await openAdvisor()
+  await say('2 người tổng 200k, ngồi giữa, xa xa')
+
+  expect(await dialog.findByText('Hợp ý nhất')).toBeInTheDocument()
+  expect(dialog.getByLabelText('Số người')).toHaveValue('2')
+  expect(dialog.getByLabelText(/^Ngân sách \(/)).toHaveValue('200.000')
+  expect(dialog.getByLabelText('Xa')).toBeChecked()
+  expect(dialog.getByLabelText('Ngồi chính giữa')).toBeChecked()
+  expect(searches()).toHaveLength(1)
+  const asked = requests.find(({ path }) => path === '/api/advisor/parse')!
+  expect(JSON.parse(asked.init!.body as string)).toEqual({
+    text: '2 người tổng 200k, ngồi giữa, xa xa',
+  })
+})
+
+test('câu nói thiếu thì hỏi lại, trả lời xong mới tìm', async () => {
+  parsed = { ...PARSED, partySize: null, budgetScope: 'UNKNOWN' }
+  const dialog = await openAdvisor()
+  await say('200k ngồi đâu được')
+
+  expect(await dialog.findByText('Bạn đi mấy người?')).toBeInTheDocument()
+  expect(dialog.getByLabelText('Số người')).toHaveFocus()
+  expect(dialog.getByText('Số tiền này là cho cả nhóm hay cho mỗi vé?')).toBeInTheDocument()
+  expect(searches()).toEqual([])
+
+  fireEvent.change(dialog.getByLabelText('Số người'), { target: { value: '3' } })
+  fireEvent.click(dialog.getByLabelText('Mỗi vé'))
+  fireEvent.click(dialog.getByRole('button', { name: 'Tìm ghế' }))
+  await dialog.findByText('Hợp ý nhất')
+  expect(searches()[0]).toMatchObject({ partySize: 3, budgetScope: 'PER_TICKET' })
+})
+
+test.each([
+  [503, /Chưa đọc được câu này/],
+  [429, /Chờ một phút/],
+])('AI trả lỗi %i thì bộ lọc vẫn dùng được', async (status, message) => {
+  parsed = status
+  const dialog = await openAdvisor()
+  await say('2 người')
+  expect(await dialog.findByText(message)).toBeInTheDocument()
+
+  fireEvent.click(dialog.getByRole('button', { name: 'Tìm ghế' }))
+  expect(await dialog.findByText('Nhìn đẹp nhất')).toBeInTheDocument()
+})
+
+test('không đủ tiền thì nói cần bao nhiêu, bấm một cái là nâng lên và tìm lại', async () => {
+  const problem = { freeSeats: 6, longestRun: 2, splitHelps: false } as const
+  advice = { options: [], problem: { ...problem, blocker: 'BUDGET', budgetNeeded: 100_000 } }
+  const dialog = await openAdvisor()
+  fireEvent.change(dialog.getByLabelText(/^Ngân sách/), { target: { value: '50.000' } })
+  fireEvent.click(dialog.getByLabelText('Cả nhóm'))
+  fireEvent.click(dialog.getByRole('button', { name: 'Tìm ghế' }))
+  const raise = await dialog.findByRole('button', { name: /^Nâng lên 100\.000/ })
+
+  advice = { options: [CHEAP_OPTION], problem: null }
+  fireEvent.click(raise)
+  expect(await dialog.findByText('Đáng tiền nhất, rẻ nhất')).toBeInTheDocument()
+  expect(searches().map(({ budget }) => budget)).toEqual([50_000, 100_000])
+})
+
+test('sửa bộ lọc thì gợi ý cũ biến mất', async () => {
+  const dialog = await openAdvisor()
+  fireEvent.click(dialog.getByRole('button', { name: 'Tìm ghế' }))
+  await dialog.findByText('Nhìn đẹp nhất')
+
+  fireEvent.click(dialog.getByLabelText('Gần'))
+  expect(dialog.queryByText('Nhìn đẹp nhất')).not.toBeInTheDocument()
+})
+
+test('câu không nói gì về chỗ ngồi thì không tự tìm bừa', async () => {
+  parsed = {
+    partySize: null,
+    budget: null,
+    budgetScope: null,
+    mustSitTogether: true,
+    distancePreference: 'ANY',
+    priorities: [],
+  }
+  const dialog = await openAdvisor()
+  await say('hôm nay trời đẹp')
+  expect(await dialog.findByText(/^Chưa thấy số người/)).toBeInTheDocument()
+  expect(searches()).toEqual([])
+})
+
+test('câu trả lời cho bộ lọc cũ về muộn thì bỏ đi, lần tìm mới vẫn đang chạy', async () => {
+  const dialog = await openAdvisor()
+  let answerFirst = () => {}
+  searchGate = new Promise((resolve) => (answerFirst = resolve))
+  fireEvent.click(dialog.getByRole('button', { name: 'Tìm ghế' }))
+  fireEvent.click(dialog.getByLabelText('Gần'))
+
+  let answerSecond = () => {}
+  searchGate = new Promise((resolve) => (answerSecond = resolve))
+  fireEvent.click(dialog.getByRole('button', { name: 'Tìm ghế' }))
+  await act(async () => answerFirst())
+  expect(dialog.queryByText('Hợp ý nhất')).not.toBeInTheDocument()
+  expect(dialog.getByRole('button', { name: 'Đang tìm…' })).toBeInTheDocument()
+
+  await act(async () => answerSecond())
+  expect(await dialog.findByText('Hợp ý nhất')).toBeInTheDocument()
+  expect(dialog.getByRole('region', { name: 'Gợi ý ghế' })).toHaveFocus()
+})
+
+test('suất vừa ngừng bán thì nói rõ, không bảo thử lại', async () => {
+  const dialog = await openAdvisor()
+  advice = null
+  fireEvent.click(dialog.getByRole('button', { name: 'Tìm ghế' }))
+  expect(await dialog.findByText('Suất này đã ngừng bán.')).toBeInTheDocument()
 })

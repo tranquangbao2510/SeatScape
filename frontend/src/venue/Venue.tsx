@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { AdvisorDialog } from '../advisor/AdvisorDialog'
 import { APP_NAME } from '../config'
 import { HoldButton } from '../event/HoldButton'
 import { HoldStatus } from '../event/HoldStatus'
@@ -81,6 +82,7 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
   if (!showsMap && !has3D) setHas3D(true)
 
   const pageRef = useRef<HTMLElement>(null)
+  const advisorRef = useRef<HTMLDialogElement>(null)
   /** Nút vừa bấm sắp biến mất thì người dùng bàn phím đi tiếp từ phần tử này. */
   const nextFocusRef = useRef<string | null>(null)
   const focusedRef = useRef<Element | null>(null)
@@ -106,7 +108,8 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
   useEffect(() => {
     if (viewedId === null) return
     const leaveOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
+      // Đang mở hộp tư vấn thì Esc chỉ đóng hộp đó.
+      if (event.key !== 'Escape' || advisorRef.current?.open) return
       nextFocusRef.current = `[data-view="${viewedId}"]`
       setViewedId(null)
     }
@@ -155,6 +158,22 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
   function showOverview() {
     setHoveredSeat(null)
     setOverviewRequests((n) => n + 1)
+  }
+
+  /** Chọn cả nhóm ghế được gợi ý, rồi bay tới ghế ở giữa nhóm. */
+  function pickAdvice(seats: Seat[]) {
+    advisorRef.current?.close()
+    setHoveredSeat(null)
+    setRefusal(null)
+    onSelect(seats.map((seat) => seat.id))
+    const middle = seats[Math.floor((seats.length - 1) / 2)]!
+    setViewedId(canDraw3D ? middle.id : null)
+    // Máy không vẽ được 3D thì chỉ có sơ đồ, đang phóng to thì phải kéo tới chỗ vừa chọn.
+    if (!canDraw3D) {
+      pageRef.current
+        ?.querySelector(`[data-seat="${middle.id}"]`)
+        ?.scrollIntoView({ block: 'center', inline: 'center' })
+    }
   }
 
   function switchMode() {
@@ -283,6 +302,11 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
         )}
         <div className="venue-actions">
           {sale && <HoldButton sale={sale} />}
+          {sale?.onSale && (
+            <button type="button" onClick={() => advisorRef.current?.showModal()}>
+              Tư vấn ghế
+            </button>
+          )}
           {isSeated ? (
             <button type="button" onClick={standUp}>
               {mode === '2d' ? 'Về sơ đồ (Esc)' : 'Về toàn cảnh (Esc)'}
@@ -310,6 +334,17 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
           )}
         </div>
       </footer>
+      {sale?.onSale && (
+        <AdvisorDialog
+          ref={advisorRef}
+          sessionId={sale.session.id}
+          maxSeats={sale.maxSeats}
+          seatsById={seatsById}
+          prices={sale.prices}
+          taken={sale.taken}
+          onPick={pickAdvice}
+        />
+      )}
     </main>
   )
 }

@@ -1,5 +1,7 @@
-# Ghi đè cấu hình của app khi chạy test, để ADMIN_EMAIL trong .env không tạo thêm tài khoản.
+# Ghi đè cấu hình của app khi chạy test, để .env trên máy không tạo thêm tài khoản hay gọi AI thật.
 seatscape:
   admin:
     email: ""
     password: ""
+  ai:
+    provider: none

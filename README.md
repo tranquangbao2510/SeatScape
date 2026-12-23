@@ -76,6 +76,8 @@ npm.cmd run dev
 
 Bấm "Giữ ghế" (phải đăng nhập) thì các ghế đang chọn được giữ trong 10 phút, người khác không lấy được. Muốn thử cảnh giành ghế thì mở thêm một cửa sổ ẩn danh và đăng nhập bằng tài khoản khác.
 
+Bấm "Tư vấn ghế" thì nói đi mấy người, có bao nhiêu tiền, thích ngồi chỗ nào, app đưa ra tối đa ba nhóm ghế. Bấm một nhóm là camera bay tới đó.
+
 Giữ được rồi thì nút đó đổi thành "Thanh toán". Đây là thanh toán mô phỏng, không có tiền thật: tự chọn kết quả là thành công, bị từ chối hay quá thời gian. Thành công thì mỗi ghế có một vé kèm mã QR. Xem lại vé ở trang "Tài khoản".
 
 Đăng nhập bằng tài khoản quản trị rồi vào "Tài khoản", "Trang quản trị" để xem các suất và đơn.
@@ -108,6 +110,26 @@ Mỗi sự kiện là một file trong `backend/src/main/resources/events`. Mỗ
 ## Đổi thời gian giữ ghế
 
 Sửa `seatscape.hold` trong `backend/src/main/resources/application.yml` rồi tắt và bật lại backend: `duration` là giữ được bao lâu (ví dụ `30s` để thử cảnh hết giờ), `max-seats` là mỗi người giữ được mấy ghế trong một suất. Ghế đang giữ từ trước vẫn theo giờ cũ.
+
+## Bật AI cho phần tư vấn ghế
+
+Không bật thì bộ lọc và gợi ý ghế vẫn chạy đủ. Bật thì có thêm ô gõ một câu như "2 người, tầm 400k, ngồi giữa", AI đọc câu đó rồi điền bộ lọc giúp.
+
+1. Vào <https://aistudio.google.com/apikey>, đăng nhập và tạo API key. Không bật thanh toán thì dùng bản miễn phí.
+2. Mở `D:\seatscape\.env`, sửa `AI_PROVIDER=gemini` và dán key vào sau `GEMINI_API_KEY=`. Đừng dán key vào chat hay đưa lên GitHub.
+3. Tắt rồi bật lại backend.
+
+Với bản miễn phí, Google có thể dùng nội dung gửi lên để cải thiện sản phẩm và có người đọc. App nhắc người dùng đừng gõ thông tin riêng, và tự che email, số điện thoại trước khi gửi.
+
+Muốn tắt thì đổi lại `AI_PROVIDER=none`. Muốn đổi model thì thêm dòng `GEMINI_MODEL=...`.
+
+Câu dặn AI nằm trong `backend/src/main/resources/advisor/huong-dan-ai.txt`. Sửa xong thì đo lại tỉ lệ hiểu đúng trên 60 câu mẫu, đứng ở `D:\seatscape\backend` (khoảng 5 phút, tốn 60 lượt gọi):
+
+```powershell
+.\mvnw.cmd test "-Dtest=WishParserEvaluation"
+```
+
+Kết quả ghi vào `docs/danh-gia-ai.md`.
 
 ## Đổi công thức chấm điểm
 
@@ -147,6 +169,9 @@ Test backend tự bật một PostgreSQL riêng rồi tắt, không đụng dữ
 | Trang báo "Không gọi được backend" | Backend chưa chạy hoặc chưa khởi động xong, đợi rồi bấm "Tải lại" |
 | Backend dừng với lỗi có tên file `.json` | Sửa mục được nêu trong file đó, ở `backend/src/main/resources/venues` hoặc `events` |
 | Backend dừng với lỗi `Cần đủ ADMIN_EMAIL và ADMIN_PASSWORD` | Điền cả hai trong `.env`, hoặc bỏ trống cả hai |
+| Backend dừng với lỗi nhắc tới `GEMINI_API_KEY` | Điền key trong `.env`, hoặc đổi `AI_PROVIDER=none` |
+| "Tư vấn ghế" không có ô gõ câu | Chưa bật AI, xem mục "Bật AI cho phần tư vấn ghế" |
+| Gõ câu mà báo AI không trả lời được | Xem dòng `Không đọc được câu bằng AI` ở cửa sổ backend. Thường do key sai hoặc hết lượt miễn phí trong ngày. Bộ lọc vẫn dùng được |
 | Trang trắng hoặc báo không tìm thấy `react-router` | Thiếu thư viện mới, đứng ở `D:\seatscape\frontend` chạy lại `npm.cmd ci` |
 | Trang báo không vẽ được 3D | Bật tăng tốc phần cứng trong cài đặt trình duyệt |
 | `Port 5173 is already in use` | Đổi `FRONTEND_PORT` trong `.env` |
