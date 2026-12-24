@@ -19,6 +19,16 @@
 
 **Biết trước:** trên Windows, lệnh tắt dừng backend ngay lập tức chứ không chờ yêu cầu đang chạy dở. PostgreSQL tự huỷ giao dịch dở nên dữ liệu không hỏng.
 
+## Soạn khảo sát người dùng, 24/12/2026
+
+Có sẵn trong [khao-sat](../khao-sat/README.md): 36 cặp ảnh góc nhìn chụp từ app và một ảnh kiểm tra, câu hỏi để chép vào Google Forms, hướng dẫn và phiếu đo thời gian chọn ghế ở 3D so với 2D, kế hoạch phân tích chốt trước khi có dữ liệu, và script phân tích. Không đổi code của app.
+
+Test: 9 test của script, chạy qua trên máy cloud (Linux) bằng dữ liệu giả có ghi rõ là giả.
+
+**Chưa làm:** chưa tạo biểu mẫu thật, chưa hỏi ai, chưa có kết quả nào.
+
+**Biết trước:** ảnh chụp phòng trống nên khảo sát không kiểm chứng được phần che khuất, chiếm 20% điểm. Sửa sơ đồ ghế hay công thức điểm thì phải chọn ghế và chụp ảnh lại trước khi gửi khảo sát.
+
 ## Sửa theo tài liệu gốc và kết quả đo, 24/12/2026
 
 | Chỗ cũ | Bây giờ |

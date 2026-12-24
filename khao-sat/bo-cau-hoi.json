@@ -1,0 +1,425 @@
+{
+  "seed": 20261225,
+  "venues": [
+    {
+      "code": "cinema-01",
+      "name": "Rạp Sao Đêm, phòng 1",
+      "formulaVersion": "cinema-2",
+      "nearerIsBetter": false,
+      "tries": 11,
+      "seats": [
+        {
+          "id": 2,
+          "label": "A2",
+          "score": 75,
+          "visibleScore": 68.3,
+          "distance": 8.88,
+          "horizontalAngle": 64.4,
+          "offAxisAngle": -33.7,
+          "elevationAngle": 13,
+          "cValueMm": null
+        },
+        {
+          "id": 17,
+          "label": "B2",
+          "score": 80,
+          "visibleScore": 74.9,
+          "distance": 9.7,
+          "horizontalAngle": 60.1,
+          "offAxisAngle": -30,
+          "elevationAngle": 8.9,
+          "cValueMm": 367
+        },
+        {
+          "id": 8,
+          "label": "A8",
+          "score": 81,
+          "visibleScore": 75.8,
+          "distance": 7.47,
+          "horizontalAngle": 77.5,
+          "offAxisAngle": 0,
+          "elevationAngle": 15.5,
+          "cValueMm": null
+        },
+        {
+          "id": 25,
+          "label": "B10",
+          "score": 84,
+          "visibleScore": 80.1,
+          "distance": 8.52,
+          "horizontalAngle": 70.1,
+          "offAxisAngle": 8.2,
+          "elevationAngle": 10.1,
+          "cValueMm": 367
+        },
+        {
+          "id": 150,
+          "label": "J15",
+          "score": 90,
+          "visibleScore": 92.4,
+          "distance": 18.11,
+          "horizontalAngle": 35.4,
+          "offAxisAngle": 17.5,
+          "elevationAngle": -7.9,
+          "cValueMm": 178
+        },
+        {
+          "id": 135,
+          "label": "I15",
+          "score": 92,
+          "visibleScore": 92.1,
+          "distance": 17,
+          "horizontalAngle": 37.4,
+          "offAxisAngle": 18.6,
+          "elevationAngle": -6.8,
+          "cValueMm": 191
+        },
+        {
+          "id": 146,
+          "label": "J11",
+          "score": 95,
+          "visibleScore": 97.8,
+          "distance": 17.38,
+          "horizontalAngle": 38,
+          "offAxisAngle": 6,
+          "elevationAngle": -8.3,
+          "cValueMm": 178
+        },
+        {
+          "id": 116,
+          "label": "H11",
+          "score": 98,
+          "visibleScore": 97.4,
+          "distance": 15.08,
+          "horizontalAngle": 43.2,
+          "offAxisAngle": 6.9,
+          "elevationAngle": -5.7,
+          "cValueMm": 205
+        }
+      ],
+      "pairs": [
+        {
+          "id": "R01",
+          "kind": "chinh",
+          "a": 8,
+          "b": 2
+        },
+        {
+          "id": "R02",
+          "kind": "chinh",
+          "a": 25,
+          "b": 146
+        },
+        {
+          "id": "R03",
+          "kind": "chinh",
+          "a": 17,
+          "b": 146
+        },
+        {
+          "id": "R04",
+          "kind": "chinh",
+          "a": 25,
+          "b": 150
+        },
+        {
+          "id": "R05",
+          "kind": "chinh",
+          "a": 2,
+          "b": 25
+        },
+        {
+          "id": "R06",
+          "kind": "chinh",
+          "a": 2,
+          "b": 135
+        },
+        {
+          "id": "R07",
+          "kind": "chinh",
+          "a": 135,
+          "b": 8
+        },
+        {
+          "id": "R08",
+          "kind": "chinh",
+          "a": 150,
+          "b": 17
+        },
+        {
+          "id": "R09",
+          "kind": "chinh",
+          "a": 116,
+          "b": 8
+        },
+        {
+          "id": "R10",
+          "kind": "chinh",
+          "a": 150,
+          "b": 116
+        },
+        {
+          "id": "R11",
+          "kind": "chinh",
+          "a": 146,
+          "b": 8
+        },
+        {
+          "id": "R12",
+          "kind": "chinh",
+          "a": 150,
+          "b": 146
+        },
+        {
+          "id": "R13",
+          "kind": "chinh",
+          "a": 17,
+          "b": 2
+        },
+        {
+          "id": "R14",
+          "kind": "chinh",
+          "a": 135,
+          "b": 25
+        },
+        {
+          "id": "R15",
+          "kind": "chinh",
+          "a": 17,
+          "b": 116
+        },
+        {
+          "id": "R16",
+          "kind": "chinh",
+          "a": 116,
+          "b": 135
+        },
+        {
+          "id": "R17",
+          "kind": "hoi-lai",
+          "a": 2,
+          "b": 8
+        },
+        {
+          "id": "R18",
+          "kind": "hoi-lai",
+          "a": 146,
+          "b": 25
+        }
+      ]
+    },
+    {
+      "code": "concert-01",
+      "name": "Nhà hát Sóng Đêm",
+      "formulaVersion": "concert-2",
+      "nearerIsBetter": true,
+      "tries": 3569,
+      "seats": [
+        {
+          "id": 2195,
+          "label": "Tầng 2 F119",
+          "score": 58,
+          "visibleScore": 46.9,
+          "distance": 38.34,
+          "horizontalAngle": 13.1,
+          "offAxisAngle": 52.8,
+          "elevationAngle": -8.9,
+          "cValueMm": 285
+        },
+        {
+          "id": 1054,
+          "label": "Tầng 1 D98",
+          "score": 64,
+          "visibleScore": 55.1,
+          "distance": 28.52,
+          "horizontalAngle": 12.8,
+          "offAxisAngle": 64.3,
+          "elevationAngle": -1.5,
+          "cValueMm": 295
+        },
+        {
+          "id": 693,
+          "label": "Tầng 1 A3",
+          "score": 68,
+          "visibleScore": 59.7,
+          "distance": 25.92,
+          "horizontalAngle": 15.9,
+          "offAxisAngle": -60.8,
+          "elevationAngle": 0.7,
+          "cValueMm": null
+        },
+        {
+          "id": 1290,
+          "label": "Tầng 1 G33",
+          "score": 74,
+          "visibleScore": 67.6,
+          "distance": 32.26,
+          "horizontalAngle": 22.6,
+          "offAxisAngle": -24.1,
+          "elevationAngle": -3.2,
+          "cValueMm": 272
+        },
+        {
+          "id": 918,
+          "label": "Tầng 1 C53",
+          "score": 80,
+          "visibleScore": 74.5,
+          "distance": 28.76,
+          "horizontalAngle": 26.9,
+          "offAxisAngle": 11.5,
+          "elevationAngle": -0.8,
+          "cValueMm": 306
+        },
+        {
+          "id": 728,
+          "label": "Tầng 1 A38",
+          "score": 83,
+          "visibleScore": 78.3,
+          "distance": 26.99,
+          "horizontalAngle": 29,
+          "offAxisAngle": -5.7,
+          "elevationAngle": 0.6,
+          "cValueMm": 482
+        },
+        {
+          "id": 156,
+          "label": "Sàn A6",
+          "score": 90,
+          "visibleScore": 87.8,
+          "distance": 9.91,
+          "horizontalAngle": 63.7,
+          "offAxisAngle": -44.6,
+          "elevationAngle": 7.5,
+          "cValueMm": null
+        },
+        {
+          "id": 164,
+          "label": "Sàn A14",
+          "score": 99,
+          "visibleScore": 98.6,
+          "distance": 7.18,
+          "horizontalAngle": 88.6,
+          "offAxisAngle": -7.3,
+          "elevationAngle": 10.4,
+          "cValueMm": null
+        }
+      ],
+      "pairs": [
+        {
+          "id": "N01",
+          "kind": "chinh",
+          "a": 728,
+          "b": 164
+        },
+        {
+          "id": "N02",
+          "kind": "chinh",
+          "a": 728,
+          "b": 1054
+        },
+        {
+          "id": "N03",
+          "kind": "chinh",
+          "a": 693,
+          "b": 728
+        },
+        {
+          "id": "N04",
+          "kind": "chinh",
+          "a": 728,
+          "b": 156
+        },
+        {
+          "id": "N05",
+          "kind": "chinh",
+          "a": 2195,
+          "b": 156
+        },
+        {
+          "id": "N06",
+          "kind": "chinh",
+          "a": 156,
+          "b": 1290
+        },
+        {
+          "id": "N07",
+          "kind": "chinh",
+          "a": 2195,
+          "b": 1054
+        },
+        {
+          "id": "N08",
+          "kind": "chinh",
+          "a": 156,
+          "b": 164
+        },
+        {
+          "id": "N09",
+          "kind": "chinh",
+          "a": 918,
+          "b": 693
+        },
+        {
+          "id": "N10",
+          "kind": "chinh",
+          "a": 918,
+          "b": 1290
+        },
+        {
+          "id": "N11",
+          "kind": "chinh",
+          "a": 693,
+          "b": 2195
+        },
+        {
+          "id": "N12",
+          "kind": "chinh",
+          "a": 1054,
+          "b": 1290
+        },
+        {
+          "id": "N13",
+          "kind": "chinh",
+          "a": 2195,
+          "b": 164
+        },
+        {
+          "id": "N14",
+          "kind": "chinh",
+          "a": 164,
+          "b": 918
+        },
+        {
+          "id": "N15",
+          "kind": "chinh",
+          "a": 918,
+          "b": 1054
+        },
+        {
+          "id": "N16",
+          "kind": "chinh",
+          "a": 1290,
+          "b": 693
+        },
+        {
+          "id": "N17",
+          "kind": "hoi-lai",
+          "a": 164,
+          "b": 728
+        },
+        {
+          "id": "N18",
+          "kind": "hoi-lai",
+          "a": 1054,
+          "b": 728
+        }
+      ]
+    }
+  ],
+  "attention": {
+    "id": "K01",
+    "kind": "kiem-tra",
+    "venue": "cinema-01",
+    "expected": "B"
+  }
+}
