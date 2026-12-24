@@ -130,6 +130,115 @@ test('phóng to về phía ghế ở góc phòng rồi vẫn bấm trúng ghế 
   await expect(page.getByText('Xem từ A1', { exact: true })).toBeVisible()
 })
 
+test('ngồi thử thì phóng to được, đổi ghế vẫn giữ mức đó, đứng dậy rồi ngồi lại thì như cũ', async ({
+  page,
+}) => {
+  const layout = await openVenue(page)
+  const sitAt = (code: string) => page.getByText(`Xem từ ${code}`, { exact: true }).click()
+  for (const code of ['J8', 'E8']) {
+    const { x, y } = pixelOf(findSeat(layout, code), layout)
+    await page.mouse.click(x, y)
+  }
+  // Con trỏ nằm ngoài vùng chụp nhưng vẫn trên cảnh 3D.
+  await page.mouse.move(1000, 300)
+  await sitAt('E8')
+  const nearSeat = await waitUntilStill(page)
+  await sitAt('J8')
+  const farSeat = await waitUntilStill(page)
+
+  const buttons = page.getByRole('group', { name: 'Phóng to, thu nhỏ góc nhìn' })
+  await buttons.getByRole('button', { name: 'Phóng to' }).click()
+  const farZoomed = await waitUntilStill(page)
+  expect(farZoomed.equals(farSeat)).toBe(false)
+  await sitAt('E8')
+  expect((await waitUntilStill(page)).equals(nearSeat)).toBe(false)
+  await buttons.getByRole('button', { name: 'Thu nhỏ' }).click()
+  await expect.poll(async () => (await takeScene(page)).equals(nearSeat)).toBe(true)
+
+  await sitAt('J8')
+  await page.mouse.move(1000, 300)
+  await page.mouse.wheel(0, -240)
+  await expect.poll(async () => (await takeScene(page)).equals(farSeat)).toBe(false)
+  await page.keyboard.press('Escape')
+  await expect(buttons).toBeHidden()
+  await sitAt('J8')
+  await expect.poll(async () => (await takeScene(page)).equals(farSeat)).toBe(true)
+})
+
+test('điện thoại dọc thu nhỏ thì thấy trọn màn chiếu, hai nút không đè lên gì', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 700 },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: 'reduce',
+  })
+  const page = await context.newPage()
+  await page.goto('/venues/cinema-01')
+  await page.getByRole('button', { name: 'Sơ đồ 2D' }).click()
+  await page.getByRole('gridcell', { name: /^Hàng A, ghế 8,/ }).focus()
+  await page.keyboard.press('Space')
+  await page.getByText('Xem từ A8', { exact: true }).click()
+  await expect(page.locator('canvas')).toBeVisible()
+
+  const box = (await page.locator('.venue-scene').boundingBox())!
+  const [middleX, middleY] = [box.x + box.width / 2, box.y + box.height / 2]
+  /** Sát mép trái, ngang phần bầu trời của hình trên màn chiếu: chỗ đó sáng, còn tường thì tối. */
+  const brightnessAtEdge = async () => {
+    const png = await page.screenshot({ clip: { x: 1, y: middleY + 30, width: 1, height: 1 } })
+    return page.evaluate(
+      async (bytes) => {
+        const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)]))
+        const context = new OffscreenCanvas(1, 1).getContext('2d')!
+        context.drawImage(bitmap, 0, 0)
+        return Math.max(...context.getImageData(0, 0, 1, 1).data.slice(0, 3))
+      },
+      [...png],
+    )
+  }
+  await expect.poll(brightnessAtEdge).toBeGreaterThan(180)
+
+  // Chụm hai ngón lại, bằng sự kiện chạm thật của trình duyệt.
+  const touch = await context.newCDPSession(page)
+  const fingers = (gap: number) => [
+    { x: middleX - gap / 2, y: middleY, id: 1 },
+    { x: middleX + gap / 2, y: middleY, id: 2 },
+  ]
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(300) })
+  for (const gap of [240, 180, 120]) {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(gap) })
+  }
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect.poll(brightnessAtEdge).toBeLessThan(110)
+
+  const buttons = page.getByRole('group', { name: 'Phóng to, thu nhỏ góc nhìn' })
+  for (const viewport of [
+    { width: 360, height: 640 },
+    { width: 667, height: 375 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await expect(async () => {
+      const zoom = (await buttons.boundingBox())!
+      expect(zoom.x + zoom.width).toBeLessThanOrEqual(viewport.width)
+      for (const other of [
+        page.locator('.site-bar'),
+        page.getByRole('region', { name: 'Điểm ghế A8' }),
+        page.locator('.venue-footer'),
+      ]) {
+        const it = (await other.boundingBox())!
+        const isApart =
+          zoom.x + zoom.width <= it.x ||
+          it.x + it.width <= zoom.x ||
+          zoom.y + zoom.height <= it.y ||
+          it.y + it.height <= zoom.y
+        expect(isApart).toBe(true)
+      }
+    }).toPass()
+  }
+  await context.close()
+})
+
 test('tô màu theo điểm đổi màu cả phòng, tắt đi thì trở lại như cũ', async ({ page }) => {
   await openVenue(page)
   const button = page.getByRole('button', { name: 'Tô màu theo điểm' })

@@ -14,6 +14,8 @@ import { prefersStill } from '../../motion'
 import { seatName } from '../seatSelection'
 import { SELECTED_SEAT, TAKEN_SEATS, type TakenStatus } from '../takenSeats'
 import { FABRIC_COLORS, type Seat, type VenueLayout } from '../venueLayout'
+import { wheelZoom } from '../wheelZoom'
+import { ZoomButtons } from '../ZoomButtons'
 import {
   frontArea,
   mapBounds,
@@ -31,7 +33,6 @@ const READABLE_SCALE = 34
 /** Ngón tay cần ghế to cỡ này. Nhỏ hơn thì chạm lần đầu chỉ phóng to, chưa chọn ghế nào. */
 const TOUCH_SCALE = 24
 const MAX_SCALE = 72
-const ZOOM_STEP = 1.6
 /** Kéo xa hơn số pixel này là dời sơ đồ, không phải bấm ghế. */
 const MAX_CLICK_TRAVEL = 8
 /** Bấm nút hay chạm để phóng to thì hình lướt tới cỡ mới. Lăn chuột đã đi từng nấc nhỏ nên không cần. */
@@ -193,9 +194,7 @@ export function SeatMap({
     // Đã thu nhỏ hết cỡ mà còn lăn xuống thì để trang cuộn.
     if (zoom === 1 && event.deltaY > 0) return
     event.preventDefault()
-    // Firefox tính theo dòng, trình duyệt khác tính theo pixel.
-    const pixels = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY * 33 : event.deltaY
-    zoomBy(Math.exp(-pixels * 0.002), {
+    zoomBy(wheelZoom(event), {
       at: { x: event.clientX, y: event.clientY },
       glides: false,
     })
@@ -374,22 +373,11 @@ export function SeatMap({
         Phím mũi tên để đi giữa các ghế, Home và End để tới đầu và cuối hàng, Page Up và Page Down
         để đi năm hàng. Phím cách để chọn hoặc bỏ chọn.
       </p>
-      <div className="map-zoom" role="group" aria-label="Phóng to, thu nhỏ sơ đồ">
-        <button
-          type="button"
-          aria-label="Phóng to"
-          onClick={() => zoomBy(ZOOM_STEP, { glides: true })}
-        >
-          +
-        </button>
-        <button
-          type="button"
-          aria-label="Thu nhỏ"
-          onClick={() => zoomBy(1 / ZOOM_STEP, { glides: true })}
-        >
-          −
-        </button>
-      </div>
+      <ZoomButtons
+        className="map-zoom"
+        label="Phóng to, thu nhỏ sơ đồ"
+        onZoom={(factor) => zoomBy(factor, { glides: true })}
+      />
     </div>
   )
 }

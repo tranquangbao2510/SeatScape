@@ -1,10 +1,31 @@
 # Tiến độ
 
-**Hiện tại:** T0 đến T9 đã đạt nghiệm thu. Sau đó đã thêm sân ngoài trời tự chỉnh, so sánh hai ghế, soát vé bằng QR, nhân viên soát vé, thống kê bán vé, hàng chờ lúc mở bán, tải sơ đồ nhanh và dọn giao diện.
+**Hiện tại:** T0 đến T9 đã đạt nghiệm thu. Sau đó đã thêm sân ngoài trời tự chỉnh, so sánh hai ghế, soát vé bằng QR, nhân viên soát vé, thống kê bán vé, hàng chờ lúc mở bán, tải sơ đồ nhanh, dọn giao diện và phóng to khi ngồi thử.
 
 **Còn nợ:** các phần từ soát vé trở đi chưa chạy trên Windows và chưa có ChatGPT, Gemini soi chéo. Cả app chưa thử trên điện thoại thật. Chưa khảo sát người xem thật.
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
+
+## Phóng to, thu nhỏ khi ngồi thử, 25/12/2026
+
+Đo góc nhìn trên web so với mắt người trước, rồi mới sửa. Đo 12 ghế ở ba phòng, trên khung laptop 1536x864 và điện thoại dọc 390x844.
+
+| Câu hỏi | Kết quả |
+|---|---|
+| Vị trí mắt, hướng nhìn có đúng không | Đúng. Bề ngang màn chiếu, sân khấu tính tay và đo trên ảnh lệch nhiều nhất 0,18 độ ở 15 trong 24 hình. 9 hình còn lại tràn khung hoặc vạch quá mảnh nên không đo được |
+| Có thấy rộng bằng mắt không | Không. Hai mắt thấy khoảng 200 độ ngang, trong đó 120 độ cả hai mắt cùng thấy ([bài giảng của Stanford](https://web.stanford.edu/class/ee267/lectures/lecture5.pdf)). Web cho 91,5 độ trên laptop, 50 độ trên điện thoại dọc |
+| Có to bằng ngoài đời không | Không. Laptop 15,6 inch cách mắt 59 cm thì mọi thứ nhỏ hơn chừng 3,5 lần, điện thoại 4 đến 5 lần. Đây là số tính, không phải đo trên máy thật |
+
+Đã thêm: lăn chuột, chụm hai ngón, hoặc hai nút ở góc phải. Lúc mới ngồi xuống vẫn như cũ. Phóng hết cỡ trên laptop đó thì còn nhỏ hơn ngoài đời chừng 1,5 lần. Trên điện thoại dọc, thu nhỏ hết cỡ thì ghế nào của rạp phim mẫu cũng thấy trọn màn chiếu, trước đây 90 trong 150 ghế phải kéo mới thấy hết.
+
+Test trên cloud (Linux): 272 test giao diện, 50 test trên trình duyệt, đều qua. Đã phá thử phần hai ngón, test báo hỏng. Không đổi backend, không thêm thư viện.
+
+**Chưa làm:** chưa chạy trên Windows và điện thoại thật, chưa nhờ ChatGPT và Gemini soi chéo.
+
+**Biết trước:**
+
+- So sánh hai ghế chưa phóng to được.
+- Cảnh 3D là phòng trống, không có người ngồi trước. Sàn nhà hát phẳng nên ngoài đời dễ bị che hơn hình. Muốn biết thì đọc mục bị che trong bảng điểm.
 
 ## Cập nhật hồ sơ theo app mới, 25/12/2026
 

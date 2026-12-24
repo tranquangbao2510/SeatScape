@@ -5,7 +5,15 @@ const MAX_YAW = MathUtils.degToRad(100)
 const MAX_PITCH = MathUtils.degToRad(60)
 const BASE_FOV = 60
 const MIN_HORIZONTAL_FOV = 50
-const MIN_HORIZONTAL_TAN = Math.tan(MathUtils.degToRad(MIN_HORIZONTAL_FOV / 2))
+
+const tanOfHalf = (degrees: number) => Math.tan(MathUtils.degToRad(degrees / 2))
+/**
+ * Phóng to hết cỡ, góc dọc còn chừng này, bằng ống kính 50 mm. Hẹp nữa thì sân khấu gần đúng cỡ
+ * ngoài đời, nhưng không còn thấy gì ở xung quanh.
+ */
+const NARROWEST_FOV = 27
+/** Thu nhỏ hết cỡ, góc ngang được chừng này: ghế nào của rạp mẫu cũng thấy trọn màn chiếu. */
+const WIDEST_HORIZONTAL_FOV = 95
 
 type Point = { x: number; y: number; z: number }
 
@@ -39,11 +47,18 @@ export function turn(look: Look, yaw: number, pitch: number, seatYaw: number): L
   }
 }
 
-/**
- * Góc nhìn dọc của camera (độ) khi ngồi trên ghế. Màn hình dọc tăng góc dọc để góc ngang không
- * hẹp hơn 50°.
- */
-export function seatFov(aspect: number): number {
-  const vertical = MathUtils.radToDeg(2 * Math.atan(MIN_HORIZONTAL_TAN / aspect))
-  return Math.max(BASE_FOV, vertical)
+/** Màn hình dọc tăng góc dọc để góc ngang không hẹp hơn 50°. */
+const baseTan = (aspect: number) =>
+  Math.max(tanOfHalf(BASE_FOV), tanOfHalf(MIN_HORIZONTAL_FOV) / aspect)
+
+/** Giữ mức phóng trong giới hạn của khung hình. 1 là lúc vừa ngồi xuống, 2 là hình to gấp đôi. */
+export function limitZoom(zoom: number, aspect: number): number {
+  const base = baseTan(aspect)
+  const widest = Math.max(base, tanOfHalf(WIDEST_HORIZONTAL_FOV) / aspect)
+  return MathUtils.clamp(zoom, base / widest, base / tanOfHalf(NARROWEST_FOV))
+}
+
+/** Góc nhìn dọc của camera (độ) khi ngồi trên ghế. */
+export function seatFov(aspect: number, zoom = 1): number {
+  return MathUtils.radToDeg(2 * Math.atan(baseTan(aspect) / limitZoom(zoom, aspect)))
 }

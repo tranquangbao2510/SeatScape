@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type Ref } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import type { TakenStatus } from '../takenSeats'
 import type { Seat, VenueLayout } from '../venueLayout'
-import { CameraRig } from './CameraRig'
+import { CameraRig, type ZoomSeat } from './CameraRig'
 import { eyeOf } from './look'
 import { drawDistance, OVERVIEW_FOV } from './overview'
 import { Room } from './Room'
@@ -27,6 +27,8 @@ type Props = Partial<SplitFrames> & {
   tintOf?: (seat: Seat) => string | undefined
   /** Tăng số này lên một thì camera về góc ban đầu. */
   overviewRequests: number
+  /** Để phóng to, thu nhỏ hình đang thấy từ ghế ngồi thử. */
+  zoomRef?: Ref<ZoomSeat>
   onHover: (seat: Seat | null) => void
   onToggle: (seat: Seat) => void
 }
@@ -42,6 +44,7 @@ export default function VenueScene({
   rightFrameRef,
   tintOf,
   overviewRequests,
+  zoomRef,
   onHover,
   onToggle,
 }: Props) {
@@ -86,6 +89,7 @@ export default function VenueScene({
         overviewRequests={overviewRequests}
         viewedSeat={viewedSeat}
         isHidden={comparedSeats !== undefined}
+        zoomRef={zoomRef}
       />
       {comparedSeats && leftFrameRef && rightFrameRef && (
         <SplitView

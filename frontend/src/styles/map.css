@@ -113,11 +113,14 @@
   /* Góc trên, ngang chỗ sân khấu, là chỗ không có ghế nào để che. */
   top: 0;
   right: 1.25rem;
+}
+
+.zoom-buttons {
   display: flex;
   gap: 0.25rem;
 }
 
-.map-zoom button {
+.zoom-buttons button {
   width: 2.75rem;
   height: 2.75rem;
   padding: 0;

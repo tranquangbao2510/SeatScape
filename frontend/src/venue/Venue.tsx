@@ -19,6 +19,7 @@ import { hasWebGL } from './hasWebGL'
 import { SeatMap } from './map/SeatMap'
 import { loadViewMode, saveViewMode, type ViewMode } from './viewMode'
 import { MAX_SELECTED_SEATS, seatName, toggleSeat } from './seatSelection'
+import type { ZoomSeat } from './scene/CameraRig'
 import { loadScene } from './scene/loadScene'
 import { PriceLegend } from './PriceLegend'
 import { ScoreLegend } from './ScoreLegend'
@@ -31,6 +32,7 @@ import { scoreColor } from './seatView'
 import { TAKEN_SEATS } from './takenSeats'
 import { useViewedSeats } from './useViewedSeats'
 import { FABRIC_COLORS, type Seat, type VenueLayout } from './venueLayout'
+import { ZoomButtons } from './ZoomButtons'
 
 const VenueScene = lazy(loadScene)
 
@@ -95,6 +97,7 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
   const isSeated = viewedSeats.length > 0
   const leftFrameRef = useRef<HTMLDivElement>(null)
   const rightFrameRef = useRef<HTMLDivElement>(null)
+  const zoomRef = useRef<ZoomSeat>(null)
   const comparedSeats = useMemo(() => {
     const [left, right] = viewedSeats
     return left && right ? ([left, right] as const) : undefined
@@ -252,7 +255,12 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
     if (comparedSeats) {
       return canDraw3D ? 'Kéo trong từng hình để nhìn quanh.' : 'Bấm × để bỏ một ghế.'
     }
-    if (viewedSeat) return `${seatName(viewedSeat)}. Kéo để nhìn quanh.`
+    if (viewedSeat) {
+      const zoomHint = isTouch
+        ? 'Phóng to thì gần cỡ ngoài đời hơn.'
+        : 'Lăn chuột để phóng to, gần cỡ ngoài đời hơn.'
+      return `${seatName(viewedSeat)}. Kéo để nhìn quanh. ${zoomHint}`
+    }
     if (hoveredSeat) {
       const status = sale?.taken.get(hoveredSeat.id)
       if (status) return `${seatName(hoveredSeat)}: ${TAKEN_SEATS[status].label}`
@@ -315,6 +323,7 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
               rightFrameRef={rightFrameRef}
               tintOf={showsMap || isSeated ? undefined : tintOf}
               overviewRequests={overviewRequests}
+              zoomRef={zoomRef}
               onHover={hover}
               onToggle={toggle}
             />
@@ -378,6 +387,13 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
           </>
         )}
       </div>
+      {viewedSeat && (
+        <ZoomButtons
+          className="seat-zoom"
+          label="Phóng to, thu nhỏ góc nhìn"
+          onZoom={(factor) => zoomRef.current?.(factor)}
+        />
+      )}
       {mode === '2d' && (
         // Ngồi thử thì ẩn, để lúc đứng dậy vẫn đúng chỗ đang phóng to.
         <div className="venue-map" hidden={isSeated}>

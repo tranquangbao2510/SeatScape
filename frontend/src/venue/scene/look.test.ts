@@ -1,6 +1,6 @@
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three'
 import { expect, test } from 'vitest'
-import { lookAt, seatFov, turn } from './look'
+import { limitZoom, lookAt, seatFov, turn } from './look'
 
 test('hướng nhìn đúng với các ca tính tay', () => {
   const straight = lookAt({ x: 0, y: 1, z: 10 }, { x: 0, y: 1, z: 0 })
@@ -55,10 +55,34 @@ test('nhìn quanh bị chặn ở 100 độ ngang và 60 độ dọc', () => {
 })
 
 test('màn hình dọc mở rộng góc nhìn để bề ngang vẫn đủ 50 độ', () => {
-  expect(seatFov(16 / 9)).toBe(60)
+  expect(seatFov(16 / 9)).toBeCloseTo(60)
 
   const aspect = 9 / 19.5
   const verticalHalf = MathUtils.degToRad(seatFov(aspect) / 2)
   const horizontal = 2 * Math.atan(Math.tan(verticalHalf) * aspect)
   expect(MathUtils.radToDeg(horizontal)).toBeCloseTo(50)
+})
+
+const horizontalFov = (aspect: number, zoom: number) =>
+  MathUtils.radToDeg(
+    2 * Math.atan(Math.tan(MathUtils.degToRad(seatFov(aspect, zoom) / 2)) * aspect),
+  )
+
+test('phóng to hai lần thì vật ở giữa hình to đúng gấp đôi', () => {
+  const heightOf = (zoom: number) => {
+    const camera = new PerspectiveCamera(seatFov(16 / 9, zoom), 16 / 9)
+    camera.updateMatrixWorld()
+    return new Vector3(0, 1, -10).project(camera).y
+  }
+  expect(heightOf(2)).toBeCloseTo(heightOf(1) * 2)
+})
+
+test('phóng to, thu nhỏ có giới hạn, và lúc đầu luôn nằm trong giới hạn đó', () => {
+  for (const aspect of [16 / 9, 390 / 612, 844 / 240, 21 / 9]) {
+    expect(limitZoom(1, aspect)).toBe(1)
+    expect(seatFov(aspect, 99)).toBeCloseTo(27)
+    expect(horizontalFov(aspect, 0.01)).toBeGreaterThan(94.9)
+  }
+  expect(horizontalFov(390 / 612, 0.01)).toBeCloseTo(95)
+  expect(horizontalFov(16 / 9, 0.01)).toBeCloseTo(95)
 })

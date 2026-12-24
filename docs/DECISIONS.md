@@ -509,3 +509,13 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 **Hết lượt thì phải bấm mới xếp hàng lại.** Tự xếp lại thì một trang bỏ quên cứ vào rồi ra cả đêm, chiếm chỗ của người khác.
 
 **Không đoán còn chờ bao nhiêu phút.** Người mua nhanh chậm khác nhau, đoán sai thì tệ hơn là không nói. Trang chờ chỉ ghi số người đứng trước.
+
+## 25/12/2026, phóng to khi ngồi thử
+
+**Lúc mới ngồi xuống vẫn 60 độ dọc, muốn gần cỡ ngoài đời thì tự phóng to** (Bảo chọn). Màn hình phẳng không vừa rộng vừa to như mắt thật được. Mở ra đã phóng to thì sân khấu to hơn, nhưng ghế hàng đầu không thấy trọn màn chiếu, kể cả trên laptop.
+
+**Phóng hết cỡ là 27 độ dọc, bằng ống kính 50 mm.** Đúng cỡ ngoài đời trên laptop thì phải khoảng 19 độ, lúc đó gần như chỉ còn sân khấu. [Cooper, Piazza và Banks (2012)](https://pmc.ncbi.nlm.nih.gov/articles/3440305) thấy ảnh chụp ống kính ngắn, xem từ quá xa, trông sâu hơn thật, và khuyên dùng khoảng 50 mm cho ảnh in từ 35 cm trở lên.
+
+**Thu nhỏ hết cỡ là 95 độ ngang,** vừa đủ để ghế nào của rạp phim mẫu cũng thấy trọn màn chiếu. Rộng nữa thì hai mép hình bị kéo méo.
+
+**Đổi ghế thì giữ mức phóng, đứng dậy thì trở lại.** Hai ghế nhìn ở hai mức phóng khác nhau thì không so được ghế nào gần hơn.

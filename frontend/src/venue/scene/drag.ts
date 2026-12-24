@@ -1,23 +1,40 @@
-/** Theo một con trỏ đang kéo trên phần tử, báo từng quãng đã dời bằng pixel. Trả về hàm gỡ ra. */
+type Point = { x: number; y: number }
+
+type Options = { canStart?: () => boolean; onPinch?: (factor: number) => void }
+
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+
+/**
+ * Theo con trỏ đang kéo trên phần tử, báo từng quãng đã dời bằng pixel. Có `onPinch` thì theo thêm
+ * ngón thứ hai: đang đặt hai ngón thì báo khoảng cách giữa chúng vừa đổi mấy lần, nhấc một ngón thì
+ * ngón còn lại kéo tiếp. Trả về hàm gỡ ra.
+ */
 export function trackDrag(
   element: HTMLElement,
   onDrag: (dx: number, dy: number) => void,
-  canStart = () => true,
+  { canStart = () => true, onPinch }: Options = {},
 ): () => void {
-  let last: { id: number; x: number; y: number } | null = null
+  const pointers = new Map<number, Point>()
   function start(event: PointerEvent) {
-    if (event.button !== 0 || last || !canStart()) return
-    last = { id: event.pointerId, x: event.clientX, y: event.clientY }
+    if (event.button !== 0 || pointers.size >= (onPinch ? 2 : 1) || !canStart()) return
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
     element.setPointerCapture(event.pointerId)
   }
   function move(event: PointerEvent) {
-    if (last?.id !== event.pointerId) return
-    const [dx, dy] = [event.clientX - last.x, event.clientY - last.y]
-    last = { id: event.pointerId, x: event.clientX, y: event.clientY }
-    onDrag(dx, dy)
+    const last = pointers.get(event.pointerId)
+    if (!last) return
+    const next = { x: event.clientX, y: event.clientY }
+    const other = [...pointers].find(([id]) => id !== event.pointerId)?.[1]
+    pointers.set(event.pointerId, next)
+    if (!other) {
+      onDrag(next.x - last.x, next.y - last.y)
+      return
+    }
+    const [before, after] = [distance(last, other), distance(next, other)]
+    if (before > 0 && after > 0) onPinch?.(after / before)
   }
   function end(event: PointerEvent) {
-    if (last?.id === event.pointerId) last = null
+    pointers.delete(event.pointerId)
   }
   // Chuyển cửa sổ khi đang giữ chuột thì không có pointerup, chỉ có lostpointercapture.
   const endings = ['pointerup', 'pointercancel', 'lostpointercapture'] as const

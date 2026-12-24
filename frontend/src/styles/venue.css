@@ -173,6 +173,16 @@ body:has(.venue) .brand {
   min-height: 0;
 }
 
+/* Ngồi thử thì hai nút này ở góc phải trên của cảnh, ngang chỗ của chúng trên sơ đồ. */
+.seat-zoom {
+  position: relative;
+  grid-row: 2;
+  grid-column: 2;
+  align-self: start;
+  justify-self: end;
+  margin-right: 1.25rem;
+}
+
 /* Chú thích màu */
 
 .seat-legend {
@@ -524,7 +534,8 @@ body:has(.venue) .brand {
     scrollbar-width: none;
   }
 
-  .venue-map {
+  .venue-map,
+  .seat-zoom {
     grid-row: 3;
   }
 
@@ -639,6 +650,12 @@ body:has(.venue) .brand {
   .venue-tools button {
     padding-inline: 0.75rem;
     font-size: 0.9rem;
+  }
+
+  .seat-zoom {
+    grid-row: 2;
+    grid-column: 1;
+    margin-right: 0.75rem;
   }
 
   .venue-side > .seat-legend {
@@ -814,6 +831,12 @@ body:has(.venue) .brand {
   .is-map .seat-score {
     justify-self: start;
     margin-right: 0;
+  }
+
+  .seat-zoom {
+    grid-row: 4;
+    align-self: end;
+    margin-bottom: 0.4rem;
   }
 
   .venue-footer {
