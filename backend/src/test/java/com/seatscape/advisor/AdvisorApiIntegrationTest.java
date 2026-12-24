@@ -4,6 +4,7 @@ import static com.seatscape.CsrfPair.csrf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
+import com.seatscape.CancelledSession;
 import com.seatscape.TestDatabase;
 import com.seatscape.account.LoggedInUser;
 import com.seatscape.event.HoldRepository;
@@ -233,9 +234,7 @@ class AdvisorApiIntegrationTest {
   void refusesUnknownOrClosedSessions() {
     assertThat(recommend(-1, null, wishes(2, null, null, true))).hasStatus(404);
 
-    jdbc.sql("UPDATE event_sessions SET status = 'CANCELLED' WHERE id = :id")
-        .param("id", cinema)
-        .update();
+    CancelledSession.mark(jdbc, cinema);
     assertThat(recommend(cinema, null, wishes(2, null, null, true))).hasStatus(410);
   }
 

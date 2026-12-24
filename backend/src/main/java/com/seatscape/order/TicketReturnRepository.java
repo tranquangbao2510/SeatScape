@@ -48,10 +48,10 @@ class TicketReturnRepository {
                 """
                 WITH mistaken AS (
                   SELECT t.id, t.used_at, t.used_by
-                  FROM tickets t JOIN event_sessions s ON s.id = t.session_id
+                  FROM tickets t
                   WHERE t.id = :ticketId AND t.session_id = :sessionId AND t.used_at = :usedAt
-                    AND t.status = 'VALID' AND s.status <> 'CANCELLED'
-                  FOR UPDATE OF t),
+                    AND t.status = 'VALID'
+                  FOR UPDATE),
                 freed AS (
                   UPDATE tickets t SET used_at = NULL, used_by = NULL
                   FROM mistaken WHERE t.id = mistaken.id)

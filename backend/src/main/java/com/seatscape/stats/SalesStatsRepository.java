@@ -22,16 +22,18 @@ class SalesStatsRepository {
   /** Biểu đồ theo ngày có chừng này ngày, tính cả hôm nay. */
   static final int DAYS = 30;
 
+  /** Các suất khớp với bộ lọc, kể cả suất đã huỷ. */
+  private static final String IS_CHOSEN =
+      """
+      ((:eventId::bigint IS NULL OR s.event_id = :eventId)
+       AND (:when::text IS NULL OR (:when = 'UPCOMING') = (s.starts_at > now())))
+      """;
+
   /**
    * Các suất được tính. Suất đã huỷ thì không: vé của nó không còn dùng được, tính vào là sai cả
    * doanh thu lẫn tỉ lệ lấp đầy.
    */
-  private static final String IN_SCOPE =
-      """
-      (s.status <> 'CANCELLED'
-       AND (:eventId::bigint IS NULL OR s.event_id = :eventId)
-       AND (:when::text IS NULL OR (:when = 'UPCOMING') = (s.starts_at > now())))
-      """;
+  private static final String IN_SCOPE = "(s.status <> 'CANCELLED' AND " + IS_CHOSEN + ")";
 
   /**
    * Đếm trên các dòng {@code seat} của view {@code session_seat_states}. Doanh thu là tiền thật
@@ -60,12 +62,19 @@ class SalesStatsRepository {
    * @param sessions theo giờ diễn
    * @param sections mỗi khu của mỗi phòng một dòng, gộp mọi suất
    * @param days {@value #DAYS} ngày gần nhất theo giờ Việt Nam, ngày không bán được gì cũng có
+   * @param refunds các vé đã huỷ, kể cả vé của suất đã huỷ. Mọi con số ở trên đều đã trừ phần này
    */
   record SalesStats(
       List<NamedEvent> events,
       List<SessionSales> sessions,
       List<SectionSales> sections,
-      List<DaySales> days) {}
+      List<DaySales> days,
+      Refunds refunds) {}
+
+  /**
+   * @param amount tiền đã hoàn
+   */
+  record Refunds(int tickets, long amount) {}
 
   record NamedEvent(long id, String title) {}
 
@@ -88,7 +97,8 @@ class SalesStatsRepository {
   record SectionSales(String venueName, String section, int seats, int sold, long revenue) {}
 
   /**
-   * @param date ngày mua, không phải ngày diễn
+   * @param date ngày mua, không phải ngày diễn hay ngày huỷ. Vé huỷ rồi thì ngày mua nó cũng bớt
+   *     đi, để cộng các ngày lại vẫn khớp với doanh thu của các suất
    */
   record DaySales(LocalDate date, int sold, long revenue) {}
 
@@ -109,7 +119,8 @@ class SalesStatsRepository {
             events,
             findSessions(eventId, when),
             findSections(eventId, when),
-            findDays(eventId, when)));
+            findDays(eventId, when),
+            findRefunds(eventId, when)));
   }
 
   private List<NamedEvent> findEvents() {
@@ -119,7 +130,7 @@ class SalesStatsRepository {
   }
 
   private List<SessionSales> findSessions(Long eventId, When when) {
-    return inScope(
+    return filtered(
             """
             SELECT s.id, s.event_id, e.title, v.name AS venue_name, s.starts_at, %s
             FROM event_sessions s
@@ -149,7 +160,7 @@ class SalesStatsRepository {
   }
 
   private List<SectionSales> findSections(Long eventId, When when) {
-    return inScope(
+    return filtered(
             """
             SELECT v.name AS venue_name, seats.section, %s
             FROM event_sessions s
@@ -176,18 +187,19 @@ class SalesStatsRepository {
   }
 
   private List<DaySales> findDays(Long eventId, When when) {
-    return inScope(
+    return filtered(
             """
             WITH today AS (SELECT (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS date),
             days AS (
               SELECT date - ago AS date FROM today, generate_series(0, :days - 1) AS ago),
             sales AS (
               SELECT (o.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS date,
-                     sum(cardinality(o.seat_ids)) AS sold,
-                     sum(o.total) AS revenue
-              FROM orders o
+                     count(*) AS sold,
+                     sum(t.price - t.discount) AS revenue
+              FROM tickets t
+              JOIN orders o ON o.id = t.order_id
               JOIN event_sessions s ON s.id = o.session_id
-              WHERE o.status = 'PAID' AND %s
+              WHERE t.status = 'VALID' AND %s
               GROUP BY 1)
             SELECT date, coalesce(sold, 0) AS sold, coalesce(revenue, 0) AS revenue
             FROM days LEFT JOIN sales USING (date)
@@ -201,12 +213,26 @@ class SalesStatsRepository {
         .list();
   }
 
+  private Refunds findRefunds(Long eventId, When when) {
+    return filtered(
+            """
+            SELECT count(*) AS tickets, coalesce(sum(t.price - t.discount), 0) AS amount
+            FROM tickets t JOIN event_sessions s ON s.id = t.session_id
+            WHERE t.status = 'CANCELLED' AND %s
+            """
+                .formatted(IS_CHOSEN),
+            eventId,
+            when)
+        .query((rs, rowNum) -> new Refunds(rs.getInt("tickets"), rs.getLong("amount")))
+        .single();
+  }
+
   private static DaySales readDay(ResultSet rs, int rowNum) throws SQLException {
     return new DaySales(
         rs.getObject("date", LocalDate.class), rs.getInt("sold"), rs.getLong("revenue"));
   }
 
-  private JdbcClient.StatementSpec inScope(String sql, Long eventId, When when) {
+  private JdbcClient.StatementSpec filtered(String sql, Long eventId, When when) {
     return jdbc.sql(sql).param("eventId", eventId).param("when", when == null ? null : when.name());
   }
 }

@@ -5,7 +5,11 @@ import { Countdown } from './Countdown'
 import { loadHeldSessions, type HeldSession } from './heldSessions'
 import { fetchAvailability } from './holds'
 
-type Reminder = HeldSession & { seatCount: number; endsAt: number }
+/** Suất vừa bị huỷ thì `hold` là `null`. */
+type Reminder = HeldSession & { hold: { seatCount: number; endsAt: number } | null }
+
+/** Suất có thể bị huỷ trong lúc đang xem trang khác, nên cứ chừng này lại hỏi một lần. */
+const ASK_EVERY_MS = 15_000
 
 /**
  * Chừa chỗ ở cuối trang đúng bằng chiều cao của dòng nhắc, không thì phần cuối trang bị che mà cuộn cũng
@@ -40,19 +44,22 @@ export function HoldReminder() {
       const answers = await Promise.all(
         loadHeldSessions().map(async ({ id, title }): Promise<Reminder[]> => {
           const next = await fetchAvailability(id, controller.signal).catch(() => null)
+          if (next?.isCancelled) return [{ id, title, hold: null }]
           // Mất mạng thì chưa biết còn giữ không, lần sau hỏi lại.
           if (!next?.myHold) return []
           const { seatIds, msLeft } = next.myHold
-          return [{ id, title, seatCount: seatIds.length, endsAt: performance.now() + msLeft }]
+          const endsAt = performance.now() + msLeft
+          return [{ id, title, hold: { seatCount: seatIds.length, endsAt } }]
         }),
       )
       if (controller.signal.aborted) return
       const found = answers.flat()
       setReminders(found)
       if (found.length === 0) return
-      const soonest = Math.min(...found.map(({ endsAt }) => endsAt))
-      // Hết giờ thì hỏi lại, để dòng nhắc tự mất.
-      timer = window.setTimeout(ask, Math.max(1000, soonest - performance.now()))
+      const soonest = Math.min(...found.map(({ hold }) => hold?.endsAt ?? Infinity))
+      // Hết giờ thì hỏi ngay, để dòng nhắc tự mất.
+      const wait = Math.min(ASK_EVERY_MS, soonest - performance.now())
+      timer = window.setTimeout(ask, Math.max(1000, wait))
     }
     void ask()
     // Máy ngủ dậy, hay vừa trả tiền ở tab khác.
@@ -70,12 +77,16 @@ export function HoldReminder() {
   if (isHidden || reminders.length === 0) return null
   return (
     <aside ref={reserveSpace} className="hold-reminder" aria-label="Ghế đang giữ">
-      {reminders.map(({ id, title, seatCount, endsAt }) => (
+      {reminders.map(({ id, title, hold }) => (
         <p key={id}>
-          <span>
-            Đang giữ {seatCount} ghế của {title}, còn <Countdown endsAt={endsAt} />
-          </span>
-          <Link to={`/sessions/${id}`}>Quay lại</Link>
+          {hold ? (
+            <span>
+              Đang giữ {hold.seatCount} ghế của {title}, còn <Countdown endsAt={hold.endsAt} />
+            </span>
+          ) : (
+            <span role="alert">Suất {title} bạn vừa giữ ghế đã bị huỷ</span>
+          )}
+          <Link to={`/sessions/${id}`}>{hold ? 'Quay lại' : 'Xem lý do'}</Link>
         </p>
       ))}
     </aside>

@@ -6,6 +6,7 @@ import { receive, refuse, type SaleState } from './saleState'
 const FREE: Availability = {
   onSale: true,
   opensInMs: null,
+  isCancelled: false,
   layoutRevision: 1,
   sessionRevision: 0,
   maxSeats: 8,

@@ -294,7 +294,9 @@ class OrderApiIntegrationTest {
   @Test
   void theDatabaseAllowsOnlyOneValidTicketPerSeat() {
     pay(an, hold(an, seats.get(0)), "k", "SUCCESS");
-    jdbc.sql("UPDATE tickets SET status = 'CANCELLED'").update();
+    jdbc.sql("UPDATE tickets SET status = 'CANCELLED', cancelled_at = now(), cancelled_by = :id")
+        .param("id", an.getId())
+        .update();
     String copy =
         """
         INSERT INTO tickets (order_id, session_id, seat_id, price)

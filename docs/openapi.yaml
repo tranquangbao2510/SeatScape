@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: SeatScape API
-  version: 0.11.0
+  version: 0.12.0
   description: |
     Thời điểm là chuỗi ISO 8601 theo giờ UTC. Tiền là số nguyên đồng Việt Nam.
 
@@ -139,7 +139,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [id, eventId, title, type, venueName, startsAt, opensAt, onSale, revision]
+                required: [id, eventId, title, type, venueName, startsAt, opensAt, onSale, cancelReason, revision]
                 properties:
                   id: { type: integer }
                   eventId: { type: integer }
@@ -149,7 +149,8 @@ paths:
                   startsAt: { type: string, format: date-time }
                   opensAt: { type: [string, 'null'], format: date-time, description: Giờ mở bán. null là đang bán hoặc đã ngừng bán }
                   onSale: { type: boolean, description: 'false khi chưa tới giờ mở bán, suất đã bắt đầu hoặc bị huỷ' }
-                  revision: { type: integer, description: Tăng mỗi lần quản trị sửa suất }
+                  cancelReason: { type: [string, 'null'], description: Vì sao suất bị huỷ. null nếu không bị huỷ }
+                  revision: { type: integer, description: Tăng mỗi lần quản trị sửa hoặc huỷ suất }
         '404': { description: Không có suất này }
   /api/sessions/{id}/layout:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -413,6 +414,29 @@ paths:
         '200': { $ref: '#/components/responses/OrderWithTickets' }
         '401': { description: Chưa đăng nhập }
         '404': { description: Không có đơn này, hoặc là đơn của người khác }
+  /api/orders/{id}/cancellations:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      summary: Tự huỷ vài vé hoặc cả đơn, và hoàn tiền mô phỏng
+      description: |
+        Được hết hoặc không vé nào. Ghế của vé đã huỷ thành ghế trống ngay. Vé đã huỷ từ trước thì bỏ
+        qua, nên gửi lại bao nhiêu lần cũng chỉ hoàn tiền một lần.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ticketIds]
+              properties:
+                ticketIds: { type: array, minItems: 1, items: { type: integer } }
+      responses:
+        '200': { $ref: '#/components/responses/OrderWithTickets' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { description: Chưa đăng nhập }
+        '404': { description: Không có đơn này, hoặc là đơn của người khác }
+        '409': { description: 'Không huỷ được, `reason` là `USED` (có vé đã vào cửa) hoặc `TOO_LATE` (quá `cancelBy`)' }
   /api/admin/sessions:
     get:
       summary: Các suất sắp tới và trong bảy ngày qua, kèm số ghế và doanh thu
@@ -556,6 +580,37 @@ paths:
         '403': { description: Không phải quản trị }
         '404': { description: Không có suất này }
         '409': { description: Đã có người giữ ghế hoặc đặt vé, hoặc suất đã diễn }
+  /api/admin/sessions/{id}/cancellation:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      summary: Huỷ một suất sắp diễn, bỏ mọi lượt giữ ghế và hoàn tiền mô phỏng cho mọi vé. Không mở lại được
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1, maxLength: 200, description: Khách đọc được }
+      responses:
+        '200':
+          description: Đã huỷ
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [orders, tickets, refunded]
+                properties:
+                  orders: { type: integer, description: Số đơn có vé vừa bị huỷ }
+                  tickets: { type: integer }
+                  refunded: { type: integer, description: 'Tổng tiền hoàn, đồng Việt Nam' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+        '404': { description: Không có suất này }
+        '409': { description: 'Suất đã diễn hoặc đã huỷ, `detail` nói rõ' }
   /api/admin/rooms:
     get:
       summary: Các phòng, kèm tên khu và hàng để đặt giá
@@ -710,6 +765,7 @@ paths:
                       seat: { $ref: '#/components/schemas/OrderedSeat' }
                       usedAt: { type: [string, 'null'], format: date-time }
                       returnedAt: { type: [string, 'null'], format: date-time, description: Lần gần nhất vé được trả về vì quét nhầm }
+                      cancelledAt: { type: [string, 'null'], format: date-time, description: Lúc vé bị huỷ }
                   attendance: { $ref: '#/components/schemas/Attendance' }
         '400': { $ref: '#/components/responses/Problem' }
         '401': { description: Chưa đăng nhập }
@@ -841,7 +897,7 @@ paths:
         '403': { description: Không phải quản trị }
   /api/admin/stats:
     get:
-      summary: Doanh thu, tỉ lệ lấp đầy và khu bán chạy. Không tính suất đã huỷ
+      summary: Doanh thu, tỉ lệ lấp đầy và khu bán chạy. Không tính vé và suất đã huỷ, trừ mục `refunds`
       security: [{ session: [] }]
       parameters:
         - { name: eventId, in: query, schema: { type: integer }, description: Bỏ trống là mọi sự kiện }
@@ -856,7 +912,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [events, sessions, sections, days]
+                required: [events, sessions, sections, days, refunds]
                 properties:
                   events:
                     type: array
@@ -900,6 +956,12 @@ paths:
                         date: { type: string, format: date }
                         sold: { type: integer }
                         revenue: { type: integer }
+                  refunds:
+                    type: object
+                    description: Vé đã huỷ, gồm cả vé của suất bị huỷ
+                    properties:
+                      tickets: { type: integer }
+                      amount: { type: integer }
         '400': { $ref: '#/components/responses/Problem' }
         '401': { description: Chưa đăng nhập }
         '403': { description: Không phải quản trị }
@@ -1118,7 +1180,7 @@ components:
                     type: array
                     items:
                       type: object
-                      required: [id, venueCode, venueName, startsAt, saleOpensAt, isOpen, prices, followsPlan, hasBuyers]
+                      required: [id, venueCode, venueName, startsAt, saleOpensAt, isOpen, prices, followsPlan, hasBuyers, soldSeats, revenue]
                       properties:
                         id: { type: integer }
                         venueCode: { type: string }
@@ -1129,19 +1191,22 @@ components:
                         prices: { type: array, items: { $ref: '#/components/schemas/Price' } }
                         followsPlan: { type: boolean, description: Giá đi theo sơ đồ sân }
                         hasBuyers: { type: boolean, description: Đã có người giữ ghế hoặc đặt vé }
+                        soldSeats: { type: integer }
+                        revenue: { type: integer, description: Cũng là số tiền phải hoàn nếu huỷ suất }
     Availability:
       description: Ghế không có trong ba danh sách là còn trống
       content:
         application/json:
           schema:
             type: object
-            required: [onSale, opensInMs, maxSeats, layoutRevision, sessionRevision, held, sold, myHold, visitMsLeft]
+            required: [onSale, opensInMs, isCancelled, maxSeats, layoutRevision, sessionRevision, held, sold, myHold, visitMsLeft]
             properties:
               onSale: { type: boolean, description: 'false khi chưa tới giờ mở bán, suất đã bắt đầu hoặc bị huỷ' }
               opensInMs: { type: [integer, 'null'], description: Còn bao nhiêu mili giây nữa thì mở bán. null là không phải chờ }
+              isCancelled: { type: boolean, description: Suất đã bị huỷ }
               maxSeats: { type: integer, description: Mỗi người giữ được mấy ghế }
               layoutRevision: { type: integer, description: Tăng lên khi sơ đồ hay giá theo khu của sân thay đổi }
-              sessionRevision: { type: integer, description: 'Tăng lên khi quản trị đổi giá, giờ hay phòng của suất. Khác `revision` của suất đã tải thì tải lại' }
+              sessionRevision: { type: integer, description: 'Tăng lên khi quản trị sửa hoặc huỷ suất. Khác `revision` của suất đã tải thì tải lại' }
               held: { type: array, items: { type: integer }, description: Ghế người khác đang giữ }
               sold: { type: array, items: { type: integer } }
               myHold:
@@ -1159,12 +1224,12 @@ components:
                   Suất có hàng chờ thì còn được chọn ghế bao nhiêu mili giây. null là không có hàng chờ,
                   hoặc đã hết lượt và chỉ còn ở lại vì đang giữ ghế
     OrderWithTickets:
-      description: Đơn và vé. Chưa trả tiền được thì `tickets` rỗng
+      description: Đơn và vé. Chưa trả tiền được hoặc đã huỷ hết thì `tickets` rỗng
       content:
         application/json:
           schema:
             type: object
-            required: [order, tickets]
+            required: [order, tickets, cancelledTickets, cancelBy, canCancel]
             properties:
               order: { $ref: '#/components/schemas/Order' }
               tickets:
@@ -1179,6 +1244,19 @@ components:
                     discount: { type: integer, description: Phần được giảm của vé này }
                     qrToken: { type: string, format: uuid, description: 'Nội dung mã QR, số ngẫu nhiên' }
                     usedAt: { type: [string, 'null'], format: date-time, description: 'Lúc được quét cho vào, null nếu chưa dùng' }
+              cancelledTickets:
+                type: array
+                description: Không kèm mã QR
+                items:
+                  type: object
+                  required: [id, seat, refund, cancelledAt]
+                  properties:
+                    id: { type: integer }
+                    seat: { $ref: '#/components/schemas/OrderedSeat' }
+                    refund: { type: integer, description: Số tiền đã hoàn }
+                    cancelledAt: { type: string, format: date-time }
+              cancelBy: { type: string, format: date-time, description: Tự huỷ vé được tới lúc nào }
+              canCancel: { type: boolean, description: Bây giờ còn tự huỷ được không }
     Orders:
       description: Danh sách đơn
       content:
@@ -1272,23 +1350,25 @@ components:
         durationMinutes: { type: integer }
     Order:
       type: object
-      required: [id, email, title, venueName, startsAt, status, originalTotal, discount, discountCode, total, createdAt, seats]
+      required: [id, email, title, venueName, startsAt, status, originalTotal, discount, discountCode, total, refunded, cancelReason, createdAt, seats]
       properties:
         id: { type: integer }
         email: { type: string }
         title: { type: string }
         venueName: { type: string }
         startsAt: { type: string, format: date-time }
-        status: { type: string, enum: [PENDING, PAID, FAILED, EXPIRED] }
+        status: { type: string, enum: [PENDING, PAID, FAILED, EXPIRED, CANCELLED], description: 'CANCELLED là đã trả tiền rồi mọi vé đều bị huỷ' }
         originalTotal: { type: integer, description: Tiền vé khi chưa giảm }
         discount: { type: integer }
         discountCode: { type: [string, 'null'] }
-        total: { type: integer, description: 'Số tiền thật thu, bằng originalTotal trừ discount' }
+        total: { type: integer, description: 'Số tiền thu lúc mua, bằng originalTotal trừ discount' }
+        refunded: { type: integer, description: Đã hoàn bao nhiêu trong `total` }
+        cancelReason: { type: [string, 'null'], description: Đơn mất vé vì cả suất bị huỷ thì đây là lý do }
         createdAt: { type: string, format: date-time }
         seats:
           type: array
           items: { $ref: '#/components/schemas/OrderedSeat' }
-          description: Các ghế định mua, kể cả khi không trả được tiền
+          description: 'Các ghế định mua, kể cả khi không trả được tiền. Huỷ bớt vài vé thì chỉ còn các ghế chưa huỷ'
     NewDiscount:
       type: object
       required: [code, kind, value, lastDay, maxUses]

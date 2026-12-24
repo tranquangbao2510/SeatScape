@@ -432,7 +432,7 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 
 **Hai bộ lọc đều chọn suất diễn,** nên mọi con số trên trang nói về cùng một nhóm suất. Biểu đồ theo ngày tính theo ngày mua, gồm các vé của nhóm suất đó trong 30 ngày gần nhất.
 
-**Suất đã huỷ không được tính.** App chưa có chức năng huỷ suất hay hoàn tiền, nên khi thêm thì phải xem lại chỗ này.
+**Suất đã huỷ không được tính.** Từ 25/12/2026 có huỷ vé và huỷ suất, cách tính nằm ở mục "huỷ vé và huỷ suất" cuối file.
 
 **Biểu đồ vẽ bằng HTML và CSS,** không thêm thư viện, vì chỉ có một loại cột. Kèm một bảng đủ số cho người dùng bàn phím và trình đọc màn hình.
 
@@ -635,3 +635,29 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 **Suất chưa mở bán vẫn hiện ở trang chủ và trong bộ lọc, kèm giờ mở bán.** Giấu đi thì khách không biết mà chờ. Vì vậy tiêu đề trang chủ đổi từ "Đang mở bán" thành "Sự kiện sắp diễn".
 
 **Đã có người giữ ghế hoặc đặt vé thì không đổi giờ mở bán.** Không thì có người đã mua xong mà suất lại thành chưa mở bán. Chưa có ai thì dời được, và hàng chờ của suất đó làm lại từ đầu.
+
+## 25/12/2026, huỷ vé và huỷ suất
+
+**Khách tự huỷ được tới 2 tiếng trước giờ diễn** (`seatscape.cancellation.before-start`). Muộn hơn nữa thì ghế trả lại khó bán. [Cineworld](https://help.cineworld.co.uk/support/solutions/articles/103000314202-how-do-i-cancel-my-booking-) và [Picturehouse](https://help.picturehouses.com/support/solutions/articles/103000339509-how-do-i-cancel-my-ticket-and-get-a-refund-) ở Anh cũng lấy mốc 2 tiếng, [Hoyts](https://support.hoyts.com.au/hc/en-us/articles/217685387-Swap-or-Refund-an-Online-Booking) ở Úc là 30 phút. Đã tìm chính sách của CGV nhưng không ra trang nào ghi rõ.
+
+**Tiền hoàn của một vé là `price - discount` của chính vé đó,** tức đúng số đã trả sau khi giảm. Phần giảm đã chia sẵn cho từng vé lúc mua, nên huỷ một phần đơn cũng không phải tính lại, và cộng tiền hoàn của mọi vé thì đúng bằng tiền của đơn. Không lưu thêm cột tiền hoàn, vì hai chỗ cùng ghi một số thì có ngày lệch nhau.
+
+**Huỷ hết vé của đơn thì lượt dùng mã giảm giá được trả lại, huỷ một phần thì chưa.** Vé còn lại vẫn đang hưởng phần giảm, nên lượt đó vẫn đang được dùng. Ban tổ chức huỷ suất thì cũng trả lượt, vì khách không có lỗi. Không ai lợi dụng được: tiền hoàn đã trừ phần giảm rồi.
+
+**Huỷ được hết các vé đã chọn, hoặc không vé nào.** Có một vé vừa vào cửa thì cả lần bấm bị từ chối và nói rõ lý do. Huỷ một nửa rồi báo lỗi thì khách không biết mình còn vé nào.
+
+**Bấm huỷ lại vé đã huỷ thì trả 200 kèm đơn, không báo lỗi.** Mất mạng thì cứ bấm lại, tiền chỉ hoàn một lần. Cách này không cần mã chống gửi lặp như lúc mua, vì mỗi vé chỉ chuyển từ còn hiệu lực sang đã huỷ đúng một lần.
+
+**Khoá theo thứ tự người dùng, ghế, vé, mã giảm giá.** Cửa soát vé và nút huỷ cùng đụng một vé thì PostgreSQL bắt một bên chờ, bên sau đọc lại và thấy vé đã dùng hoặc đã huỷ. Không có cảnh vừa được hoàn tiền vừa vào được cửa. Bỏ bước khoá ghế thì test báo ngay là khách và quản trị chờ nhau mãi.
+
+**Suất bị huỷ thì hoàn cả vé đã vào cửa.** Suất không diễn thì ai cũng phải được hoàn. Vé đã vào cửa thì chỉ chủ vé là không tự huỷ được.
+
+**Tiền tự hoàn, khách không phải bấm gì.** [Ticketmaster](https://help.ticketmaster.com.au/hc/en-au/articles/20576151073041-What-happens-if-my-event-is-cancelled) cũng làm vậy khi sự kiện bị huỷ.
+
+**Huỷ suất bắt buộc ghi lý do, và chỉ huỷ được trước giờ diễn.** Lý do hiện cho khách ở trang chọn ghế, trang trả tiền và trang đơn. Ai tự huỷ hết vé từ trước thì đơn không nhắc tới chuyện suất bị huỷ.
+
+**Huỷ khác với xoá.** Xoá dành cho suất tạo nhầm mà chưa ai đụng tới, xoá là mất hẳn. Huỷ thì suất, đơn và vé vẫn còn để tra lại, và không mở bán lại được.
+
+**Suất đã huỷ trả phòng lại.** Ràng buộc "mỗi phòng mỗi giờ một suất" giờ chỉ tính suất chưa huỷ. Suất mẫu bị huỷ thì được ghi vào `dropped_showtimes`, để lần khởi động sau file mẫu không mở lại đúng suất đó.
+
+**Doanh thu theo ngày trừ vào ngày mua, không phải ngày huỷ.** Như vậy tổng các ngày luôn khớp với tổng các suất, và không có ngày nào doanh thu âm. Cái giá: số của một ngày cũ có thể giảm khi có người huỷ. Tổng tiền đã hoàn thì hiện riêng, tính cả suất bị huỷ.

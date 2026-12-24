@@ -23,7 +23,12 @@ function verdictOf({ result, ticket }: CheckIn): Verdict {
   if (result === 'WRONG_SESSION') {
     return { title: 'Vé của suất khác', detail: `Vé này của ${placeOf(ticket!)}.` }
   }
-  if (result === 'CANCELLED') return { title: 'Vé đã bị huỷ' }
+  if (result === 'CANCELLED') {
+    return {
+      title: 'Vé đã bị huỷ',
+      detail: `Đã huỷ và hoàn tiền lúc ${formatExactWhen(ticket!.cancelledAt!)}.`,
+    }
+  }
   return { title: 'Vé giả hoặc sai mã', detail: 'Không có vé nào mang mã này.' }
 }
 

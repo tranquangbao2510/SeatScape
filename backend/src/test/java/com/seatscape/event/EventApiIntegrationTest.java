@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.seatscape.CancelledSession;
 import com.seatscape.TestDatabase;
 import com.seatscape.event.EventRepository.SeatPrice;
 import com.seatscape.event.EventRepository.Showing;
@@ -152,9 +153,7 @@ class EventApiIntegrationTest {
 
   @Test
   void aStartedOrCancelledSessionIsNoLongerOnSale() {
-    jdbc.sql("UPDATE event_sessions SET status = 'CANCELLED' WHERE id = :id")
-        .param("id", sessionIds.get(0))
-        .update();
+    CancelledSession.mark(jdbc, sessionIds.get(0));
     jdbc.sql("UPDATE event_sessions SET starts_at = now() - interval '1 minute' WHERE id = :id")
         .param("id", sessionIds.get(1))
         .update();

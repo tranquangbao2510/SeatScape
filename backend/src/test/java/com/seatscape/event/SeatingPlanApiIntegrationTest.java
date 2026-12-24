@@ -264,6 +264,39 @@ class SeatingPlanApiIntegrationTest {
     assertThat(seatIds()).containsEntry("Sau B4", sold);
   }
 
+  /** Vé huỷ rồi thì ghế trống, bỏ được. Nhưng người từng mua vẫn xem lại được là ghế nào. */
+  @Test
+  void aSeatWhoseTicketWasCancelledCanBeRemoved() {
+    long seat = seatIds().get("Sau B4");
+    sell(seat);
+    jdbc.sql(
+            """
+            INSERT INTO tickets (order_id, session_id, seat_id, price)
+            SELECT order_id, session_id, seat_id, price FROM session_seats WHERE status = 'SOLD'
+            """)
+        .update();
+    assertRejected(save(plan("\"Trước\": 300000", FRONT)), "SEATS_LOST");
+
+    jdbc.sql("UPDATE tickets SET status = 'CANCELLED', cancelled_at = now(), cancelled_by = :user")
+        .param("user", buyer)
+        .update();
+    jdbc.sql("UPDATE session_seats SET status = 'AVAILABLE', order_id = NULL WHERE seat_id = :seat")
+        .param("seat", seat)
+        .update();
+    assertThat(save(plan("\"Trước\": 300000", FRONT))).hasStatusOk();
+
+    assertThat(seatIds()).hasSize(8);
+    assertThat(events.findPrices(session)).hasSize(8);
+    assertThat(
+            jdbc.sql(
+                    """
+                    SELECT row_label || seat_number FROM tickets JOIN seats ON seats.id = seat_id
+                    """)
+                .query(String.class)
+                .single())
+        .isEqualTo("B4");
+  }
+
   /** Suất đang diễn thì khách còn đang ngồi, chưa được bỏ ghế của họ. */
   @Test
   void aShowInProgressStillProtectsItsSeats() {

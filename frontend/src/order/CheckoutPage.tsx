@@ -8,6 +8,7 @@ import { fetchSession, type SessionData } from '../event/events'
 import { fetchAvailability, hasEnded, type Hold } from '../event/holds'
 import { mustQueue } from '../event/queue'
 import { saveSelection } from '../event/savedSelection'
+import { SessionCancelled } from '../event/SessionCancelled'
 import { Poster } from '../event/Poster'
 import { artOf } from '../event/posters/art'
 import { formatMoney, formatWhen } from '../format'
@@ -29,6 +30,9 @@ const PAYMENTS: { value: SimulatedPayment; label: string }[] = [
 const CLOSED = 'Suất này đã ngừng bán'
 const NOT_HOLDING = 'Bạn không giữ ghế nào của suất này'
 const LOST = 'Các ghế này không còn được giữ cho bạn'
+
+/** Suất có thể bị huỷ trong lúc đang trả tiền, nên cứ chừng này lại hỏi một lần. */
+const ASK_EVERY_MS = 10_000
 
 /**
  * Hỏi kèm ai đang đăng nhập: vừa đăng xuất ở tab khác thì backend chỉ nói là không giữ ghế nào, chứ
@@ -68,15 +72,23 @@ export function CheckoutPage() {
   const { data } = checkout.value
   if (!data) return <NothingToPay sessionId={Number(id)} reason={NOT_HOLDING} />
   const { session, availability } = data
+  if (session.cancelReason !== null) return <SessionCancelled session={session} />
   if (hasEnded(availability)) return <NothingToPay sessionId={session.id} reason={CLOSED} />
   return availability.myHold ? (
-    <Checkout key={session.id} data={data} hold={availability.myHold} />
+    <Checkout key={session.id} data={data} hold={availability.myHold} onClosed={retry} />
   ) : (
     <NothingToPay sessionId={session.id} reason={NOT_HOLDING} />
   )
 }
 
-function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
+type CheckoutProps = {
+  data: SessionData
+  hold: Hold
+  /** Suất vừa ngừng bán. Tải lại để biết là đã diễn hay bị huỷ. */
+  onClosed: () => void
+}
+
+function Checkout({ data, hold, onClosed }: CheckoutProps) {
   const { session, layout, prices } = data
   const { setAccount, refreshAccount } = useAccount()
   const navigate = useNavigate()
@@ -109,7 +121,7 @@ function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
     return () => window.clearTimeout(timer)
   }, [endsAt])
 
-  // Máy ngủ thì đồng hồ ở đây có thể đứng, nên mở ra lại là hỏi backend còn giữ ghế không.
+  // Hỏi backend xem còn giữ ghế không. Máy ngủ thì đồng hồ ở đây có thể đứng, nên mở ra lại là hỏi ngay.
   useEffect(() => {
     if (isSending || isUnknown) return
     const controller = new AbortController()
@@ -125,16 +137,18 @@ function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
         if (account === null || controller.signal.aborted) return
       }
       if (next === 'mustQueue') setEnded(LOST)
-      else if (hasEnded(next)) setEnded(CLOSED)
+      else if (hasEnded(next)) onClosed()
       else if (next.myHold?.seatIds.join() !== hold.seatIds.join()) setEnded(LOST)
       else setEndsAt(performance.now() + next.myHold.msLeft)
     }
+    const timer = window.setInterval(check, ASK_EVERY_MS)
     document.addEventListener('visibilitychange', check)
     return () => {
       controller.abort()
+      window.clearInterval(timer)
       document.removeEventListener('visibilitychange', check)
     }
-  }, [session.id, hold, isSending, isUnknown, refreshAccount])
+  }, [session.id, hold, isSending, isUnknown, refreshAccount, onClosed])
 
   /** Mất lượt giữ thì vẫn nhớ các ghế này, để quay lại giữ tiếp cho nhanh. */
   function giveUp(reason: string) {
@@ -161,9 +175,11 @@ function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
       keyRef.current = null
       setIsUnknown(false)
       if (hasLeftRef.current) return
-      if (order.status === 'PAID') {
+      // Gửi lại sau khi mất mạng thì có thể đã mua được từ trước, rồi vé đã bị huỷ.
+      if (order.status === 'PAID' || order.status === 'CANCELLED') {
+        const isNew = order.status === 'PAID'
         // Bấm quay lại thì về trang chọn ghế, không về trang trả tiền đã xong.
-        void navigate(`/orders/${order.id}`, { replace: true, state: { isNew: true } })
+        void navigate(`/orders/${order.id}`, { replace: true, state: { isNew } })
         return
       }
       if (order.status === 'EXPIRED') giveUp('Đã quá thời gian thanh toán')
@@ -182,7 +198,7 @@ function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
       // RequireAccount tự đưa tới trang đăng nhập rồi quay lại đây.
       if (status === 401) setAccount(null)
       else if (status === 409) giveUp(LOST)
-      else if (status === 410) setEnded(CLOSED)
+      else if (status === 410) onClosed()
       else if (offer && explainDiscount(error)) {
         setTypedCode('')
         setOffer(null)

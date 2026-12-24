@@ -16,6 +16,7 @@ import {
   fetchStats,
   formatFill,
   sumSales,
+  type Refunds,
   type SalesStats,
 } from './stats'
 
@@ -109,8 +110,19 @@ export function StatsPage() {
 
 function Results({ stats, isOneEvent }: { stats: SalesStats; isOneEvent: boolean }) {
   const [params] = useSearchParams()
-  const { sessions, sections, days } = stats
-  if (sessions.length === 0) return <p>Không có suất nào như vậy.</p>
+  const { sessions, sections, days, refunds } = stats
+  if (sessions.length === 0) {
+    return (
+      <>
+        <p>Không có suất nào như vậy.</p>
+        {refunds.tickets > 0 && (
+          <dl className="stats-totals">
+            <RefundTotal refunds={refunds} />
+          </dl>
+        )}
+      </>
+    )
+  }
 
   const total = sumSales(sessions)
   const linkTo = (eventId: number) => {
@@ -142,6 +154,7 @@ function Results({ stats, isOneEvent }: { stats: SalesStats; isOneEvent: boolean
             <dd>{formatMoney(Math.round(total.revenue / total.sold))}</dd>
           </div>
         )}
+        {refunds.tickets > 0 && <RefundTotal refunds={refunds} />}
       </dl>
 
       <h2 id="stats-sections">Khu bán chạy</h2>
@@ -187,5 +200,15 @@ function Results({ stats, isOneEvent }: { stats: SalesStats; isOneEvent: boolean
         }
       />
     </>
+  )
+}
+
+function RefundTotal({ refunds: { tickets, amount } }: { refunds: Refunds }) {
+  return (
+    <div>
+      <dt>Đã hoàn (mô phỏng)</dt>
+      <dd>{formatMoney(amount)}</dd>
+      <dd className="stats-note">{tickets.toLocaleString('vi-VN')} vé bị huỷ, không tính ở trên</dd>
+    </div>
   )
 }

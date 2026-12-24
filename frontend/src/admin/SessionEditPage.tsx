@@ -9,6 +9,7 @@ import { Loading } from '../Loading'
 import { NotFoundPage } from '../NotFoundPage'
 import { useLoaded } from '../useLoaded'
 import { usePageTitle } from '../usePageTitle'
+import { CancelSession } from './CancelSession'
 import type { JustDone } from './EventEditPage'
 import { PriceFields } from './PriceFields'
 import { checkPrices, fromForm, toForm } from './priceForm'
@@ -217,8 +218,8 @@ function SessionForm({ event, rooms, session }: Props) {
       <h1>{title}</h1>
       {isLocked && (
         <p>
-          Đã có người giữ ghế hoặc đặt vé nên chỉ đổi được giá. Ghế đang giữ và đã bán vẫn theo giá
-          cũ.
+          Đã có người giữ ghế hoặc đặt vé nên chỉ đổi được giá, hoặc huỷ cả suất. Ghế đang giữ và đã
+          bán vẫn theo giá cũ.
         </p>
       )}
       <form ref={formRef} className="account-form programme-form" noValidate onSubmit={submit}>
@@ -371,8 +372,10 @@ function SessionForm({ event, rooms, session }: Props) {
               : 'Thêm suất'}
         </button>
       </form>
+      {session && <CancelSession eventId={event.id} session={session} />}
       {session && !isLocked && (
         <p>
+          Tạo nhầm thì xoá hẳn được, vì chưa ai đặt vé.{' '}
           <button
             type="button"
             disabled={isSending}

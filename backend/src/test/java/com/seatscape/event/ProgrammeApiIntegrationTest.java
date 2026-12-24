@@ -51,6 +51,7 @@ class ProgrammeApiIntegrationTest {
   @Autowired MockMvcTester mvc;
   @Autowired EventRepository events;
   @Autowired HoldRepository holds;
+  @Autowired ProgrammeRepository programme;
   @Autowired EventSeeder seeder;
   @Autowired VenueSeeder venueSeeder;
   @Autowired JdbcClient jdbc;
@@ -271,6 +272,24 @@ class ProgrammeApiIntegrationTest {
   }
 
   @Test
+  void aCancelledSessionFreesItsRoomAndStaysVisibleToWhoeverHasTheLink() {
+    long session = addOne("cinema-01", CINEMA_PRICES, "10:00");
+    long buyer = createUser();
+    holds.hold(session, buyer, Set.of(seat(session, "MAIN", "A")));
+
+    assertThat(programme.cancelSession(session, "Máy chiếu hỏng", buyer)).isTrue();
+
+    var cancelled = events.findSession(session).orElseThrow();
+    assertThat(cancelled.cancelReason()).isEqualTo("Máy chiếu hỏng");
+    assertThat(cancelled.onSale()).isFalse();
+    assertThat(isListed()).isFalse();
+    assertThat(delete(session)).hasStatus(409);
+    assertThat(change(session, "cinema-01", "11:00", CINEMA_PRICES)).hasStatus(409);
+    assertThat(add("cinema-01", CINEMA_PRICES, "10:00")).hasStatusOk();
+    assertThat(add("cinema-01", CINEMA_PRICES, "10:00")).hasStatus(409);
+  }
+
+  @Test
   void anEditableYardGivesItsOwnPricesUnlessTheSessionHasSome() {
     long follows = addOne("outdoor-01", "null", "17:00");
     String own =
@@ -347,6 +366,21 @@ class ProgrammeApiIntegrationTest {
     assertThat(prices(repriced)).containsEntry("MAIN A", 1000L);
     assertThat(prices(moved)).containsEntry("MAIN E", 90_000L);
     assertThat(prices(before.get(3))).containsEntry("MAIN A", 20_000L);
+  }
+
+  @Test
+  void restartingDoesNotReopenACancelledSession() throws Exception {
+    load();
+    List<Long> before = sampleSessions();
+    long admin = createUser();
+    programme.cancelSession(before.getFirst(), "Mưa bão", admin);
+
+    load();
+
+    assertThat(sampleSessions()).isEqualTo(before);
+    var cancelled = events.findSession(before.getFirst()).orElseThrow();
+    assertThat(cancelled.cancelReason()).isEqualTo("Mưa bão");
+    assertThat(events.findById(sampleId()).orElseThrow().sessions()).hasSize(before.size() - 1);
   }
 
   @Test

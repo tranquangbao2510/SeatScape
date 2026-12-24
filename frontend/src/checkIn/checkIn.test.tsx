@@ -22,6 +22,7 @@ const TICKET: ScannedTicket = {
   seat: { section: 'MAIN', row: 'C', number: 7 },
   usedAt: '2026-12-26T12:02:11Z',
   returnedAt: null,
+  cancelledAt: null,
 }
 const ADMITTED: CheckIn = {
   result: 'ADMITTED',
@@ -100,7 +101,11 @@ test('vé hợp lệ thì cho vào, và số người đã vào tăng theo', asy
 test.each<[Partial<CheckIn>, string, RegExp]>([
   [{ result: 'ALREADY_USED' }, 'Vé đã dùng', /^Đã vào lúc 19:02:11, Thứ Bảy, 26\/12\/2026/],
   [{ result: 'WRONG_SESSION' }, 'Vé của suất khác', /Phim thử, 19:30, Thứ Bảy.*Phòng thử/],
-  [{ result: 'CANCELLED' }, 'Vé đã bị huỷ', /^Ghế C7/],
+  [
+    { result: 'CANCELLED', ticket: { ...TICKET, cancelledAt: '2026-12-25T03:05:09Z' } },
+    'Vé đã bị huỷ',
+    /^Đã huỷ và hoàn tiền lúc 10:05:09, Thứ Sáu, 25\/12\/2026/,
+  ],
   [{ result: 'UNKNOWN', ticket: null }, 'Vé giả hoặc sai mã', /^Không có vé nào mang mã này/],
 ])('%o thì không cho vào và nói vì sao', async (change, title, detail) => {
   answer = { ...ADMITTED, ...change }

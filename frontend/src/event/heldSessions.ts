@@ -27,11 +27,16 @@ export function loadHeldSessions(): SavedSession[] {
 /** Nhớ là đang giữ ghế của suất này, còn chừng này mili giây. */
 export function saveHeldSession({ id, title }: HeldSession, msLeft: number) {
   const others = loadHeldSessions().filter((it) => it.id !== id)
+  save([{ id, title, until: Date.now() + msLeft }, ...others])
+}
+
+/** Suất đã bị huỷ và người dùng đã được báo. */
+export const forgetHeldSession = (id: number) =>
+  save(loadHeldSessions().filter((it) => it.id !== id))
+
+function save(sessions: SavedSession[]) {
   try {
-    localStorage.setItem(
-      KEY,
-      JSON.stringify([{ id, title, until: Date.now() + msLeft }, ...others]),
-    )
+    localStorage.setItem(KEY, JSON.stringify(sessions))
   } catch {
     // Trình duyệt chặn lưu trữ thì thôi, chỉ là không có dòng nhắc.
   }

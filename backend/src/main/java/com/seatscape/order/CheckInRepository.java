@@ -1,6 +1,5 @@
 package com.seatscape.order;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.seatscape.order.OrderRepository.OrderedSeat;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -26,7 +25,8 @@ class CheckInRepository {
    * @param usedAt {@code null} nếu chưa dùng
    * @param returnedAt lần gần nhất vé này được trả về chưa dùng vì quét nhầm, {@code null} nếu chưa
    *     bao giờ
-   * @param isCancelled vé hoặc cả suất đã bị huỷ
+   * @param cancelledAt lúc vé bị huỷ, {@code null} nếu còn hiệu lực. Huỷ cả suất thì mọi vé đều bị
+   *     huỷ
    */
   record ScannedTicket(
       long id,
@@ -37,7 +37,7 @@ class CheckInRepository {
       OrderedSeat seat,
       Instant usedAt,
       Instant returnedAt,
-      @JsonIgnore boolean isCancelled) {}
+      Instant cancelledAt) {}
 
   /**
    * @param tickets số vé còn hiệu lực của suất
@@ -47,7 +47,8 @@ class CheckInRepository {
 
   /**
    * Kiểm tra và ghi trong cùng một câu lệnh. Hai cửa quét cùng một vé thì PostgreSQL bắt câu sau
-   * chờ câu trước, rồi kiểm tra lại và thấy vé đã dùng.
+   * chờ câu trước, rồi kiểm tra lại và thấy vé đã dùng. Khách huỷ vé đúng lúc này thì cũng vậy, chỉ
+   * một bên được.
    *
    * @param staffId người đang soát vé
    * @return {@code false} nếu vé này không vào được suất này
@@ -55,10 +56,9 @@ class CheckInRepository {
   boolean markUsed(long sessionId, UUID token, long staffId) {
     return jdbc.sql(
                 """
-                UPDATE tickets t SET used_at = now(), used_by = :staffId
-                FROM event_sessions s
-                WHERE t.qr_token = :token AND t.session_id = :sessionId AND s.id = t.session_id
-                  AND t.status = 'VALID' AND s.status <> 'CANCELLED' AND t.used_at IS NULL
+                UPDATE tickets SET used_at = now(), used_by = :staffId
+                WHERE qr_token = :token AND session_id = :sessionId
+                  AND status = 'VALID' AND used_at IS NULL
                 """)
             .param("token", token)
             .param("sessionId", sessionId)
@@ -74,7 +74,7 @@ class CheckInRepository {
                    seats.section, seats.row_label, seats.seat_number, t.used_at,
                    (SELECT max(r.returned_at) FROM ticket_returns r
                     WHERE r.ticket_id = t.id) AS returned_at,
-                   t.status = 'CANCELLED' OR s.status = 'CANCELLED' AS is_cancelled
+                   t.cancelled_at
             FROM tickets t
             JOIN event_sessions s ON s.id = t.session_id
             JOIN events e ON e.id = s.event_id
@@ -94,7 +94,7 @@ class CheckInRepository {
                   rs.getString("section"), rs.getString("row_label"), rs.getInt("seat_number")),
               instantOrNull(rs, "used_at"),
               instantOrNull(rs, "returned_at"),
-              rs.getBoolean("is_cancelled"));
+              instantOrNull(rs, "cancelled_at"));
         })
         .optional();
   }

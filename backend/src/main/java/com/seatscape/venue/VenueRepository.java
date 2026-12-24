@@ -359,7 +359,7 @@ class VenueRepository {
 
   /**
    * Rút ghế khỏi các suất chưa diễn xong. Suất đã diễn thì để nguyên, nên ghế nào từng nằm trong
-   * suất đã diễn thì chỉ ẩn đi chứ không xoá.
+   * suất đã diễn hay từng có vé thì chỉ ẩn đi chứ không xoá.
    */
   private void removeSeatsNotIn(long venueId, List<SeatPosition> seats) {
     List<Long> removed =
@@ -396,6 +396,8 @@ class VenueRepository {
             DELETE FROM seats
             WHERE id = ANY(:ids)
               AND NOT EXISTS (SELECT FROM session_seats WHERE seat_id = seats.id)
+              -- Vé đã huỷ vẫn phải nói được là từng của ghế nào.
+              AND NOT EXISTS (SELECT FROM tickets WHERE seat_id = seats.id)
             """)
         .param("ids", ids)
         .update();

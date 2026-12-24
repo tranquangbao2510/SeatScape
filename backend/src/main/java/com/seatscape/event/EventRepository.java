@@ -101,7 +101,8 @@ class EventRepository {
 
   /**
    * @param opensAt giờ mở bán, {@code null} nếu đang bán hoặc đã ngừng bán
-   * @param revision tăng mỗi lần quản trị sửa suất này trên web
+   * @param cancelReason vì sao suất bị huỷ, {@code null} nếu không bị huỷ
+   * @param revision tăng mỗi lần quản trị sửa hay huỷ suất này trên web
    */
   record SessionDetail(
       long id,
@@ -112,6 +113,7 @@ class EventRepository {
       Instant startsAt,
       boolean onSale,
       Instant opensAt,
+      String cancelReason,
       int revision) {}
 
   record SeatPrice(long seatId, long price) {}
@@ -234,7 +236,7 @@ class EventRepository {
     return jdbc.sql(
             """
             SELECT s.id, s.event_id, e.title, e.type, v.name AS venue_name, s.starts_at,
-                   s.revision, %s AS on_sale, %s AS opens_at
+                   s.cancel_reason, s.revision, %s AS on_sale, %s AS opens_at
             FROM event_sessions s
             JOIN events e ON e.id = s.event_id
             JOIN venues v ON v.id = s.venue_id
@@ -252,6 +254,7 @@ class EventRepository {
                 instant(rs, "starts_at"),
                 rs.getBoolean("on_sale"),
                 nullableInstant(rs, "opens_at"),
+                rs.getString("cancel_reason"),
                 rs.getInt("revision")))
         .optional();
   }
@@ -509,17 +512,15 @@ class EventRepository {
 
   /**
    * Suất {@code s} của sự kiện {@code e} có chiếm phòng lúc một suất khác bắt đầu từ {@code start}
-   * không. Kết thúc đúng lúc suất kia bắt đầu thì không tính. Trùng hẳn giờ bắt đầu thì suất đã huỷ
-   * cũng tính, vì database chỉ cho mỗi phòng một suất ở một giờ.
+   * không. Kết thúc đúng lúc suất kia bắt đầu thì không tính. Suất đã huỷ thì không chiếm phòng.
    *
    * @param minutes câu SQL cho ra thời lượng của suất kia
    */
   static String overlaps(String minutes) {
     return """
-    (s.starts_at = start
-     OR (s.status = 'ON_SALE'
-         AND s.starts_at < start + %s * interval '1 minute'
-         AND s.starts_at + e.duration_minutes * interval '1 minute' > start))
+    (s.status = 'ON_SALE'
+     AND s.starts_at < start + %s * interval '1 minute'
+     AND s.starts_at + e.duration_minutes * interval '1 minute' > start)
     """
         .formatted(minutes);
   }

@@ -3,6 +3,7 @@ package com.seatscape.stats;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
+import com.seatscape.CancelledSession;
 import com.seatscape.TestDatabase;
 import com.seatscape.account.LoggedInUser;
 import com.seatscape.stats.SalesStatsRepository.DaySales;
@@ -160,9 +161,7 @@ class SalesStatsApiIntegrationTest {
   void cancelledSessionsAreLeftOut() {
     long session = sessionsOf(concert).getFirst();
     sell(session, "Sàn", 2);
-    jdbc.sql("UPDATE event_sessions SET status = 'CANCELLED' WHERE id = :id")
-        .param("id", session)
-        .update();
+    CancelledSession.mark(jdbc, session);
 
     SalesStats sales = find(concert, null);
 
@@ -312,6 +311,13 @@ class SalesStatsApiIntegrationTest {
         .param("order", order)
         .param("session", session)
         .param("seats", seats)
+        .update();
+    jdbc.sql(
+            """
+            INSERT INTO tickets (order_id, session_id, seat_id, price)
+            SELECT order_id, session_id, seat_id, price FROM session_seats WHERE order_id = :order
+            """)
+        .param("order", order)
         .update();
     return total;
   }

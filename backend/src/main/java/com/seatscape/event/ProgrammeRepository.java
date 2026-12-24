@@ -22,6 +22,7 @@ import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -33,7 +34,7 @@ import tools.jackson.databind.json.JsonMapper;
  * người sửa lịch, nên kiểm tra chồng giờ xong là chắc.
  */
 @Repository
-class ProgrammeRepository {
+public class ProgrammeRepository {
 
   private static final Duration FARTHEST = Duration.ofDays(366);
   private static final DateTimeFormatter WHEN =
@@ -85,7 +86,9 @@ class ProgrammeRepository {
    * @param isOpen đã tới giờ mở bán
    * @param prices giá đang niêm yết, giá chung của khu đứng trước giá riêng của các hàng
    * @param followsPlan giá đi theo sơ đồ sân, đổi sơ đồ là đổi theo
-   * @param hasBuyers đã có người giữ ghế hoặc đặt vé, nên chỉ còn đổi được giá
+   * @param hasBuyers đã có người giữ ghế hoặc đặt vé, nên chỉ còn đổi được giá hoặc huỷ
+   * @param soldSeats số vé còn hiệu lực, là số vé phải hoàn nếu huỷ suất
+   * @param revenue số tiền phải hoàn nếu huỷ suất
    */
   record ManagedSession(
       long id,
@@ -96,7 +99,9 @@ class ProgrammeRepository {
       boolean isOpen,
       List<Price> prices,
       boolean followsPlan,
-      boolean hasBuyers) {}
+      boolean hasBuyers,
+      int soldSeats,
+      long revenue) {}
 
   /**
    * @param planPrices giá từng khu trong sơ đồ, rỗng nếu không phải sân tự chỉnh
@@ -176,8 +181,12 @@ class ProgrammeRepository {
             """
             SELECT s.id, v.code, v.name, s.starts_at, s.sale_opens_at, %s AS is_open,
                    v.section_prices IS NOT NULL AND s.prices IS NULL AS follows_plan,
-                   %s AS has_buyers
-            FROM event_sessions s JOIN venues v ON v.id = s.venue_id
+                   %s AS has_buyers, sales.sold_seats, sales.revenue
+            FROM event_sessions s
+            JOIN venues v ON v.id = s.venue_id
+            CROSS JOIN LATERAL (
+              SELECT count(*) AS sold_seats, coalesce(sum(price - discount), 0) AS revenue
+              FROM tickets WHERE session_id = s.id AND status = 'VALID') AS sales
             WHERE s.event_id = :eventId AND %s
             ORDER BY s.starts_at, s.id
             """
@@ -193,7 +202,9 @@ class ProgrammeRepository {
                 rs.getBoolean("is_open"),
                 RowPrices.summarize(prices.getOrDefault(rs.getLong("id"), List.of())),
                 rs.getBoolean("follows_plan"),
-                rs.getBoolean("has_buyers")))
+                rs.getBoolean("has_buyers"),
+                rs.getInt("sold_seats"),
+                rs.getLong("revenue")))
         .list();
   }
 
@@ -419,6 +430,40 @@ class ProgrammeRepository {
     deleteQueue(id);
     deleteSeats(id);
     jdbc.sql("DELETE FROM event_sessions WHERE id = :id").param("id", id).update();
+    return true;
+  }
+
+  /**
+   * Ngừng bán vĩnh viễn, và trả mọi ghế đang giữ hay đã bán về trống. Từ đây tới hết giao dịch
+   * không ai giữ, mua hay huỷ vé được, nên nơi gọi phải huỷ và hoàn tiền mọi vé của suất trong cùng
+   * giao dịch.
+   *
+   * @return {@code false} nếu không có suất này
+   * @throws ProgrammeConflictException nếu suất đã diễn hoặc đã huỷ
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public boolean cancelSession(long id, String reason, long adminId) {
+    if (lockForChange(id).isEmpty()) return false;
+    rememberDropped(id);
+    jdbc.sql(
+            """
+            UPDATE event_sessions
+            SET status = 'CANCELLED', cancel_reason = :reason, cancelled_at = statement_timestamp(),
+                cancelled_by = :adminId, managed_on_web = true, revision = revision + 1
+            WHERE id = :id
+            """)
+        .param("reason", reason)
+        .param("adminId", adminId)
+        .param("id", id)
+        .update();
+    jdbc.sql(
+            """
+            UPDATE session_seats
+            SET status = 'AVAILABLE', order_id = NULL, held_by = NULL, hold_expires_at = NULL
+            WHERE session_id = :id AND status <> 'AVAILABLE'
+            """)
+        .param("id", id)
+        .update();
     return true;
   }
 

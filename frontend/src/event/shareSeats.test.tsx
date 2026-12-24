@@ -39,6 +39,7 @@ beforeEach(() => {
   availability = {
     onSale: true,
     opensInMs: null,
+    isCancelled: false,
     layoutRevision: 1,
     sessionRevision: 0,
     maxSeats: 3,
@@ -68,6 +69,7 @@ beforeEach(() => {
             venueName: 'Phòng thử',
             startsAt: '2026-12-26T07:00:00Z',
             onSale: availability.onSale,
+            cancelReason: null,
           })
         case '/api/sessions/1/layout':
           return Response.json(LAYOUT)

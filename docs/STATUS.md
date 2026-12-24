@@ -1,10 +1,37 @@
 # Tiến độ
 
-**Hiện tại:** T0 đến T9 đã đạt nghiệm thu. Sau đó đã thêm sân ngoài trời tự chỉnh, so sánh hai ghế, soát vé bằng QR, nhân viên soát vé, thống kê bán vé, hàng chờ lúc mở bán, tải sơ đồ nhanh, dọn giao diện, phóng to khi ngồi thử, tìm, lọc sự kiện, mã giảm giá, tạo sự kiện, suất diễn trên web và giờ mở bán.
+**Hiện tại:** T0 đến T9 đã đạt nghiệm thu. Sau đó đã thêm sân ngoài trời tự chỉnh, so sánh hai ghế, soát vé bằng QR, nhân viên soát vé, thống kê bán vé, hàng chờ lúc mở bán, tải sơ đồ nhanh, dọn giao diện, phóng to khi ngồi thử, tìm, lọc sự kiện, mã giảm giá, tạo sự kiện, suất diễn trên web, giờ mở bán, huỷ vé và huỷ suất.
 
 **Còn nợ:** các phần từ soát vé trở đi chưa chạy trên Windows và chưa có ChatGPT, Gemini soi chéo. Cả app chưa thử trên điện thoại thật. Chưa khảo sát người xem thật.
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
+
+## Huỷ vé và huỷ suất, 25/12/2026
+
+Khách: mở đơn trong "Vé của tôi", nút "Huỷ vé" dưới các vé. Quản trị: cuối trang sửa suất, nút "Huỷ suất này". Hoàn tiền là mô phỏng, giao diện ghi rõ.
+
+| Yêu cầu | Đã làm |
+|---|---|
+| Khách tự huỷ | Chọn từng vé hoặc cả đơn, tới 2 tiếng trước giờ diễn. Ghế thành ghế trống ngay, người khác mua được |
+| Hoàn đúng tiền | Mỗi vé hoàn đúng số đã trả sau khi giảm giá. Huỷ hết vé thì lượt dùng mã được trả lại. Bấm bao nhiêu lần cũng chỉ hoàn một lần |
+| Vé đã vào cửa | Khách không tự huỷ được. Huỷ và quét cùng lúc thì chỉ một bên được |
+| Soát vé | Quét vé đã huỷ thì báo "Vé đã bị huỷ" kèm giờ huỷ |
+| Quản trị huỷ suất | Bắt buộc ghi lý do. Hoàn mọi vé, kể cả vé đã vào cửa. Phòng trống lại, xếp được suất khác đúng giờ đó |
+| Báo cho người đang ở trong app | Đang chọn ghế, xếp hàng, trả tiền hay xem trang khác mà đang giữ ghế thì vài giây tới 15 giây sau thấy suất đã huỷ và lý do |
+| Thống kê và Excel | Doanh thu trừ tiền đã hoàn, có thêm số vé huỷ và tổng tiền hoàn |
+
+Database có `V19__cancellations.sql`: thêm cột lý do, giờ và người huỷ vào `event_sessions`, `tickets`, thêm trạng thái `CANCELLED` cho đơn. Đã thử nâng một database bản trước đang có sẵn đơn và vé, rồi huỷ vé cũ đó: chạy đúng. Không thêm thư viện nào. Lý do các lựa chọn: [DECISIONS.md](DECISIONS.md).
+
+Test trên cloud (Linux), chạy lại toàn bộ sau khi mọi phần đêm 24/12 đã ghép vào nhau: 428 test backend, 388 test giao diện, 59 test trên trình duyệt, đều qua. Đã phá thử tám chỗ (khoá vé, khoá ghế, tiền hoàn, trả lượt mã, hạn huỷ, bỏ lượt giữ ghế khi huỷ suất, huỷ lặp lại, lý do ghi trong đơn), chỗ nào test cũng báo hỏng.
+
+**Chưa làm:** chưa test trên Windows và điện thoại thật, chưa nhờ ChatGPT và Gemini soi chéo.
+
+**Biết trước:**
+
+- App không gửi được email hay tin nhắn. Người đã mua chỉ biết suất bị huỷ khi mở app.
+- Huỷ suất rồi thì không mở lại được, phải tạo suất mới.
+- Chưa huỷ được nhiều suất một lần.
+- Doanh thu của một ngày cũ có thể giảm, vì huỷ vé thì trừ vào ngày đã mua.
 
 ## Giờ mở bán, 25/12/2026
 
@@ -75,7 +102,7 @@ Test trên cloud (Linux), đã ghép với mọi phần vào main trước đó:
 
 - Sự kiện mới dùng chung một hình hàng ghế, vì tranh vẽ riêng gắn với tên năm sự kiện mẫu. Đổi tên sự kiện mẫu thì cũng mất tranh riêng.
 - Chưa xoá được sự kiện, chỉ xoá được suất. Sự kiện không còn suất thì khách không thấy.
-- Chưa huỷ được suất đã có người mua. Một giờ đã huỷ thì hiện phòng đó không xếp được suất khác đúng giờ đó, khi làm huỷ suất cần xem lại.
+- Lúc này chưa huỷ được suất đã có người mua. Đã làm cùng ngày, xem mục "Huỷ vé và huỷ suất".
 
 ## Dọn nợ kỹ thuật và soi hàng chờ, 25/12/2026
 
@@ -314,7 +341,7 @@ Test trên máy cloud: 267 test backend, 229 test giao diện, 40 test trên tr�
 
 **Chưa làm:** chưa test trên Windows, chưa thử điện thoại thật, chưa nhờ ChatGPT và Gemini soi chéo.
 
-**Biết trước:** số liệu không tự nhảy, phải bấm "Cập nhật". Suất đã huỷ không được tính, trong khi bảng suất diễn ở trang quản trị vẫn ghi doanh thu của suất đó.
+**Biết trước:** số liệu không tự nhảy, phải bấm "Cập nhật". Suất đã huỷ không được tính.
 
 ## Soát vé bằng QR, 24/12/2026
 
@@ -750,7 +777,7 @@ Test: 131 test backend, 90 test giao diện, 25 test trên trình duyệt, chạ
 **Đã xử lý từ T7:** có nút đi tiếp để thanh toán, bán ghế khoá theo đúng thứ tự của `HoldRepository`, đơn nhớ được ghế của nó.
 
 **Biết trước, chưa xử lý:**
-- Chưa có huỷ vé, hoàn tiền. Soát vé đã làm ngày 24/12. Trạng thái vé `CANCELLED` có sẵn nhưng chưa có cách nào đặt.
+- Lúc này chưa có huỷ vé, hoàn tiền. Soát vé đã làm ngày 24/12, huỷ vé và huỷ suất làm ngày 25/12.
 - Một người mua được nhiều đơn trong cùng một suất, mỗi đơn tối đa 8 ghế.
 - Màn hình điện thoại tối thì máy quét có thể khó đọc mã, app chưa tự tăng độ sáng.
 

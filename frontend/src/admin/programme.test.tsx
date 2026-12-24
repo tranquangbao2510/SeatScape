@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 import type { Account } from '../account/account'
 import { openPage } from '../openPage'
 import type { ManagedEvent, Room } from './programme'
@@ -49,6 +49,8 @@ beforeEach(() => {
         ],
         followsPlan: false,
         hasBuyers: false,
+        soldSeats: 0,
+        revenue: 0,
       },
     ],
   }
@@ -62,6 +64,10 @@ beforeEach(() => {
       sent.push({ method: init.method, path, body })
       if (refusal) return Response.json({ detail: refusal.detail }, { status: refusal.status })
       if (init.method === 'DELETE') event = { ...event, sessions: [] }
+      if (path.endsWith('/cancellation')) {
+        event = { ...event, sessions: [] }
+        return Response.json({ orders: 3, tickets: 5, refunded: 430_000 })
+      }
     }
     if (path === '/api/admin/rooms') return Response.json(ROOMS)
     if (path === '/api/admin/events/3' && init?.method === 'PUT') {
@@ -247,4 +253,52 @@ test('nhân viên soát vé không vào được', async () => {
   openPage('/admin/events/3')
   await waitFor(() => expect(screen.queryByText('Phim thử')).not.toBeInTheDocument())
   expect(await screen.findByRole('heading')).not.toHaveTextContent('Phim thử')
+})
+
+describe('huỷ suất', () => {
+  beforeEach(() => {
+    const [session] = event.sessions
+    event.sessions = [{ ...session!, hasBuyers: true, soldSeats: 4, revenue: 380_000 }]
+  })
+
+  test('phải ghi lý do, xong thì báo đúng số tiền backend đã hoàn', async () => {
+    openPage('/admin/events/3/sessions/8')
+    await screen.findByRole('heading', { name: 'Sửa suất' })
+    expect(screen.queryByRole('button', { name: 'Xoá suất này' })).not.toBeInTheDocument()
+    press('Huỷ suất này')
+    expect(screen.getByText(/^Đã bán 4 vé, sẽ hoàn 380\.000/)).toBeVisible()
+    type(/^Lý do/, '   ')
+    press('Huỷ suất và hoàn tiền')
+    expect(screen.getByText('Nhập lý do để khách biết.')).toBeVisible()
+    expect(sent).toEqual([])
+
+    type(/^Lý do/, ' Ca sĩ bị ốm ')
+    press('Huỷ suất và hoàn tiền')
+    // Có người vừa mua thêm một vé sau khi trang này tải xong.
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      /^Đã huỷ suất 19:30, Thứ Sáu, 02\/01\/2099\. Đã hoàn 430\.000\s₫ \(mô phỏng\) cho 5 vé\.$/,
+    )
+    expect(sent).toEqual([
+      {
+        method: 'POST',
+        path: '/api/admin/sessions/8/cancellation',
+        body: { reason: 'Ca sĩ bị ốm' },
+      },
+    ])
+  })
+
+  test('bấm nhầm thì thôi được, bị từ chối thì nói vì sao', async () => {
+    openPage('/admin/events/3/sessions/8')
+    await screen.findByRole('heading', { name: 'Sửa suất' })
+    press('Huỷ suất này')
+    press('Không huỷ')
+    expect(screen.queryByLabelText(/^Lý do/)).not.toBeInTheDocument()
+
+    press('Huỷ suất này')
+    type(/^Lý do/, 'Hỏng loa')
+    refusal = { status: 409, detail: 'Suất này đã diễn rồi.' }
+    press('Huỷ suất và hoàn tiền')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Suất này đã diễn rồi.')
+    expect(screen.getByLabelText(/^Lý do/)).toHaveValue('Hỏng loa')
+  })
 })

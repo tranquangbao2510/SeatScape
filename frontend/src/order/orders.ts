@@ -17,10 +17,14 @@ export type Order = {
   discount: number
   /** `null` nếu không dùng mã giảm giá. */
   discountCode: string | null
-  /** Số tiền thật sự trả, đã trừ phần giảm. */
+  /** Số tiền đã trả lúc mua, đã trừ phần giảm. */
   total: number
+  /** Đã hoàn bao nhiêu cho các vé bị huỷ, nằm trong `total`. */
+  refunded: number
+  /** Đơn mất vé vì ban tổ chức huỷ cả suất thì đây là lý do. Tự huỷ hết từ trước thì là `null`. */
+  cancelReason: string | null
   createdAt: string
-  /** Các ghế định mua, kể cả khi không trả được tiền. */
+  /** Các ghế định mua, kể cả khi không trả được tiền. Huỷ bớt vài vé thì chỉ còn các ghế chưa huỷ. */
   seats: OrderedSeat[]
 }
 
@@ -37,14 +41,30 @@ export type Ticket = {
   usedAt: string | null
 }
 
-/** Đơn chưa trả tiền được thì không có vé nào. */
-export type OrderWithTickets = { order: Order; tickets: Ticket[] }
+export type CancelledTicket = {
+  id: number
+  seat: OrderedSeat
+  refund: number
+  cancelledAt: string
+}
+
+export type OrderWithTickets = {
+  order: Order
+  /** Các vé còn dùng được, rỗng nếu chưa trả tiền được hoặc đã huỷ hết. */
+  tickets: Ticket[]
+  cancelledTickets: CancelledTicket[]
+  /** Tự huỷ vé được tới lúc nào. */
+  cancelBy: string
+  /** Bây giờ còn tự huỷ được không. */
+  canCancel: boolean
+}
 
 export const ORDER_STATUS = {
   PENDING: 'Chờ thanh toán',
   PAID: 'Đã thanh toán',
   FAILED: 'Thanh toán lỗi',
   EXPIRED: 'Quá hạn',
+  CANCELLED: 'Đã huỷ',
 }
 
 /** Ví dụ "A1, A2". Ghế của đơn hỏng có thể đã bị bỏ khỏi phòng, khi đó không còn tên. */
@@ -89,6 +109,19 @@ export async function buy(
       idempotencyKey,
       simulatedPayment,
     },
+    AbortSignal.timeout(TIMEOUT_MS),
+  )
+  return (await response.json()) as OrderWithTickets
+}
+
+/** Huỷ vài vé hoặc cả đơn. Gửi lại vé đã huỷ thì không hoàn tiền thêm lần nữa. */
+export async function cancelTickets(
+  orderId: number,
+  ticketIds: readonly number[],
+): Promise<OrderWithTickets> {
+  const response = await post(
+    `/api/orders/${orderId}/cancellations`,
+    { ticketIds },
     AbortSignal.timeout(TIMEOUT_MS),
   )
   return (await response.json()) as OrderWithTickets

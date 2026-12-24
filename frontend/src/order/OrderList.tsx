@@ -34,10 +34,17 @@ export function OrderList({ orders, onRetry }: Props) {
   }
   if (orders.value.length === 0) return <p>Chưa có vé nào.</p>
   const tickets = orders.value.filter(({ status }) => status === 'PAID')
-  const others = orders.value.filter(({ status }) => status !== 'PAID')
+  const cancelled = orders.value.filter(({ status }) => status === 'CANCELLED')
+  const others = orders.value.filter(({ status }) => status !== 'PAID' && status !== 'CANCELLED')
   return (
     <>
       {tickets.length > 0 ? <Orders orders={tickets} /> : <p>Chưa có vé nào.</p>}
+      {cancelled.length > 0 && (
+        <>
+          <h2>Vé đã huỷ</h2>
+          <Orders orders={cancelled} />
+        </>
+      )}
       {others.length > 0 && (
         <>
           <h2>Đơn chưa mua được</h2>
@@ -63,9 +70,17 @@ function Orders({ orders }: { orders: Order[] }) {
                 {formatWhen(order.startsAt)}, {order.venueName}
               </span>
               <span>
-                Ghế {seatCodes(order.seats)}, {formatMoney(order.total)}
+                Ghế {seatCodes(order.seats)}
+                {order.status !== 'CANCELLED' && `, ${formatMoney(order.total - order.refunded)}`}
               </span>
-              {!isPaid && <span>{ORDER_STATUS[order.status]}</span>}
+              {order.status === 'CANCELLED' ? (
+                <span>
+                  {order.cancelReason === null ? 'Bạn đã huỷ' : 'Ban tổ chức huỷ suất'}, hoàn{' '}
+                  {formatMoney(order.refunded)} (mô phỏng)
+                </span>
+              ) : (
+                !isPaid && <span>{ORDER_STATUS[order.status]}</span>
+              )}
             </Link>
           </li>
         )

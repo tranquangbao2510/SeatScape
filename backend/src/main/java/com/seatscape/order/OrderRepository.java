@@ -3,12 +3,14 @@ package com.seatscape.order;
 import com.seatscape.order.OrderService.Purchase;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.IntStream;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -21,7 +23,14 @@ class OrderRepository {
   private static final String SELECT =
       """
       SELECT o.id, u.email, e.title, v.name AS venue_name, s.starts_at, o.status,
-             o.original_total, o.discount, code.code AS discount_code, o.total, o.created_at,
+             o.original_total, o.discount, code.code AS discount_code, o.total,
+             (SELECT coalesce(sum(price - discount), 0) FROM tickets
+              WHERE order_id = o.id AND status = 'CANCELLED') AS refunded,
+             -- Tự huỷ hết vé từ trước thì đơn này không liên quan gì tới lúc cả suất bị huỷ.
+             CASE WHEN EXISTS (SELECT FROM tickets
+                               WHERE order_id = o.id AND cancelled_at >= s.cancelled_at)
+                  THEN s.cancel_reason END AS cancel_reason,
+             o.created_at,
              bought.sections, bought.row_labels, bought.seat_numbers
       FROM orders o
       JOIN users u ON u.id = o.user_id
@@ -33,15 +42,23 @@ class OrderRepository {
         SELECT array_agg(section ORDER BY id) AS sections,
                array_agg(row_label ORDER BY id) AS row_labels,
                array_agg(seat_number ORDER BY id) AS seat_numbers
-        FROM seats WHERE id = ANY(o.seat_ids)) AS bought
+        FROM seats
+        WHERE id = ANY(o.seat_ids)
+          -- Huỷ bớt vài vé thì chỉ còn các ghế chưa huỷ.
+          AND (o.status <> 'PAID'
+               OR id IN (SELECT seat_id FROM tickets
+                         WHERE order_id = o.id AND status = 'VALID'))) AS bought
       """;
 
   private static final String NEWEST_FIRST = " ORDER BY o.created_at DESC, o.id DESC";
 
   private final JdbcClient jdbc;
+  private final Duration cancelBefore;
 
-  OrderRepository(JdbcClient jdbc) {
+  OrderRepository(
+      JdbcClient jdbc, @Value("${seatscape.cancellation.before-start}") Duration cancelBefore) {
     this.jdbc = jdbc;
+    this.cancelBefore = cancelBefore;
   }
 
   record OrderedSeat(String section, String row, int number) {}
@@ -49,8 +66,11 @@ class OrderRepository {
   /**
    * @param originalTotal tiền vé khi chưa giảm, đồng Việt Nam
    * @param discountCode {@code null} nếu không dùng mã giảm giá
-   * @param total số tiền thật thu, bằng {@code originalTotal} trừ {@code discount}
-   * @param seats các ghế định mua, kể cả khi không trả được tiền
+   * @param total số tiền đã thu lúc mua, bằng {@code originalTotal} trừ {@code discount}
+   * @param refunded số tiền đã hoàn cho các vé bị huỷ, nằm trong {@code total}
+   * @param cancelReason vì sao đơn này mất vé khi cả suất bị huỷ, {@code null} nếu không phải vậy
+   * @param seats các ghế định mua, kể cả khi không trả được tiền. Đơn huỷ bớt vài vé thì chỉ gồm
+   *     các ghế còn vé
    */
   record Order(
       long id,
@@ -63,6 +83,8 @@ class OrderRepository {
       long discount,
       String discountCode,
       long total,
+      long refunded,
+      String cancelReason,
       Instant createdAt,
       List<OrderedSeat> seats) {}
 
@@ -76,9 +98,23 @@ class OrderRepository {
       long id, OrderedSeat seat, long price, long discount, UUID qrToken, Instant usedAt) {}
 
   /**
-   * @param tickets rỗng nếu đơn chưa trả tiền được
+   * Vé không còn vào cửa được, nên không kèm mã QR.
+   *
+   * @param refund số tiền đã hoàn, đồng Việt Nam
    */
-  record OrderWithTickets(Order order, List<Ticket> tickets) {}
+  record CancelledTicket(long id, OrderedSeat seat, long refund, Instant cancelledAt) {}
+
+  /**
+   * @param tickets các vé còn hiệu lực, rỗng nếu đơn chưa trả tiền được hoặc đã huỷ hết
+   * @param cancelBy tự huỷ vé được tới lúc nào
+   * @param canCancel bây giờ có còn tự huỷ được không, theo đồng hồ của database
+   */
+  record OrderWithTickets(
+      Order order,
+      List<Ticket> tickets,
+      List<CancelledTicket> cancelledTickets,
+      Instant cancelBy,
+      boolean canCancel) {}
 
   /** Một đơn đã có, đủ để biết yêu cầu gửi lại có đúng là của đơn đó không. */
   record PlacedOrder(long id, long sessionId, List<Long> seatIds) {
@@ -197,7 +233,56 @@ class OrderRepository {
         .param("userId", userId)
         .query(OrderRepository::read)
         .optional()
-        .map(order -> new OrderWithTickets(order, findTickets(id)));
+        .map(order -> {
+          CancelWindow window = findCancelWindow(id);
+          return new OrderWithTickets(
+              order, findTickets(id), findCancelledTickets(id), window.closesAt(), window.isOpen());
+        });
+  }
+
+  /**
+   * Thời gian người mua được tự huỷ vé.
+   *
+   * @param isOpen tính ngay lúc hỏi, nên phải hỏi sau khi đã khoá xong
+   */
+  record CancelWindow(Instant closesAt, boolean isOpen) {}
+
+  CancelWindow findCancelWindow(long orderId) {
+    return jdbc.sql(
+            """
+            SELECT closes_at, status = 'ON_SALE' AND closes_at > statement_timestamp() AS is_open
+            FROM (SELECT s.status, s.starts_at - :beforeMs * interval '1 millisecond' AS closes_at
+                  FROM orders o JOIN event_sessions s ON s.id = o.session_id
+                  WHERE o.id = :orderId) AS session
+            """)
+        .param("beforeMs", cancelBefore.toMillis())
+        .param("orderId", orderId)
+        .query((rs, rowNum) ->
+            new CancelWindow(
+                rs.getObject("closes_at", OffsetDateTime.class).toInstant(),
+                rs.getBoolean("is_open")))
+        .single();
+  }
+
+  private List<CancelledTicket> findCancelledTickets(long orderId) {
+    return jdbc.sql(
+            """
+            SELECT t.id, t.price - t.discount AS refund, t.cancelled_at,
+                   seats.section, seats.row_label, seats.seat_number
+            FROM tickets t
+            JOIN seats ON seats.id = t.seat_id
+            WHERE t.order_id = :orderId AND t.status = 'CANCELLED'
+            ORDER BY t.seat_id
+            """)
+        .param("orderId", orderId)
+        .query((rs, rowNum) ->
+            new CancelledTicket(
+                rs.getLong("id"),
+                new OrderedSeat(
+                    rs.getString("section"), rs.getString("row_label"), rs.getInt("seat_number")),
+                rs.getLong("refund"),
+                rs.getObject("cancelled_at", OffsetDateTime.class).toInstant()))
+        .list();
   }
 
   private List<Ticket> findTickets(long orderId) {
@@ -243,6 +328,8 @@ class OrderRepository {
         rs.getLong("discount"),
         rs.getString("discount_code"),
         rs.getLong("total"),
+        rs.getLong("refunded"),
+        rs.getString("cancel_reason"),
         rs.getObject("created_at", OffsetDateTime.class).toInstant(),
         readSeats(rs));
   }

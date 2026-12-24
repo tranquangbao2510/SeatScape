@@ -51,6 +51,7 @@ const SESSION: SessionDetail = {
   startsAt: sessions[0]!.startsAt,
   onSale: true,
   opensAt: null,
+  cancelReason: null,
   revision: 0,
 }
 const LAYOUT = cinemaLayout(3)
@@ -61,6 +62,7 @@ const PRICES = LAYOUT.seats.map(({ id, row }) => ({
 const ALL_FREE: Availability = {
   onSale: true,
   opensInMs: null,
+  isCancelled: false,
   layoutRevision: 1,
   sessionRevision: 0,
   maxSeats: 8,
@@ -297,6 +299,7 @@ function payFor(body: PaymentBody): Response {
       discount: hold.total - total,
       discountCode: discountCode ?? null,
       total,
+      refunded: 0,
       createdAt: SESSION.startsAt,
       seats,
     },
@@ -311,6 +314,9 @@ function payFor(body: PaymentBody): Response {
             usedAt: null,
           }))
         : [],
+    cancelledTickets: [],
+    cancelBy: SESSION.startsAt,
+    canCancel: true,
   }
   orders!.unshift(bought)
   return Response.json(bought)
@@ -990,6 +996,78 @@ describe('khi thời gian trôi', () => {
     expect(loads()).toBe(2)
     await wait(9000)
     expect(loads()).toBe(2)
+  })
+
+  describe('ban tổ chức huỷ suất', () => {
+    const cancelSession = () => {
+      session = { ...SESSION, onSale: false, cancelReason: 'Ca sĩ bị ốm', revision: 1 }
+      availability = { ...ALL_FREE, onSale: false, isCancelled: true, sessionRevision: 1 }
+    }
+    const heading = () => screen.findByRole('heading', { name: 'Suất diễn đã bị huỷ' })
+    const myHold = { seatIds: [1, 2], total: 100_000, msLeft: 600_000 }
+
+    test('đang giữ ghế thì vài giây sau là biết, kèm lý do', async () => {
+      availability = { ...ALL_FREE, myHold }
+      openPage('/sessions/1')
+      await screen.findByRole('button', { name: 'Bỏ giữ' })
+      cancelSession()
+      await wait(4500)
+      expect(await heading()).toHaveFocus()
+      expect(screen.getByText('Lý do: Ca sĩ bị ốm')).toBeVisible()
+      expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+      const loads = requests.length
+      await wait(20_000)
+      expect(requests).toHaveLength(loads)
+
+      // Đã được báo rồi thì trang khác không nhắc lại.
+      await clickLink('Vé của tôi')
+      await screen.findByText('Chưa có vé nào.')
+      expect(screen.queryByText(/bạn vừa giữ ghế/)).not.toBeInTheDocument()
+    })
+
+    test('đang ở trang trả tiền thì cũng biết, không cần bấm gì', async () => {
+      availability = { ...ALL_FREE, myHold }
+      openPage('/sessions/1/checkout')
+      await screen.findByRole('button', { name: 'Thanh toán mô phỏng' })
+      cancelSession()
+      await wait(10_500)
+      expect(await heading()).toBeVisible()
+      expect(payments()).toEqual([])
+    })
+
+    test('bấm trả tiền đúng lúc suất bị huỷ thì nói rõ, không có đơn nào', async () => {
+      availability = { ...ALL_FREE, myHold }
+      openPage('/sessions/1/checkout')
+      const pay = await screen.findByRole('button', { name: 'Thanh toán mô phỏng' })
+      cancelSession()
+      vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 410 }))
+      fireEvent.click(pay)
+      expect(await heading()).toBeVisible()
+      expect(orders).toEqual([])
+    })
+
+    test('đang xem trang khác thì dòng nhắc giữ ghế đổi thành báo huỷ', async () => {
+      availability = { ...ALL_FREE, myHold }
+      openPage('/sessions/1')
+      await screen.findByRole('button', { name: 'Bỏ giữ' })
+      await clickLink('Tài khoản')
+      expect(await screen.findByText(/^Đang giữ 2 ghế của Phim thử/)).toBeVisible()
+      cancelSession()
+      await wait(15_500)
+      expect(screen.getByText('Suất Phim thử bạn vừa giữ ghế đã bị huỷ')).toBeVisible()
+      await clickLink('Xem lý do')
+      expect(await heading()).toBeVisible()
+    })
+
+    test('đang xếp hàng thì tới lần hỏi sau là biết', async () => {
+      turn = { inside: false, ahead: 12, opensInMs: null }
+      openPage('/sessions/1')
+      await screen.findByText('12')
+      cancelSession()
+      turn = { inside: true, ahead: 0, opensInMs: null }
+      await wait(4500)
+      expect(await heading()).toBeVisible()
+    })
   })
 
   test('ghế vừa được gợi ý mà bị lấy mất thì nút đổi thành tìm lại', async () => {

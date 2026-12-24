@@ -43,7 +43,9 @@ export type SessionDetail = {
   onSale: boolean
   /** Giờ mở bán. `null` là đang bán hoặc đã ngừng bán. */
   opensAt: string | null
-  /** Tăng mỗi lần quản trị sửa suất này. */
+  /** Vì sao ban tổ chức huỷ suất này. `null` nếu không bị huỷ. */
+  cancelReason: string | null
+  /** Tăng mỗi lần quản trị sửa hoặc huỷ suất này. */
   revision: number
 }
 

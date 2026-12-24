@@ -50,6 +50,9 @@ seatscape:
     # Giữ hết giờ thì ghế phải để trống chừng này rồi chính người đó mới được giữ lại. 0s là không phải chờ.
     rest: 1m
     max-seats: 8
+  cancellation:
+    # Khách tự huỷ vé được tới trước giờ diễn chừng này. Sát giờ quá thì ghế trả lại khó bán được nữa.
+    before-start: 2h
   queue:
     # Chỉ dùng cho suất nào quản trị bật hàng chờ. Tới lượt thì được chọn ghế trong bao lâu. Giữ được ghế
     # rồi thì theo giờ giữ ghế ở trên.

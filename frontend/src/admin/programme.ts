@@ -32,6 +32,9 @@ export type ManagedSession = {
   followsPlan: boolean
   /** Đã có người giữ ghế hoặc đặt vé, nên chỉ còn đổi được giá. */
   hasBuyers: boolean
+  soldSeats: number
+  /** Tiền của các vé đã bán, cũng là số phải hoàn nếu huỷ suất. */
+  revenue: number
 }
 
 /** `sessions` chỉ gồm các suất sắp diễn. */
@@ -79,6 +82,12 @@ export const addSessions = (eventId: number, sessions: NewSessions) =>
 export const saveSession = (id: number, session: SessionInfo) => put(sessionPath(id), session)
 
 export const deleteSession = (id: number) => del(sessionPath(id))
+
+export type SessionRefund = { orders: number; tickets: number; refunded: number }
+
+/** Huỷ suất, bỏ mọi lượt giữ ghế và hoàn tiền mọi vé. Không mở lại được. */
+export const cancelSession = async (id: number, reason: string) =>
+  (await (await post(`${sessionPath(id)}/cancellation`, { reason })).json()) as SessionRefund
 
 /** Backend từ chối vì đụng với các suất đang có thì có sẵn câu giải thích. */
 export function explain(error: unknown): string {

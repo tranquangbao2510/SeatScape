@@ -4,6 +4,7 @@ import static com.seatscape.CsrfPair.csrf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
+import com.seatscape.CancelledSession;
 import com.seatscape.TestDatabase;
 import com.seatscape.account.LoggedInUser;
 import com.seatscape.event.HoldRepository;
@@ -14,6 +15,7 @@ import com.seatscape.order.OrderService.SimulatedPayment;
 import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,6 +41,7 @@ class CheckInApiIntegrationTest {
   @Autowired HoldRepository holds;
   @Autowired OrderService orders;
   @Autowired OrderRepository orderRepository;
+  @Autowired CancellationService cancellations;
   @Autowired JdbcClient jdbc;
   @Autowired UserDetailsService accounts;
 
@@ -116,15 +119,17 @@ class CheckInApiIntegrationTest {
   @Test
   void cancelledTicketsAndSessionsAreRefused() {
     List<Ticket> tickets = buy(session, 2);
-    jdbc.sql("UPDATE tickets SET status = 'CANCELLED' WHERE id = :id")
-        .param("id", tickets.getFirst().id())
-        .update();
-    assertThat(resultOf(session, tickets.getFirst().qrToken().toString())).isEqualTo("CANCELLED");
-    assertThat(attendance(session)).isEqualTo("{\"tickets\":1,\"admitted\":0}");
-
-    jdbc.sql("UPDATE event_sessions SET status = 'CANCELLED' WHERE id = :id")
+    jdbc.sql("UPDATE event_sessions SET starts_at = now() + interval '3 days' WHERE id = :id")
         .param("id", session)
         .update();
+    long order = orderRepository.findByUser(an.getId()).getFirst().id();
+    cancellations.cancelTickets(an.getId(), order, Set.of(tickets.getFirst().id()));
+    var refused = scan(session, tickets.getFirst().qrToken().toString());
+    assertThat(refused).bodyJson().extractingPath("$.result").isEqualTo("CANCELLED");
+    assertThat(refused).bodyJson().extractingPath("$.ticket.cancelledAt").isNotNull();
+    assertThat(attendance(session)).isEqualTo("{\"tickets\":1,\"admitted\":0}");
+
+    cancellations.cancelSession(admin.getId(), session, "Mất điện");
     assertThat(resultOf(session, tickets.getLast().qrToken().toString())).isEqualTo("CANCELLED");
     assertThat(tickets).allSatisfy(ticket -> assertThat(usedAt(ticket)).isNull());
   }
@@ -196,9 +201,7 @@ class CheckInApiIntegrationTest {
     jdbc.sql("UPDATE event_sessions SET starts_at = now() - interval '13 hours' WHERE id = :id")
         .param("id", session)
         .update();
-    jdbc.sql("UPDATE event_sessions SET status = 'CANCELLED' WHERE id = :id")
-        .param("id", otherSession)
-        .update();
+    CancelledSession.mark(jdbc, otherSession);
     assertThat(sessionsAtDoor())
         .doesNotContain("\"id\":" + session + ",", "\"id\":" + otherSession + ",")
         .contains("\"soldSeats\":0}");
@@ -305,9 +308,10 @@ class CheckInApiIntegrationTest {
     for (String reason : List.of("", "  ", "x".repeat(201), "a\\u0000b")) {
       assertThat(giveBack(admin, session, used.id(), usedAt, reason)).as(reason).hasStatus(400);
     }
-    jdbc.sql("UPDATE event_sessions SET status = 'CANCELLED' WHERE id = :id")
+    jdbc.sql("UPDATE event_sessions SET starts_at = now() + interval '3 days' WHERE id = :id")
         .param("id", session)
         .update();
+    cancellations.cancelSession(admin.getId(), session, "Mất điện");
     assertThat(giveBack(admin, session, used.id(), usedAt, "Nhầm")).hasStatus(409);
 
     assertThat(usedAt(used)).isNotNull();

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.within;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 import com.jayway.jsonpath.JsonPath;
+import com.seatscape.CancelledSession;
 import com.seatscape.TestDatabase;
 import com.seatscape.account.LoggedInUser;
 import com.seatscape.event.EventRepository.Showing;
@@ -146,9 +147,7 @@ class SaleOpeningApiIntegrationTest {
 
   @Test
   void aSessionThatHasEndedIsNotWaitingToOpen() {
-    jdbc.sql("UPDATE event_sessions SET status = 'CANCELLED' WHERE id = :id")
-        .param("id", session)
-        .update();
+    CancelledSession.mark(jdbc, session);
 
     assertThat(availability(an)).bodyJson().extractingPath("$.opensInMs").isNull();
     assertThat(hold(an, 0)).hasStatus(410);

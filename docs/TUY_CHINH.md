@@ -32,6 +32,7 @@ Có hai kiểu khu ghế:
 - **Giá vé:** một giá cho mỗi khu, thêm "giá riêng cho vài hàng" nếu cần. Sân Bến Gió thì mặc định theo giá trong sơ đồ sân, bỏ tick để đặt giá riêng cho suất đó.
 - **Giờ mở bán:** tick "Hẹn giờ mở bán" rồi chọn ngày, giờ. Không tick là bán ngay. Trước giờ đó khách vẫn thấy suất, xem được ghế và đồng hồ đếm ngược, nhưng chưa giữ được. Thêm nhiều suất một lần thì cả loạt chung một giờ mở bán.
 - **Sửa, xoá suất:** bấm vào suất. Đã có người giữ ghế hoặc đặt vé thì chỉ đổi được giá, và ghế đang giữ hay đã bán vẫn theo giá cũ.
+- **Huỷ suất:** cuối trang sửa suất, bấm "Huỷ suất này" rồi ghi lý do, khách sẽ đọc được. Mọi vé được hoàn tiền mô phỏng, phòng trống lại đúng giờ đó. Huỷ rồi thì không mở lại được.
 
 Sự kiện và suất mẫu cũng sửa được ở đây. Cái gì đã sửa trên web thì file ở mục dưới không ghi đè lên nữa.
 
@@ -44,6 +45,10 @@ Mỗi sự kiện mẫu là một file trong `backend/src/main/resources/events`
 - `prices`: giá từng khu, tính bằng đồng. Thêm `rows` để đặt giá riêng cho vài hàng, giá này thắng giá chung của khu. Hàng nào cũng phải có giá.
 
 Đổi giá thì chỉ ghế còn trống của các suất sắp tới đổi theo. Đổi giờ thì suất cũ được thay bằng suất mới, trừ suất đã có người giữ ghế hoặc đặt vé. Hai suất trong file mà chồng giờ trong cùng một phòng thì backend dừng và báo lỗi. Suất trong file mà chồng giờ với suất tạo trên web thì bỏ qua suất trong file. Xoá cả file thì các suất đã mở vẫn còn.
+
+## Đổi hạn tự huỷ vé
+
+Trong `backend/src/main/resources/application.yml`, sửa `seatscape.cancellation.before-start`. Mặc định `2h`: khách tự huỷ vé được tới 2 tiếng trước giờ diễn. Khởi động lại backend là áp dụng, kể cả với vé đã bán.
 
 ## Đổi thời gian giữ ghế
 

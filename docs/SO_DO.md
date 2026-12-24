@@ -95,7 +95,10 @@ erDiagram
   event_sessions {
     timestamptz starts_at
     timestamptz sale_opens_at "trống là bán ngay"
-    text status
+    text status "ON_SALE, CANCELLED"
+    text cancel_reason "khách đọc được"
+    timestamptz cancelled_at
+    bigint cancelled_by FK
     boolean managed_on_web "file không ghi đè"
     jsonb prices "giá đặt trên web"
     int max_inside "trống là không có hàng chờ"
@@ -118,16 +121,18 @@ erDiagram
     text role
   }
   orders {
-    text status
+    text status "PAID, CANCELLED..."
     bigint original_total "đồng, khi chưa giảm"
     bigint discount "được giảm"
-    bigint total "thật thu"
+    bigint total "thu lúc mua"
     text idempotency_key "duy nhất theo người"
     bigint_array seat_ids
   }
   tickets {
     uuid qr_token UK
-    text status
+    text status "VALID, CANCELLED"
+    timestamptz cancelled_at
+    bigint cancelled_by FK "khách hoặc quản trị"
     bigint price "khi chưa giảm"
     bigint discount "phần được giảm"
     timestamptz used_at "lúc vào cửa"
@@ -150,7 +155,7 @@ erDiagram
   }
 ```
 
-Sơ đồ chỉ ghi các cột chính, và bỏ hai bảng `spring_session` giữ phiên đăng nhập, bảng `dropped_showtimes` nhớ các suất mẫu đã dời hoặc xoá. Mỗi suất có sẵn một dòng `session_seats` cho từng ghế, nên lúc giành ghế luôn có dòng để khoá.
+Sơ đồ chỉ ghi các cột chính, và bỏ hai bảng `spring_session` giữ phiên đăng nhập, bảng `dropped_showtimes` nhớ các suất mẫu đã dời, xoá hoặc huỷ. Mỗi suất có sẵn một dòng `session_seats` cho từng ghế, nên lúc giành ghế luôn có dòng để khoá.
 
 Hai ràng buộc chặn bán trùng ngay trong database:
 
@@ -171,6 +176,7 @@ stateDiagram-v2
   held --> free: bỏ giữ, hoặc hết giờ
   held --> held: thanh toán bị từ chối
   held --> sold: thanh toán thành công
+  sold --> free: huỷ vé, hoặc huỷ suất
   sold --> [*]
 ```
 
@@ -201,7 +207,9 @@ sequenceDiagram
 - **Ai cũng khoá theo cùng một thứ tự** (người dùng, rồi ghế theo `seat_id` tăng dần) nên không có cảnh hai bên chờ nhau mãi.
 - Lúc trả tiền cũng khoá theo thứ tự đó, kiểm tra lại ghế còn được giữ, rồi tạo đơn, đổi ghế sang `SOLD` và xuất vé trong một giao dịch. Gửi lại cùng `idempotency_key` thì nhận lại đơn cũ.
 
-Code: `backend/src/main/java/com/seatscape/event/HoldRepository.java` và `order/OrderService.java`.
+- Huỷ vé cũng khoá người dùng, rồi ghế, rồi mới tới vé. Huỷ cả suất thì khoá hết bảng ghế trước. Cùng một thứ tự nên khách và quản trị bấm huỷ cùng lúc cũng không kẹt.
+
+Code: `backend/src/main/java/com/seatscape/event/HoldRepository.java`, `order/OrderService.java` và `order/CancellationService.java`.
 
 ## Hàng chờ lúc mở bán
 

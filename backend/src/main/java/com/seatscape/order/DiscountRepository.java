@@ -37,7 +37,7 @@ class DiscountRepository {
   /**
    * @param value số phần trăm hoặc số đồng, tuỳ {@code kind}
    * @param lastDay dùng được tới hết ngày này, theo giờ Việt Nam
-   * @param used số đơn đã trả tiền có dùng mã này
+   * @param used số đơn đã trả tiền có dùng mã này, không kể đơn đã huỷ hết vé
    */
   record DiscountCode(
       long id,
@@ -85,6 +85,23 @@ class DiscountRepository {
 
   void countUse(long id) {
     jdbc.sql("UPDATE discount_codes SET used = used + 1 WHERE id = :id").param("id", id).update();
+  }
+
+  /**
+   * Trả lại lượt cho các đơn đã huỷ hết vé.
+   *
+   * @param ids mã của từng đơn, một mã có thể lặp lại
+   */
+  void giveBackUses(List<Long> ids) {
+    jdbc.sql(
+            """
+            UPDATE discount_codes code SET used = used - back.uses
+            FROM (SELECT id, count(*)::integer AS uses
+                  FROM unnest(:ids::bigint[]) AS id GROUP BY id) AS back
+            WHERE code.id = back.id
+            """)
+        .param("ids", ids.toArray(Long[]::new))
+        .update();
   }
 
   boolean isUsedBy(long userId, long codeId) {

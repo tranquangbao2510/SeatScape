@@ -8,6 +8,7 @@ import { seatCode } from '../venue/seatSelection'
 import { Venue } from '../venue/Venue'
 import { visitSession, type SessionData } from './events'
 import { QueuePage } from './QueuePage'
+import { SessionCancelled } from './SessionCancelled'
 import { keepKnown, linkNotice, readSeatLink } from './seatLink'
 import { useSale } from './useSale'
 
@@ -54,6 +55,7 @@ export function SessionPage() {
     return <LoadFailed what="suất diễn" error={visit.error} onRetry={retry} />
   }
   const { session, data } = visit.value
+  if (session.cancelReason !== null) return <SessionCancelled session={session} />
   if (!data) {
     return (
       <>

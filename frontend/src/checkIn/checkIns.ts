@@ -16,6 +16,8 @@ export type ScannedTicket = {
   usedAt: string | null
   /** Lần gần nhất quản trị trả vé này về chưa dùng vì quét nhầm, `null` nếu chưa bao giờ. */
   returnedAt: string | null
+  /** `null` nếu vé không bị huỷ. */
+  cancelledAt: string | null
 }
 
 export type Attendance = {

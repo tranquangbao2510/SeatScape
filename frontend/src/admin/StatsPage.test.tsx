@@ -41,6 +41,7 @@ const STATS: SalesStats = {
     { venueName: 'Rạp', section: 'MAIN', seats: 100, sold: 10, revenue: 1_000_000 },
   ],
   days: [...days.slice(0, 29), { ...days[29]!, sold: 40, revenue: 31_000_000 }],
+  refunds: { tickets: 0, amount: 0 },
 }
 
 let asked: string[]
@@ -71,6 +72,7 @@ test('tổng cộng, khu bán chạy và từng sự kiện', async () => {
   expect(totals).toHaveTextContent(/31\.000\.000/)
   expect(totals).toHaveTextContent('Lấp đầy10%trên 400 ghế của 2 suất')
   expect(totals).toHaveTextContent(/775\.000/)
+  expect(totals).not.toHaveTextContent('Đã hoàn')
 
   const sections = rowsOf('Khu bán chạy')
   expect(sections[0]).toMatch(/^Tầng 1Nhà hát30%/)
@@ -161,6 +163,19 @@ test('chưa bán được gì, và không có suất nào', async () => {
   expect(await screen.findByText('Không có suất nào như vậy.')).toBeVisible()
   // Vẫn còn bộ lọc để chọn lại.
   expect(screen.getByLabelText('Suất diễn')).toHaveValue('PAST')
+})
+
+test('có vé bị huỷ thì ghi tiền đã hoàn, kể cả khi mọi suất đều bị huỷ', async () => {
+  const refunds = { tickets: 1200, amount: 96_000_000 }
+  answer = (url) =>
+    Response.json({ ...STATS, refunds, ...(url.searchParams.has('when') && { sessions: [] }) })
+  openPage('/admin/stats')
+  const label = await screen.findByText('Đã hoàn (mô phỏng)')
+  expect(label.parentElement).toHaveTextContent(/96\.000\.000\s₫1\.200 vé bị huỷ/)
+
+  fireEvent.change(screen.getByLabelText('Suất diễn'), { target: { value: 'PAST' } })
+  expect(await screen.findByText('Không có suất nào như vậy.')).toBeVisible()
+  expect(screen.getByText('Đã hoàn (mô phỏng)')).toBeVisible()
 })
 
 test('không tải được thì có nút tải lại', async () => {

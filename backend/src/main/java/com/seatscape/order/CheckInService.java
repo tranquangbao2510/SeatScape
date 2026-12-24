@@ -53,7 +53,7 @@ class CheckInService {
 
   private static Result whyRefused(long sessionId, ScannedTicket ticket) {
     if (ticket == null) return Result.UNKNOWN;
-    if (ticket.isCancelled()) return Result.CANCELLED;
+    if (ticket.cancelledAt() != null) return Result.CANCELLED;
     if (ticket.sessionId() != sessionId) return Result.WRONG_SESSION;
     return Result.ALREADY_USED;
   }

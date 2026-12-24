@@ -14,6 +14,7 @@ export type Availability = {
   onSale: boolean
   /** Chưa tới giờ mở bán thì còn bao nhiêu mili giây. `null` là đang bán hoặc đã ngừng bán. */
   opensInMs: number | null
+  isCancelled: boolean
   /** Sơ đồ phòng đang ở bản nào. Mới hơn bản đã tải thì phải tải lại. */
   layoutRevision: number
   /** Suất đang ở bản nào, tăng khi quản trị đổi giá, giờ hay phòng. Khác bản đã tải thì tải lại. */

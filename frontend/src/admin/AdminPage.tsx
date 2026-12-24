@@ -124,6 +124,7 @@ export function AdminPage() {
                         đã giảm {formatMoney(order.discount)}, mã {order.discountCode}
                       </small>
                     )}
+                    {order.refunded > 0 && <small>đã hoàn {formatMoney(order.refunded)}</small>}
                   </td>
                 </tr>
               ))}

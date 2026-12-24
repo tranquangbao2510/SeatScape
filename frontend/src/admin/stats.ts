@@ -23,7 +23,11 @@ export type SalesStats = {
   sessions: SessionSales[]
   sections: SectionSales[]
   days: DaySales[]
+  /** Vé đã huỷ, không nằm trong các số ở trên. Gồm cả vé của suất bị huỷ. */
+  refunds: Refunds
 }
+
+export type Refunds = { tickets: number; amount: number }
 
 // Kiểu Thuỵ Điển viết ngày dạng 2026-12-24, xếp theo tên file là đúng thứ tự.
 const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' })

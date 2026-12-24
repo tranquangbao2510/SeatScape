@@ -70,6 +70,7 @@ public class HoldRepository {
    * @param opensInMs chưa tới giờ mở bán thì còn bao nhiêu mili giây. {@code null} nếu đang bán
    *     hoặc đã ngừng bán
    * @param layoutRevision sơ đồ phòng đang ở bản nào. Khác bản đã tải thì phải tải lại sơ đồ và giá
+   * @param isCancelled suất đã bị huỷ, để trang nào đang mở cũng báo ngay được
    * @param sessionRevision suất đang ở bản nào, cũng để biết khi nào phải tải lại
    * @param maxSeats mỗi người giữ được mấy ghế
    * @param held ghế người khác đang giữ
@@ -80,6 +81,7 @@ public class HoldRepository {
   public record Availability(
       boolean onSale,
       Long opensInMs,
+      boolean isCancelled,
       int layoutRevision,
       int sessionRevision,
       int maxSeats,
@@ -330,6 +332,40 @@ public class HoldRepository {
   }
 
   /**
+   * Khoá người dùng và các ghế đã bán trong đơn này cho tới hết giao dịch, theo đúng thứ tự như lúc
+   * mua.
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void lockSold(long orderId, long userId) {
+    lockUser(userId);
+    jdbc.sql(
+            "SELECT seat_id FROM session_seats WHERE order_id = :orderId ORDER BY seat_id FOR UPDATE")
+        .param("orderId", orderId)
+        .query(Long.class)
+        .list();
+  }
+
+  /**
+   * Các ghế này của đơn thành ghế trống, ai cũng mua được ngay. Phải gọi {@link #lockSold} trước.
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void takeBack(long orderId, List<Long> seatIds) {
+    int freed =
+        jdbc.sql(
+                """
+                UPDATE session_seats SET status = 'AVAILABLE', order_id = NULL
+                WHERE order_id = :orderId AND seat_id = ANY(:seatIds)
+                """)
+            .param("orderId", orderId)
+            .param("seatIds", seatIds.toArray(Long[]::new))
+            .update();
+    if (freed != seatIds.size()) {
+      throw new IllegalStateException(
+          "Chỉ lấy lại được %d trong %d ghế".formatted(freed, seatIds.size()));
+    }
+  }
+
+  /**
    * @param isTaken đã bán, hoặc người khác đang giữ và chưa hết hạn
    * @param isMine mình đang giữ và chưa hết hạn
    * @param turnEndsAt lượt giữ gần nhất của mình kéo dài tới lúc nào. {@code null} nếu chưa giữ bao
@@ -344,10 +380,7 @@ public class HoldRepository {
    * dần. Khoá người dùng trước để hai tab của cùng một người không cùng lúc giữ hai nhóm.
    */
   private void lock(long sessionId, long userId, Set<Long> seatIds) {
-    jdbc.sql("SELECT id FROM users WHERE id = :userId FOR NO KEY UPDATE")
-        .param("userId", userId)
-        .query(Long.class)
-        .single();
+    lockUser(userId);
     jdbc.sql(
             """
             SELECT seat_id FROM session_seats
@@ -360,6 +393,13 @@ public class HoldRepository {
         .param("seatIds", seatIds.toArray(Long[]::new))
         .query(Long.class)
         .list();
+  }
+
+  private void lockUser(long userId) {
+    jdbc.sql("SELECT id FROM users WHERE id = :userId FOR NO KEY UPDATE")
+        .param("userId", userId)
+        .query(Long.class)
+        .single();
   }
 
   private List<LockedSeat> readLocked(long sessionId, long userId, Set<Long> seatIds) {
@@ -412,12 +452,18 @@ public class HoldRepository {
   }
 
   private record Sale(
-      boolean isOn, Long opensInMs, int layoutRevision, int sessionRevision, boolean hasQueue) {}
+      boolean isOn,
+      Long opensInMs,
+      boolean isCancelled,
+      int layoutRevision,
+      int sessionRevision,
+      boolean hasQueue) {}
 
   private Optional<Sale> findSale(long sessionId) {
     return jdbc.sql(
             """
             SELECT %s AS is_on, %s AS opens_in_ms, v.layout_revision, s.revision,
+                   s.status = 'CANCELLED' AS is_cancelled,
                    -- Ngừng bán thì hết phải xếp hàng, để ai cũng vào xem được là đã ngừng bán. Chưa
                    -- mở bán thì vẫn phải, để ai cũng có mặt trong hàng lúc bốc thăm.
                    %s AND s.max_inside IS NOT NULL AS has_queue
@@ -431,6 +477,7 @@ public class HoldRepository {
             new Sale(
                 rs.getBoolean("is_on"),
                 rs.getObject("opens_in_ms", Long.class),
+                rs.getBoolean("is_cancelled"),
                 rs.getInt("layout_revision"),
                 rs.getInt("revision"),
                 rs.getBoolean("has_queue")))
@@ -463,6 +510,7 @@ public class HoldRepository {
     return new Availability(
         sale.isOn(),
         sale.opensInMs(),
+        sale.isCancelled(),
         sale.layoutRevision(),
         sale.sessionRevision(),
         maxSeats,

@@ -106,7 +106,9 @@ final class SalesWorkbook {
       "Doanh thu",
       "Vé đã bán",
       "Số ghế",
-      "Lấp đầy"
+      "Lấp đầy",
+      "Vé đã huỷ",
+      "Tiền đã hoàn"
     };
     for (int i = 0; i < names.length; i++) sheet.value(2 + i, 0, names[i]);
     sheet.value(2, 1, now);
@@ -117,12 +119,20 @@ final class SalesWorkbook {
     sheet.value(7, 1, sold);
     sheet.value(8, 1, seats);
     sheet.value(9, 1, fill(sold, seats));
-    sheet.range(2, 1, 9, 1).style().horizontalAlignment("left").set();
+    sheet.value(10, 1, stats.refunds().tickets());
+    sheet.value(11, 1, stats.refunds().amount());
+    sheet.range(2, 1, 11, 1).style().horizontalAlignment("left").set();
     sheet.style(2, 1).format(DATE_TIME).set();
     sheet.style(6, 1).format(MONEY).bold().set();
     sheet.range(7, 1, 8, 1).style().format(COUNT).set();
     sheet.style(9, 1).format(PERCENT).set();
-    sheet.value(11, 0, "Không tính suất đã huỷ. Giờ trong file là giờ Việt Nam.");
+    sheet.style(10, 1).format(COUNT).set();
+    sheet.style(11, 1).format(MONEY).set();
+    sheet.value(
+        13,
+        0,
+        "Doanh thu và vé đã bán không tính vé đã huỷ và suất đã huỷ. Tiền đã hoàn là mô phỏng.");
+    sheet.value(14, 0, "Giờ trong file là giờ Việt Nam.");
   }
 
   private static void writeSessions(Worksheet sheet, List<SessionSales> sessions) {
