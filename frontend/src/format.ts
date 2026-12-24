@@ -40,6 +40,12 @@ export const formatDay = (iso: string) => day.format(new Date(iso))
 /** Ví dụ "Thứ Bảy, 26/12". Dùng cho suất trong vài tuần tới, khỏi cần năm. */
 export const formatShortDay = (iso: string) => shortDay.format(new Date(iso))
 
+// Lịch Thuỵ Điển viết ngày theo đúng dạng năm-tháng-ngày.
+const dayKey = new Intl.DateTimeFormat('sv-SE', { timeZone })
+
+/** Ngày ở Việt Nam dạng "2026-12-26", để so sánh và để trên địa chỉ trang. */
+export const formatDayKey = (iso: string) => dayKey.format(new Date(iso))
+
 /** Ví dụ "19:30, Thứ Bảy, 26/12/2026". */
 export const formatWhen = (iso: string) => `${formatTime(iso)}, ${formatDay(iso)}`
 

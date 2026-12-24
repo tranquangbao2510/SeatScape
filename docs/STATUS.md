@@ -1,6 +1,6 @@
 # Tiến độ
 
-**Hiện tại:** T0 đến T9 đã đạt nghiệm thu. Sau đó đã thêm sân ngoài trời tự chỉnh, so sánh hai ghế, soát vé bằng QR, nhân viên soát vé, thống kê bán vé, hàng chờ lúc mở bán, tải sơ đồ nhanh, dọn giao diện và phóng to khi ngồi thử.
+**Hiện tại:** T0 đến T9 đã đạt nghiệm thu. Sau đó đã thêm sân ngoài trời tự chỉnh, so sánh hai ghế, soát vé bằng QR, nhân viên soát vé, thống kê bán vé, hàng chờ lúc mở bán, tải sơ đồ nhanh, dọn giao diện, phóng to khi ngồi thử và tìm, lọc sự kiện.
 
 **Còn nợ:** các phần từ soát vé trở đi chưa chạy trên Windows và chưa có ChatGPT, Gemini soi chéo. Cả app chưa thử trên điện thoại thật. Chưa khảo sát người xem thật.
 
@@ -44,6 +44,30 @@ Test trên cloud (Linux): 272 test giao diện, 50 test trên trình duyệt, đ
 
 - So sánh hai ghế chưa phóng to được.
 - Cảnh 3D là phòng trống, không có người ngồi trước. Sàn nhà hát phẳng nên ngoài đời dễ bị che hơn hình. Muốn biết thì đọc mục bị che trong bảng điểm.
+
+## Tìm và lọc sự kiện, 25/12/2026
+
+Trang chủ có ô tìm theo tên và ba ô lọc: loại, ngày, giá. Gõ tới đâu lọc tới đó, không cần bấm nút.
+
+| Yêu cầu | Đã làm |
+|---|---|
+| Tìm không dấu | "dem gio" ra "Đêm Gió Bến Sông". Gõ thiếu chữ, đảo thứ tự hay gõ hoa đều được |
+| Lọc theo ngày | Hôm nay, ngày mai, cuối tuần này, hoặc một ngày có suất. Tính theo giờ Việt Nam |
+| Lọc theo giá | Có vé từ 100.000, 200.000, 500.000 hoặc 1.000.000 đồng trở xuống |
+| Lọc ngày cùng với giá | Phải khớp trong cùng một suất. Thẻ sự kiện ghi ngày và giá của suất khớp |
+| Không mất bộ lọc | Nằm trên địa chỉ trang: tải lại, bấm lùi hay gửi link đều còn |
+
+`GET /api/events` trả về ngày và giá thấp nhất của từng suất (`sessions`), thay cho ba số tổng hợp trước đây. Không đổi database, không thêm thư viện.
+
+Test trên cloud (Linux): 308 test backend, 289 test giao diện, 50 test trên trình duyệt, đều qua.
+
+**Chưa làm:** chưa test trên Windows và điện thoại thật, chưa thử bộ gõ tiếng Việt thật, chưa nhờ ChatGPT và Gemini soi chéo.
+
+**Biết trước:**
+
+- Giá để lọc là giá thấp nhất của suất, kể cả khi hạng ghế đó đã bán hết. Trang sự kiện cũng ghi giá theo cách này.
+- Bấm vào sự kiện thì trang sự kiện vẫn liệt kê mọi suất, không chỉ những suất vừa lọc.
+- Trên màn hình rộng 320, thanh trên cùng tràn ra ngoài 2 điểm ảnh khi chưa đăng nhập. Không phải do phần này, chưa sửa.
 
 ## Cập nhật hồ sơ theo app mới, 25/12/2026
 

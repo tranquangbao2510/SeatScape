@@ -13,10 +13,9 @@ type EventInfo = {
   durationMinutes: number
 }
 
+/** Chỉ gồm các suất còn mở bán, suất gần nhất lên trước. */
 export type EventSummary = EventInfo & {
-  nextStartsAt: string
-  sessionCount: number
-  minPrice: number
+  sessions: Pick<SessionSummary, 'startsAt' | 'minPrice'>[]
 }
 
 export type SessionSummary = {

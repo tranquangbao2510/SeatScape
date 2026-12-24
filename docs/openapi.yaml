@@ -87,11 +87,17 @@ paths:
                   allOf:
                     - { $ref: '#/components/schemas/EventInfo' }
                     - type: object
-                      required: [nextStartsAt, sessionCount, minPrice]
+                      required: [sessions]
                       properties:
-                        nextStartsAt: { type: string, format: date-time }
-                        sessionCount: { type: integer }
-                        minPrice: { type: integer }
+                        sessions:
+                          description: Các suất còn mở bán, suất gần nhất lên trước
+                          type: array
+                          items:
+                            type: object
+                            required: [startsAt, minPrice]
+                            properties:
+                              startsAt: { type: string, format: date-time }
+                              minPrice: { type: integer }
   /api/events/{id}:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     get:

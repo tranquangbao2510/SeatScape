@@ -92,6 +92,62 @@
   padding-top: 1rem;
 }
 
+/*
+ * Lọc còn ít sự kiện thì trang ngắn lại, trình duyệt cuộn ngược lên và bộ lọc chạy khỏi chỗ đang bấm. Phần
+ * cộng thêm là từ đầu khối này xuống tới hàng cuối của bộ lọc.
+ */
+.home-events.is-filtered {
+  min-height: calc(100lvh + 10rem);
+}
+
+/* Chừa sẵn chỗ cho nút Bỏ lọc, để nó hiện ra không đẩy danh sách xuống. */
+.home-events-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.75rem;
+  margin: 1.25rem 0 0.75rem;
+}
+
+.home-events-title h2 {
+  margin: 0;
+  outline: none;
+}
+
+.event-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, 11rem);
+  gap: 0.75rem;
+  margin-bottom: 1.75rem;
+}
+
+.event-filter :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  text-overflow: ellipsis;
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: 0.5rem;
+}
+
+.event-filter input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.event-filter select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.no-events p {
+  margin: 0 0 1rem;
+}
+
 .event-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
@@ -636,6 +692,16 @@
     padding-inline: 0.4rem;
     font-size: 0.9rem;
     white-space: nowrap;
+  }
+
+  .event-filter {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .event-filter :is(input, select) {
+    padding-inline: 0.5rem;
   }
 
   /* Áp phích nhỏ bên trái, chữ bên phải, để một màn hình thấy được vài sự kiện. */

@@ -6,12 +6,14 @@ import com.seatscape.event.RowPrices.RowPrice;
 import com.seatscape.event.RowPrices.SeatRow;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -40,9 +42,10 @@ class EventRepository {
       EventType type,
       String description,
       int durationMinutes,
-      Instant nextStartsAt,
-      int sessionCount,
-      long minPrice) {}
+      List<Showing> sessions) {}
+
+  /** Một suất, chỉ có phần cần để lọc theo ngày và giá. */
+  record Showing(Instant startsAt, long minPrice) {}
 
   record EventDetail(
       long id,
@@ -82,20 +85,23 @@ class EventRepository {
       int soldSeats,
       long revenue) {}
 
-  /** Các sự kiện còn suất mở bán, suất gần nhất lên trước. */
+  /** Các sự kiện còn suất mở bán, sự kiện có suất gần nhất lên trước. */
   List<EventSummary> findOnSale() {
     return jdbc.sql(
             """
+            WITH showings AS (
+              SELECT s.id, s.event_id, s.starts_at, min(seat.price) AS min_price
+              FROM event_sessions s
+              JOIN session_seat_states seat ON seat.session_id = s.id
+              WHERE %s
+              GROUP BY s.id)
             SELECT e.id, e.title, e.type, e.description, e.duration_minutes,
-                   min(s.starts_at) AS next_starts_at,
-                   count(DISTINCT s.id) AS session_count,
-                   min(seat.price) AS min_price
+                   array_agg(showings.starts_at ORDER BY starts_at, showings.id) AS starts,
+                   array_agg(showings.min_price ORDER BY starts_at, showings.id) AS min_prices
             FROM events e
-            JOIN event_sessions s ON s.event_id = e.id
-            JOIN session_seat_states seat ON seat.session_id = s.id
-            WHERE %s
+            JOIN showings ON showings.event_id = e.id
             GROUP BY e.id
-            ORDER BY next_starts_at, e.id
+            ORDER BY min(showings.starts_at), e.id
             """
                 .formatted(ON_SALE))
         .query((rs, rowNum) ->
@@ -105,10 +111,16 @@ class EventRepository {
                 EventType.valueOf(rs.getString("type")),
                 rs.getString("description"),
                 rs.getInt("duration_minutes"),
-                instant(rs, "next_starts_at"),
-                rs.getInt("session_count"),
-                rs.getLong("min_price")))
+                showings(rs)))
         .list();
+  }
+
+  private static List<Showing> showings(ResultSet rs) throws SQLException {
+    Timestamp[] starts = (Timestamp[]) rs.getArray("starts").getArray();
+    Long[] minPrices = (Long[]) rs.getArray("min_prices").getArray();
+    return IntStream.range(0, starts.length)
+        .mapToObj(i -> new Showing(starts[i].toInstant(), minPrices[i]))
+        .toList();
   }
 
   /**

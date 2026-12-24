@@ -10,6 +10,8 @@
 
 ## Làm được gì
 
+**Tìm và lọc sự kiện ở trang chủ** theo tên, loại, ngày, giá. Gõ không dấu vẫn ra, bộ lọc nằm trên link nên gửi được cho người khác.
+
 **Thấy trước góc nhìn từ mọi ghế.** Cùng một phòng phim, ghế G8 được 100 điểm, ghế A1 được 74 điểm. Điểm tính từ khoảng cách hoặc cỡ màn hình, độ lệch, độ ngước và độ che khuất, luôn kèm lý do.
 
 | Ghế G8, 100 điểm | Ghế A1, 74 điểm |

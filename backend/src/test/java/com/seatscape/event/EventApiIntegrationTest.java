@@ -6,8 +6,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.seatscape.TestDatabase;
 import com.seatscape.event.EventRepository.SeatPrice;
+import com.seatscape.event.EventRepository.Showing;
 import com.seatscape.venue.VenueSeeder;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -71,14 +73,32 @@ class EventApiIntegrationTest {
   }
 
   @Test
-  void listsEventsWithTheirLowestPrice() {
+  void listsEventsWithTheDayAndLowestPriceOfEachSession() {
+    long second = sessionIds.get(1);
+    jdbc.sql("UPDATE session_seats SET list_price = 40000 WHERE session_id = :id AND seat_id = :seat")
+        .param("id", second)
+        .param("seat", seatIds(second).getLast())
+        .update();
+
     var event =
         events.findOnSale().stream().filter(e -> e.id() == eventId).findFirst().orElseThrow();
+    Instant first = tomorrow.plus(Duration.ofMinutes(3 * 60 + 15));
     assertThat(event.title()).isEqualTo("Phim thử");
-    assertThat(event.minPrice()).isEqualTo(50_000);
-    assertThat(event.sessionCount()).isEqualTo(2);
+    assertThat(event.sessions())
+        .containsExactly(
+            new Showing(first, 50_000), new Showing(first.plus(Duration.ofDays(1)), 40_000));
 
-    assertThat(mvc.get().uri("/api/events")).hasStatusOk();
+    var body = assertThat(mvc.get().uri("/api/events")).hasStatusOk().bodyJson();
+    body.extractingPath("$[?(@.id == %d)].sessions[0].startsAt".formatted(eventId))
+        .asArray()
+        .containsExactly(first.toString());
+  }
+
+  @Test
+  void theEventWithTheNextSessionComesFirst() {
+    assertThat(events.findOnSale())
+        .extracting(event -> event.sessions().getFirst().startsAt())
+        .isSorted();
   }
 
   @Test

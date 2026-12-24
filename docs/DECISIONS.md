@@ -527,3 +527,15 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 **Ghế trong link không tự vào lựa chọn của người mở.** Người gửi thường đã giữ ghế đó, tự chọn thì bạn bè chỉ thấy báo "có người khác lấy" rồi mất luôn ghế cần xem. Người mở link cũng hay muốn chọn ghế bên cạnh hơn. Cái giá: muốn lấy đúng ghế đó thì phải bấm thêm một cái.
 
 **Bấm lùi hay đứng dậy thì bỏ phần `view` khỏi địa chỉ.** Không bỏ thì tải lại trang hay đăng nhập xong lại bị đưa vào ghế lần nữa.
+
+## 25/12/2026, tìm và lọc sự kiện
+
+**Lọc ngay trong trình duyệt, backend chỉ gửi đủ ngày và giá của từng suất.** Năm sự kiện mẫu với 52 suất là 4 KB. Lọc ở backend thì mỗi chữ gõ vào là một lần hỏi database, còn tìm không dấu phải cài thêm phần mở rộng `unaccent` của PostgreSQL. Cái giá: có vài nghìn suất thì trang chủ nặng dần, lúc đó nên chuyển sang lọc ở backend và chia trang.
+
+**Ngày và giá phải khớp trong cùng một suất.** Lọc riêng từng điều kiện thì phim có suất rẻ hôm nay và suất đắt ngày mai vẫn hiện ra khi tìm "vé rẻ ngày mai".
+
+**Bộ lọc nằm trên địa chỉ trang, nhưng không thêm bước vào lịch sử.** Thử năm kiểu lọc thì bấm lùi một cái vẫn ra khỏi trang chủ, còn từ trang sự kiện lùi về thì bộ lọc còn nguyên.
+
+**Ô tìm tự giữ chữ đang gõ, React không ghi đè.** Địa chỉ trang đổi trễ hơn phím gõ một nhịp. Ghi ngược chữ từ địa chỉ vào ô lúc bộ gõ tiếng Việt đang ghép dấu thì dễ mất chữ.
+
+**Dùng ô chọn có sẵn của trình duyệt, chỉ liệt kê những ngày có suất.** Trên điện thoại nó mở bảng chọn quen thuộc của máy, và không ai chọn trúng ngày trống.

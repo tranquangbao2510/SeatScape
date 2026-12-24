@@ -157,7 +157,10 @@ beforeEach(() => {
           return new Response(null, { status: 204 })
         case '/api/events':
           return Response.json([
-            { ...info, nextStartsAt: SESSION.startsAt, sessionCount: 2, minPrice: 50_000 },
+            {
+              ...info,
+              sessions: sessions.map(({ startsAt, minPrice }) => ({ startsAt, minPrice })),
+            },
           ])
         case '/api/events/7':
           return Response.json(EVENT)

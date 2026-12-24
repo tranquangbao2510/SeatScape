@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 /** API chậm thì các trang vẫn phải đứng yên lúc dữ liệu về, và chỉ có một màn chờ. */
-for (const path of ['/', '/events/1', '/sessions/1']) {
+for (const path of ['/', '/?type=MOVIE', '/events/1', '/sessions/1']) {
   test(`mạng chậm, mở ${path}: trang không nhảy`, async ({ page }) => {
     await page.addInitScript(() => {
       const total = window as typeof window & { shift: number }
