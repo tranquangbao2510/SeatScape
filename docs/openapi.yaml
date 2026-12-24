@@ -173,6 +173,28 @@ paths:
       summary: Tình trạng ghế ngay lúc này. Trang chọn ghế hỏi lại 4 giây một lần
       responses:
         '200': { $ref: '#/components/responses/Availability' }
+        '403': { $ref: '#/components/responses/MustQueue' }
+        '404': { description: Không có suất này }
+  /api/sessions/{id}/queue:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      summary: Vào hàng chờ của suất, hoặc hỏi lại xem tới lượt chưa
+      description: |
+        Trang chờ gọi lại 4 giây một lần. Gọi bao nhiêu lần cũng giữ nguyên chỗ. Im lặng quá 2 phút thì
+        người sau được vào trước, gọi lại thì vẫn còn chỗ. Đã vào mà hết lượt thì gọi lại là xếp từ cuối.
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Suất không có hàng chờ thì lúc nào cũng là được vào
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [inside, ahead]
+                properties:
+                  inside: { type: boolean, description: Được chọn ghế ngay bây giờ }
+                  ahead: { type: integer, description: 'Còn mấy người đứng trước, không kể người đi vắng' }
+        '401': { description: Chưa đăng nhập }
         '404': { description: Không có suất này }
   /api/sessions/{id}/holds:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -199,6 +221,7 @@ paths:
         '200': { $ref: '#/components/responses/Availability' }
         '400': { $ref: '#/components/responses/Problem' }
         '401': { description: Chưa đăng nhập }
+        '403': { $ref: '#/components/responses/MustQueue' }
         '404': { description: Không có suất này }
         '409':
           description: |
@@ -243,6 +266,7 @@ paths:
           content:
             application/json: { schema: { $ref: '#/components/schemas/SeatAdvice' } }
         '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/MustQueue' }
         '404': { description: Không có suất này }
         '410': { description: Suất đã ngừng bán }
         '429': { $ref: '#/components/responses/TooManyCalls' }
@@ -362,6 +386,49 @@ paths:
                     revenue: { type: integer }
         '401': { description: Chưa đăng nhập }
         '403': { description: Không phải quản trị }
+  /api/admin/queues:
+    get:
+      summary: Các suất còn mở bán, kèm hàng chờ của từng suất
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Theo giờ diễn
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [sessionId, title, venueName, startsAt, maxInside, inside, waiting]
+                  properties:
+                    sessionId: { type: integer }
+                    title: { type: string }
+                    venueName: { type: string }
+                    startsAt: { type: string, format: date-time }
+                    maxInside: { type: [integer, 'null'], description: null là không có hàng chờ }
+                    inside: { type: integer, description: Đang chọn ghế hoặc đang giữ ghế }
+                    waiting: { type: integer, description: 'Đang chờ, không kể người đi vắng' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+  /api/admin/sessions/{id}/queue:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      summary: Bật, tắt hàng chờ hoặc đổi số người được vào cùng lúc
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                maxInside: { type: [integer, 'null'], minimum: 1, maximum: 10000, description: null là tắt }
+      responses:
+        '204': { description: Đã đổi }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+        '404': { description: Không có suất này, hoặc suất đã ngừng bán }
   /api/admin/sessions/at-door:
     get:
       summary: Các suất còn người vào, cho trang soát vé. Quản trị và nhân viên gọi được
@@ -667,6 +734,15 @@ components:
       description: Dữ liệu gửi lên không hợp lệ
       content:
         application/problem+json: { schema: { type: object } }
+    MustQueue:
+      description: Suất có hàng chờ, và chưa tới lượt hoặc lượt đã hết
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required: [mustQueue]
+            properties:
+              mustQueue: { type: boolean, const: true }
     TooManyCalls:
       description: Gọi quá nhiều lần. Số lần được phép nằm trong `application.yml`
       headers:
@@ -693,7 +769,7 @@ components:
         application/json:
           schema:
             type: object
-            required: [onSale, maxSeats, layoutRevision, held, sold, myHold]
+            required: [onSale, maxSeats, layoutRevision, held, sold, myHold, visitMsLeft]
             properties:
               onSale: { type: boolean, description: false khi suất đã bắt đầu hoặc bị huỷ }
               maxSeats: { type: integer, description: Mỗi người giữ được mấy ghế }
@@ -709,6 +785,11 @@ components:
                       total: { type: integer }
                       msLeft: { type: integer, description: Còn bao nhiêu mili giây }
                   - { type: 'null' }
+              visitMsLeft:
+                type: [integer, 'null']
+                description: |
+                  Suất có hàng chờ thì còn được chọn ghế bao nhiêu mili giây. null là không có hàng chờ,
+                  hoặc đã hết lượt và chỉ còn ở lại vì đang giữ ghế
     OrderWithTickets:
       description: Đơn và vé. Chưa trả tiền được thì `tickets` rỗng
       content:

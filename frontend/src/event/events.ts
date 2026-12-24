@@ -2,6 +2,7 @@ import { getJson } from '../api'
 import { formatDay } from '../format'
 import type { VenueLayout } from '../venue/venueLayout'
 import { fetchAvailability, type Availability } from './holds'
+import { mustQueue } from './queue'
 
 /** Mọi giá tính bằng đồng, mọi thời điểm là chuỗi ISO theo giờ UTC. */
 type EventInfo = {
@@ -57,6 +58,8 @@ export type SessionData = {
   availability: Availability
 }
 
+const sessionPath = (id: string) => `/api/sessions/${encodeURIComponent(id)}`
+
 /**
  * Hỏi giá sau khi đã có sơ đồ, nên giá không bao giờ cũ hơn `layout.revision`. Hỏi cùng lúc mà trúng
  * lúc ban tổ chức lưu thì có thể nhận sơ đồ mới kèm giá cũ, và không có gì báo là phải tải lại.
@@ -68,17 +71,41 @@ async function fetchLayoutThenPrices(path: string, signal: AbortSignal) {
 }
 
 export async function fetchSession(id: string, signal: AbortSignal): Promise<SessionData> {
-  const path = `/api/sessions/${encodeURIComponent(id)}`
+  const path = sessionPath(id)
+  // Phải xếp hàng thì thôi tải sơ đồ, để người đang chờ không làm nặng thêm máy chủ.
+  const failure = new AbortController()
+  const layoutSignal = AbortSignal.any([signal, failure.signal])
   const [session, [layout, prices], availability] = await Promise.all([
     getJson<SessionDetail>(path, signal),
-    fetchLayoutThenPrices(path, signal),
+    fetchLayoutThenPrices(path, layoutSignal),
     fetchAvailability(id, signal),
-  ])
+  ]).catch((error: unknown) => {
+    failure.abort()
+    throw error
+  })
   return {
     session,
     layout,
     prices: new Map(prices.map(({ seatId, price }) => [seatId, price])),
     availability,
+  }
+}
+
+/**
+ * Mở trang chọn ghế.
+ *
+ * @returns `data` là `null` nếu suất có hàng chờ và chưa tới lượt
+ */
+export async function visitSession(
+  id: string,
+  signal: AbortSignal,
+): Promise<{ session: SessionDetail; data: SessionData | null }> {
+  try {
+    const data = await fetchSession(id, signal)
+    return { session: data.session, data }
+  } catch (error) {
+    if (!mustQueue(error)) throw error
+    return { session: await getJson<SessionDetail>(sessionPath(id), signal), data: null }
   }
 }
 

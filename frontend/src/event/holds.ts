@@ -19,6 +19,11 @@ export type Availability = {
   held: number[]
   sold: number[]
   myHold: Hold | null
+  /**
+   * Suất có hàng chờ thì còn được chọn ghế bao nhiêu mili giây. `null` là không có hàng chờ, hoặc đã
+   * hết lượt và chỉ còn ở lại vì đang giữ ghế.
+   */
+  visitMsLeft: number | null
 }
 
 const path = (sessionId: number | string) => `/api/sessions/${encodeURIComponent(sessionId)}`

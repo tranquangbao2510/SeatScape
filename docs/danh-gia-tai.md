@@ -57,6 +57,26 @@ Cả bốn lượt: 0 lỗi, 0 vé trùng, 0 đơn thừa.
 
 **So với bảng ở trên thì bản cũ ở đây nhanh hơn,** vì chương trình đo đã sửa: trước đây nó tự đọc lại sơ đồ cho từng người mua giả, và thời gian chờ đo được có lẫn việc của chính nó. Chỉ so các số trong cùng một bảng.
 
+## Khi có hàng chờ
+
+Đo ngày 24/12/2026. 400 người cùng vào mua một suất nhà hát, lần không có hàng chờ và lần chỉ cho 50 người vào cùng lúc, mỗi kiểu hai lượt xen kẽ trên cùng một backend. Mỗi ô ghi lượt 1 / lượt 2. Dữ liệu thô: [danh-gia-hang-cho.csv.gz](danh-gia-hang-cho.csv.gz).
+
+| | Không có hàng chờ | Cho 50 người vào cùng lúc |
+|---|---|---|
+| Đông nhất ở trong | 400 | 50 / 50 |
+| Tải sơ đồ, p95 (giây) | 1,9 / 1,4 | 0,4 / 0,4 |
+| Giữ ghế, p95 (giây) | 1,4 / 1,3 | 0,2 / 0,1 |
+| Trả tiền, p95 (giây) | 1,3 / 1,0 | 0,1 / 0,1 |
+| Từ lúc được vào tới lúc có vé, p95 (giây) | 5,2 / 3,9 | 1,3 / 1,1 |
+| Cả 400 người mua xong (giây) | 5,2 / 3,9 | 22,1 / 21,3 |
+| Giữ ghế khi chưa tới lượt | không có | 927 / 902 lần, bị chặn hết |
+| Lỗi, vé trùng | 0 | 0 |
+
+- **Người đã vào thì nhanh hơn ba tới bốn lần, đổi lại cả đám mua xong chậm hơn.** Phần lớn 22 giây là chờ tới lần hỏi kế tiếp, vì trang chờ 4 giây mới hỏi một lần. Người thật chọn ghế lâu hơn nhiều, nên thời gian chờ thật dài hơn thế này.
+- **Hỏi tới lượt chưa:** phòng đầy, 400 người hỏi liên tục 8 giây, backend trả lời 1.530 lần mỗi giây, p95 0,5 giây, không có lỗi.
+
+Chạy lại: làm như mục "Chạy lại trên Windows" ở dưới, thay bước 4 bằng `node perf/queue.mjs --database-thu`. Cần `ADMIN_EMAIL` và `ADMIN_PASSWORD` trong `.env`. Mất khoảng một phút rưỡi.
+
 ## Đo thế nào
 
 | Kịch bản | Diễn ra sao |

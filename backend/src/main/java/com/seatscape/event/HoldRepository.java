@@ -19,8 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
  * Muốn có lượt mới thì ghế đó phải được để trống ít nhất {@code rest}, cho người khác còn kịp lấy.
  *
  * <p>Mọi giao dịch đụng tới ghế đang giữ phải khoá theo cùng một thứ tự: dòng của người dùng trước,
- * rồi các ghế theo {@code seat_id} tăng dần. Khoá khác thứ tự thì hai giao dịch có thể chờ nhau
- * mãi.
+ * rồi các ghế theo {@code seat_id} tăng dần, sau cùng mới tới hàng chờ. Khoá khác thứ tự thì hai
+ * giao dịch có thể chờ nhau mãi.
  *
  * <p>Mọi so sánh giờ đều dùng {@code statement_timestamp()} của database, trong câu chạy sau khi đã
  * khoá xong. {@code now()} đứng yên từ đầu giao dịch, mà giao dịch có thể phải chờ khoá khá lâu.
@@ -44,16 +44,19 @@ public class HoldRepository {
       """;
 
   private final JdbcClient jdbc;
+  private final QueueRepository queue;
   private final Duration duration;
   private final Duration rest;
   private final int maxSeats;
 
   HoldRepository(
       JdbcClient jdbc,
+      QueueRepository queue,
       @Value("${seatscape.hold.duration}") Duration duration,
       @Value("${seatscape.hold.rest}") Duration rest,
       @Value("${seatscape.hold.max-seats}") int maxSeats) {
     this.jdbc = jdbc;
+    this.queue = queue;
     this.duration = duration;
     this.rest = rest;
     this.maxSeats = maxSeats;
@@ -67,6 +70,8 @@ public class HoldRepository {
    * @param maxSeats mỗi người giữ được mấy ghế
    * @param held ghế người khác đang giữ
    * @param myHold {@code null} nếu không giữ ghế nào
+   * @param visitMsLeft suất có hàng chờ thì còn được chọn ghế bao nhiêu mili giây. {@code null} nếu
+   *     không có hàng chờ, hoặc đã hết thời gian và chỉ còn ở lại để trả tiền cho ghế đang giữ
    */
   public record Availability(
       boolean onSale,
@@ -74,7 +79,8 @@ public class HoldRepository {
       int maxSeats,
       List<Long> held,
       List<Long> sold,
-      Hold myHold) {}
+      Hold myHold,
+      Long visitMsLeft) {}
 
   /**
    * @param total đồng Việt Nam
@@ -137,10 +143,19 @@ public class HoldRepository {
    * Rỗng nếu không có suất này.
    *
    * @param userId {@code null} nếu chưa đăng nhập
+   * @throws MustQueueException nếu suất có hàng chờ và chưa tới lượt người này
    */
   @Transactional(readOnly = true)
   public Optional<Availability> findAvailability(long sessionId, Long userId) {
-    return findSale(sessionId).map(sale -> readAvailability(sessionId, userId, sale));
+    return findSale(sessionId)
+        .map(sale -> {
+          if (sale.hasQueue() && userId == null) throw new MustQueueException();
+          Availability seats = readAvailability(sessionId, userId, sale);
+          if (sale.hasQueue() && seats.visitMsLeft() == null && seats.myHold() == null) {
+            throw new MustQueueException();
+          }
+          return seats;
+        });
   }
 
   /**
@@ -172,6 +187,8 @@ public class HoldRepository {
    * các ghế thì không có gì thay đổi.
    *
    * @return rỗng nếu không có suất này
+   * @throws MustQueueException nếu suất có hàng chờ và chưa tới lượt người này, hoặc đã hết thời
+   *     gian chọn ghế mà không giữ ghế nào
    * @throws SeatsTakenException nếu có ghế không còn trống. Các ghế đang giữ từ trước vẫn còn.
    * @throws SeatsRestingException nếu vừa giữ hết giờ một trong các ghế này. Các ghế đang giữ từ
    *     trước vẫn còn.
@@ -188,6 +205,11 @@ public class HoldRepository {
     if (!sale.get().isOn()) throw new NotOnSaleException();
 
     List<LockedSeat> locked = readLocked(sessionId, userId, seatIds);
+    if (sale.get().hasQueue()
+        && locked.stream().noneMatch(LockedSeat::isMine)
+        && queue.findMsLeft(sessionId, userId).isEmpty()) {
+      throw new MustQueueException();
+    }
     List<LockedSeat> wanted = locked.stream().filter(seat -> seatIds.contains(seat.id())).toList();
     if (wanted.size() < seatIds.size()) {
       throw new IllegalArgumentException("Có ghế không thuộc suất này");
@@ -259,11 +281,12 @@ public class HoldRepository {
   @Transactional(propagation = Propagation.MANDATORY)
   public Optional<Availability> lockHold(long sessionId, long userId) {
     lock(sessionId, userId, Set.of());
-    return findAvailability(sessionId, userId);
+    return findSale(sessionId).map(sale -> readAvailability(sessionId, userId, sale));
   }
 
   /**
-   * Bán cho người này các ghế họ đang giữ. Phải gọi {@link #lockHold} trước để biết chắc là còn.
+   * Bán cho người này các ghế họ đang giữ, và nhường chỗ của họ cho người sau trong hàng chờ. Phải
+   * gọi {@link #lockHold} trước để biết chắc là còn.
    */
   @Transactional(propagation = Propagation.MANDATORY)
   public void sell(long sessionId, long userId, List<Long> seatIds, long orderId) {
@@ -283,6 +306,7 @@ public class HoldRepository {
       throw new IllegalStateException(
           "Chỉ bán được %d trong %d ghế".formatted(sold, seatIds.size()));
     }
+    queue.leave(sessionId, userId);
   }
 
   /**
@@ -367,18 +391,22 @@ public class HoldRepository {
         .update();
   }
 
-  private record Sale(boolean isOn, int layoutRevision) {}
+  private record Sale(boolean isOn, int layoutRevision, boolean hasQueue) {}
 
   private Optional<Sale> findSale(long sessionId) {
     return jdbc.sql(
             """
-            SELECT %s AS is_on, v.layout_revision
+            SELECT %s AS is_on, v.layout_revision, s.max_inside IS NOT NULL AS has_queue
             FROM event_sessions s JOIN venues v ON v.id = s.venue_id
             WHERE s.id = :id
             """
                 .formatted(EventRepository.ON_SALE))
         .param("id", sessionId)
-        .query((rs, rowNum) -> new Sale(rs.getBoolean("is_on"), rs.getInt("layout_revision")))
+        .query((rs, rowNum) -> {
+          boolean isOn = rs.getBoolean("is_on");
+          // Ngừng bán thì hết phải xếp hàng, để ai cũng vào xem được là đã ngừng bán.
+          return new Sale(isOn, rs.getInt("layout_revision"), isOn && rs.getBoolean("has_queue"));
+        })
         .optional();
   }
 
@@ -416,6 +444,9 @@ public class HoldRepository {
             : new Hold(
                 mine.stream().map(Seat::id).toList(),
                 mine.stream().mapToLong(Seat::price).sum(),
-                mine.getFirst().msLeft()));
+                mine.getFirst().msLeft()),
+        sale.hasQueue() && userId != null
+            ? queue.findMsLeft(sessionId, userId).orElse(null)
+            : null);
   }
 }

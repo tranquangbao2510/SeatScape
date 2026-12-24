@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useAccount } from '../account/account'
 import { ApiError } from '../api'
@@ -8,6 +16,7 @@ import type { TakenStatus } from '../venue/takenSeats'
 import type { SessionData } from './events'
 import { saveHeldSession } from './heldSessions'
 import { fetchAvailability, holdSeats, releaseSeats, type Availability } from './holds'
+import { mustQueue } from './queue'
 import { loadSelection, saveSelection } from './savedSelection'
 import { isHoldingSelection, receive, refuse, type SaleState } from './saleState'
 
@@ -29,6 +38,8 @@ type Action =
 export function useSale(
   { session, layout, prices, availability: first }: SessionData,
   firstNotice: string | null,
+  /** Suất có hàng chờ và không được ở lại nữa. `isOver` là vì hết lượt. */
+  onOut: (isOver: boolean) => void,
 ) {
   const { account, setAccount, refreshAccount } = useAccount()
   const navigate = useNavigate()
@@ -73,6 +84,7 @@ export function useSale(
         availability: blank,
         selectedIds: saved.slice(0, first.maxSeats),
         holdEndsAt: null,
+        visitEndsAt: null,
         notice: firstNotice,
         unanswered: null,
       },
@@ -81,7 +93,7 @@ export function useSale(
       nameOf,
     )
   })
-  const { availability, selectedIds, holdEndsAt, notice } = state
+  const { availability, selectedIds, holdEndsAt, visitEndsAt, notice } = state
   const [isSending, setIsSending] = useState(false)
   const [isStale, setIsStale] = useState(false)
 
@@ -90,6 +102,12 @@ export function useSale(
   useEffect(() => {
     if (holdEndsAt !== null) saveHeldSession(session, holdEndsAt - performance.now())
   }, [session, holdEndsAt])
+
+  // Hàng chờ vừa được bật giữa chừng thì chưa từng có lượt nào để mà hết.
+  const goOut = () => onOut(holdEndsAt !== null || visitEndsAt !== null)
+  const goOutLater = useEffectEvent(goOut)
+  /** Không giữ ghế thì ở lại tới hết lượt, đang giữ thì tới hết giờ giữ. */
+  const staysUntil = holdEndsAt ?? visitEndsAt
 
   useEffect(() => {
     // Đang giữ hay bỏ giữ thì không hỏi: câu trả lời cũ về sau sẽ đè lên kết quả mới.
@@ -100,8 +118,8 @@ export function useSale(
     let missed = 0
 
     const askLater = () => {
-      const untilExpiry = holdEndsAt === null ? Infinity : holdEndsAt - performance.now()
-      // Hết giờ giữ thì hỏi ngay, không chờ tới lượt.
+      const untilExpiry = staysUntil === null ? Infinity : staysUntil - performance.now()
+      // Hết giờ thì hỏi ngay, không chờ tới lượt.
       timer = window.setTimeout(
         ask,
         untilExpiry > 0 ? Math.min(ASK_EVERY_MS, untilExpiry) : ASK_EVERY_MS,
@@ -125,8 +143,12 @@ export function useSale(
           availability: next,
           now: performance.now(),
         })
-      } catch {
+      } catch (error) {
         if (controller.signal.aborted) return
+        if (mustQueue(error)) {
+          goOutLater()
+          return
+        }
         missed += 1
         if (missed >= MAX_MISSED_ANSWERS) setIsStale(true)
       }
@@ -140,7 +162,7 @@ export function useSale(
       window.clearTimeout(timer)
       document.removeEventListener('visibilitychange', ask)
     }
-  }, [session.id, isSending, holdEndsAt, refreshAccount])
+  }, [session.id, isSending, holdEndsAt, staysUntil, refreshAccount])
 
   /** Rời trang rồi thì câu trả lời về muộn không được đụng tới trang khác hay tài khoản. */
   const leftRef = useRef<AbortController>(null)
@@ -170,6 +192,10 @@ export function useSale(
         // Hết phiên. Các ghế đang chọn vẫn được nhớ, đăng nhập xong thì quay lại đây.
         setAccount(null)
         logIn()
+        return
+      }
+      if (mustQueue(error)) {
+        goOut()
         return
       }
       dispatch({ type: 'refused', error, wanted })
@@ -205,6 +231,7 @@ export function useSale(
     select: useCallback((seatIds: readonly number[]) => dispatch({ type: 'select', seatIds }), []),
     hold: availability.myHold,
     holdEndsAt,
+    visitEndsAt,
     isHoldingSelection: isHoldingSelection(state),
     /** `true` khi chắc chắn chưa đăng nhập. */
     needsLogin: account === null,

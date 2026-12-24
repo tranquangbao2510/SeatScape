@@ -8,6 +8,8 @@ export type SaleState = {
   selectedIds: readonly number[]
   /** Hết giờ giữ lúc nào, theo `performance.now()`. `null` là không giữ ghế nào. */
   holdEndsAt: number | null
+  /** Hết lượt chọn ghế lúc nào. `null` nếu suất không có hàng chờ, hoặc lượt đã hết. */
+  visitEndsAt: number | null
   /** Chuyện vừa xảy ra mà người dùng cần biết. Còn hiện tới khi đóng hoặc có chuyện mới hơn. */
   notice: string | null
   /**
@@ -81,17 +83,22 @@ export function receive(
   }
 
   const holdEndsAt = after && now + after.msLeft
+  const visitEndsAt = next.visitMsLeft === null ? null : now + next.visitMsLeft
   const isUnchanged =
     selectedIds === state.selectedIds &&
     notice === state.notice &&
     unanswered === state.unanswered &&
-    // Câu trả lời đi đường lúc nhanh lúc chậm, lệch chưa tới một giây thì giữ đồng hồ đang chạy.
-    (holdEndsAt === null
-      ? state.holdEndsAt === null
-      : state.holdEndsAt !== null && Math.abs(holdEndsAt - state.holdEndsAt) < 1000) &&
+    isSameTime(holdEndsAt, state.holdEndsAt) &&
+    isSameTime(visitEndsAt, state.visitEndsAt) &&
     sameAvailability(state.availability, next)
-  return isUnchanged ? state : { availability: next, selectedIds, holdEndsAt, notice, unanswered }
+  return isUnchanged
+    ? state
+    : { availability: next, selectedIds, holdEndsAt, visitEndsAt, notice, unanswered }
 }
+
+/** Câu trả lời đi đường lúc nhanh lúc chậm, lệch chưa tới một giây thì giữ đồng hồ đang chạy. */
+const isSameTime = (a: number | null, b: number | null) =>
+  a === null || b === null ? a === b : Math.abs(a - b) < 1000
 
 const sameAvailability = (a: Availability, b: Availability) =>
   a.onSale === b.onSale &&

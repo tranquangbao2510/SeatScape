@@ -214,6 +214,54 @@
   background: var(--raised);
 }
 
+/* Hàng chờ */
+
+.queue-table th small {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.queue-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bật lên thì có thêm ô số, dòng vẫn cao như cũ. */
+.queue-table tbody tr {
+  height: 4rem;
+}
+
+.queue-table input[type='checkbox'] {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.queue-table form {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.queue-table input[type='number'] {
+  box-sizing: border-box;
+  width: 6rem;
+  min-height: 2.5rem;
+  padding: 0 0.6rem;
+  font: inherit;
+  color: inherit;
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: 0.5rem;
+}
+
+/* Điện thoại: tên suất xuống dòng, để thấy được ô bật tắt mà không phải kéo ngang. */
+@media (max-width: 640px) {
+  .queue-table tbody th {
+    min-width: 9rem;
+    white-space: normal;
+  }
+}
+
 /* Thống kê bán vé */
 
 .stats-filter {

@@ -4,6 +4,7 @@ import { AccountPage } from './account/AccountPage'
 import { RequireAccount } from './account/RequireAccount'
 import { AdminPage } from './admin/AdminPage'
 import { PlanPage } from './admin/PlanPage'
+import { QueuesPage } from './admin/QueuesPage'
 import { StaffPage } from './admin/StaffPage'
 import { StatsPage } from './admin/StatsPage'
 import { CheckInListPage } from './checkIn/CheckInListPage'
@@ -66,6 +67,14 @@ export const routes: RouteObject[] = [
         element: (
           <RequireAccount role="ADMIN">
             <StatsPage />
+          </RequireAccount>
+        ),
+      },
+      {
+        path: '/admin/queues',
+        element: (
+          <RequireAccount role="ADMIN">
+            <QueuesPage />
           </RequireAccount>
         ),
       },

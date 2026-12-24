@@ -10,6 +10,7 @@ const FREE: Availability = {
   held: [],
   sold: [],
   myHold: null,
+  visitMsLeft: null,
 }
 const holding = (seatIds: number[], msLeft = 600_000): Availability => ({
   ...FREE,
@@ -19,6 +20,7 @@ const start = (selectedIds: number[]): SaleState => ({
   availability: FREE,
   selectedIds,
   holdEndsAt: null,
+  visitEndsAt: null,
   notice: null,
   unanswered: null,
 })
@@ -34,6 +36,14 @@ test('không có gì đổi thì trả về đúng trạng thái cũ, để kh�
 test('đồng hồ lệch quá một giây so với backend thì chỉnh lại', () => {
   const state = answer(start([1]), holding([1]))
   expect(answer(state, holding([1], 300_000), 4000).holdEndsAt).toBe(304_000)
+})
+
+test('lượt chọn ghế của suất có hàng chờ chạy theo đồng hồ riêng', () => {
+  const state = answer(start([]), { ...FREE, visitMsLeft: 600_000 })
+  expect(state.visitEndsAt).toBe(600_000)
+  expect(answer(state, { ...FREE, visitMsLeft: 596_300 }, 4000)).toBe(state)
+  expect(answer(state, { ...FREE, visitMsLeft: 300_000 }, 4000).visitEndsAt).toBe(304_000)
+  expect(answer(state, FREE, 4000).visitEndsAt).toBeNull()
 })
 
 test('giữ hay đổi ghế ở tab khác thì tab này đi theo, trừ khi đang chọn dở nhóm khác', () => {

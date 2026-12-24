@@ -3,8 +3,14 @@ import { formatCountdown } from '../format'
 
 const LAST_MINUTE_MS = 60_000
 
+type Props = {
+  endsAt: number
+  /** Đọc cho người dùng trình đọc màn hình khi còn một phút. */
+  lastMinute?: string
+}
+
 /** Còn bao lâu nữa tới `endsAt`, tính theo `performance.now()`. Tự đếm riêng, để mỗi giây chỉ mấy chữ số này được vẽ lại chứ không phải cả trang. */
-export function Countdown({ endsAt }: { endsAt: number }) {
+export function Countdown({ endsAt, lastMinute = 'Chỉ còn một phút giữ ghế.' }: Props) {
   const [msLeft, setMsLeft] = useState(() => endsAt - performance.now())
   useEffect(() => {
     const tick = () => setMsLeft(endsAt - performance.now())
@@ -21,7 +27,7 @@ export function Countdown({ endsAt }: { endsAt: number }) {
         {formatCountdown(msLeft)}
       </strong>
       <span role="status" className="visually-hidden">
-        {isLastMinute && 'Chỉ còn một phút giữ ghế.'}
+        {isLastMinute && lastMinute}
       </span>
     </>
   )

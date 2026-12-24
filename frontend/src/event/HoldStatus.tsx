@@ -1,10 +1,23 @@
 import { Countdown } from './Countdown'
 import type { Sale } from './useSale'
 
-/** Đang giữ ghế nào, còn bao lâu, và nút bỏ giữ. Không hiện gì khi không giữ ghế. */
+/**
+ * Đang giữ ghế nào, còn bao lâu, và nút bỏ giữ. Chưa giữ ghế mà suất có hàng chờ thì nói lượt chọn ghế
+ * còn bao lâu.
+ */
 export function HoldStatus({ sale }: { sale: Sale }) {
-  const { hold, holdEndsAt, isHoldingSelection, isSending, nameOf, release } = sale
-  if (!hold || holdEndsAt === null) return null
+  const { hold, holdEndsAt, visitEndsAt, isHoldingSelection, isSending, nameOf, release } = sale
+  if (!hold || holdEndsAt === null) {
+    if (visitEndsAt === null) return null
+    return (
+      <div className="hold-status">
+        <p>
+          Còn <Countdown endsAt={visitEndsAt} lastMinute="Chỉ còn một phút để chọn ghế." /> để chọn
+          ghế
+        </p>
+      </div>
+    )
+  }
   return (
     <div className="hold-status">
       <p>

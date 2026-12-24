@@ -50,6 +50,13 @@ seatscape:
     # Giữ hết giờ thì ghế phải để trống chừng này rồi chính người đó mới được giữ lại. 0s là không phải chờ.
     rest: 1m
     max-seats: 8
+  queue:
+    # Chỉ dùng cho suất nào quản trị bật hàng chờ. Tới lượt thì được chọn ghế trong bao lâu. Giữ được ghế
+    # rồi thì theo giờ giữ ghế ở trên.
+    stay: 10m
+    # Trang chờ im lặng chừng này thì coi như đi vắng, người sau được vào trước. Quay lại thì vẫn còn chỗ.
+    # Đừng để dưới 2 phút: tab đang ẩn thì trình duyệt chỉ cho hỏi mỗi phút một lần.
+    away: 2m
   admin:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}

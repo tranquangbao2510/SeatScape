@@ -489,3 +489,23 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 **Cấp hay gỡ quyền đều đăng xuất người đó.** Vai trò được chép vào phiên lúc đăng nhập, giống cách đang làm với quản trị. Cái giá: vừa được cấp quyền thì phải đăng nhập lại. Người đang đăng nhập dở lúc bị gỡ thì chưa có phiên để xoá, nên mỗi lần nhân viên hay quản trị gọi, `CurrentRoleFilter` hỏi lại vai trò trong database, khác đi thì đăng xuất. Tốn thêm một câu hỏi theo khoá chính, người mua thì không tốn.
 
 **Không cấp được quyền quản trị ở trang này.** Quản trị vẫn chỉ lấy từ `.env`.
+
+## 24/12/2026, hàng chờ lúc mở bán
+
+**Hàng chờ nằm trong PostgreSQL, không dùng Redis.** Mỗi người mỗi suất một dòng trong `queue_entries`. Trên máy cloud, 400 người hỏi dồn dập thì backend trả lời khoảng 1.500 lần mỗi giây, đủ cho chừng 6.000 người chờ nếu mỗi người hỏi 4 giây một lần (tính ra, chưa đo với 6.000 người).
+
+**Không có ai gọi tên, chính lần hỏi của người đứng đầu cho người đó vào.** Có một việc chạy nền gọi người kế tiếp thì nhanh hơn vài giây, nhưng sẽ gọi cả người đã đóng trang, và chỗ đó bỏ không 10 phút. Cái giá: mỗi chỗ vừa trống phải chờ tới lần hỏi kế tiếp, nhiều nhất 4 giây.
+
+**Đếm số người ở trong sau khi đã khoá dòng của suất, bằng một câu riêng.** Đếm cùng câu với khoá thì PostgreSQL vẫn dùng dữ liệu lúc chưa khoá, và hai người cùng thấy còn một chỗ. Người còn đứng xa thì không cần khoá, nên hàng dài không làm nghẽn.
+
+**Tới trước vào trước,** giống [Cloudflare Waiting Room](https://developers.cloudflare.com/waiting-room/about) khi để mặc định. Bốc thăm người tới trước giờ mở bán thì công bằng hơn với người mạng chậm, nhưng app chưa có giờ mở bán.
+
+**Đang giữ ghế cũng tính là ở trong.** Nhờ vậy hết 10 phút chọn mà đã giữ ghế thì vẫn trả tiền được. Lâu nhất là 20 phút: giữ ghế vào giây cuối rồi giữ hết 10 phút.
+
+**Chỗ trong hàng gắn với tài khoản.** Mở nhiều tab hay đổi máy vẫn là một chỗ. Cái giá: khách phải đăng nhập trước khi xem ghế.
+
+**Đi vắng quá 2 phút thì bị vượt qua, nhưng không mất chỗ.** Tab ẩn lâu thì [Chrome](https://developer.chrome.com/blog/timer-throttling-in-chrome-88/) chỉ cho hỏi mỗi phút một lần, nên mức này không được ngắn hơn.
+
+**Hết lượt thì phải bấm mới xếp hàng lại.** Tự xếp lại thì một trang bỏ quên cứ vào rồi ra cả đêm, chiếm chỗ của người khác.
+
+**Không đoán còn chờ bao nhiêu phút.** Người mua nhanh chậm khác nhau, đoán sai thì tệ hơn là không nói. Trang chờ chỉ ghi số người đứng trước.

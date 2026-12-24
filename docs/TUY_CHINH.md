@@ -37,6 +37,12 @@ Mỗi sự kiện là một file trong `backend/src/main/resources/events`. Mỗ
 
 Sửa `seatscape.hold` trong `backend/src/main/resources/application.yml` rồi tắt và bật lại backend: `duration` là giữ được bao lâu (ví dụ `30s` để thử cảnh hết giờ), `max-seats` là mỗi người giữ được mấy ghế trong một suất. Ghế đang giữ từ trước vẫn theo giờ cũ.
 
+## Bật hàng chờ lúc mở bán
+
+Đăng nhập bằng tài khoản quản trị, vào "Trang quản trị", "Hàng chờ". Tick vào suất muốn bật, sửa số người được vào cùng lúc rồi bấm "Lưu". Muốn xem thử thì đặt là 1, rồi mở suất đó bằng hai tài khoản ở hai trình duyệt khác nhau. Người vào sau sẽ phải chờ.
+
+Tới lượt thì được chọn ghế bao lâu nằm ở `seatscape.queue.stay` trong `backend/src/main/resources/application.yml`. `away` là im lặng bao lâu thì coi như đi vắng. Sửa xong thì tắt và bật lại backend.
+
 ## Bật AI cho phần tư vấn ghế
 
 Không bật thì bộ lọc và gợi ý ghế vẫn chạy đủ. Bật thì có thêm ô gõ một câu như "2 người, tầm 400k, ngồi giữa", AI đọc câu đó rồi điền bộ lọc giúp.

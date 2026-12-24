@@ -21,8 +21,18 @@ export class ApiError extends Error {
 
 export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(path, { signal })
-  if (!response.ok) throw new ApiError(path, response.status)
+  if (!response.ok) throw await toError(path, response)
   return (await response.json()) as T
+}
+
+async function toError(path: string, response: Response) {
+  const body: unknown = await response.json().catch(() => null)
+  return new ApiError(
+    path,
+    response.status,
+    body,
+    Number(response.headers.get('Retry-After')) || null,
+  )
 }
 
 const csrfToken = () => /(?:^|; )XSRF-TOKEN=([^;]*)/.exec(document.cookie)?.[1]
@@ -49,15 +59,7 @@ async function send(
     },
     body: isForm ? body : body && JSON.stringify(body),
   })
-  if (!response.ok) {
-    const body: unknown = await response.json().catch(() => null)
-    throw new ApiError(
-      path,
-      response.status,
-      body,
-      Number(response.headers.get('Retry-After')) || null,
-    )
-  }
+  if (!response.ok) throw await toError(path, response)
   return response
 }
 

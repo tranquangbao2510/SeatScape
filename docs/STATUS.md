@@ -4,6 +4,32 @@
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
 
+## Hàng chờ lúc mở bán, 24/12/2026
+
+Trang quản trị, nút "Hàng chờ" (`/admin/queues`). Bật riêng cho từng suất, mặc định tắt. Tắt thì app chạy như trước.
+
+| Yêu cầu | Đã làm |
+|---|---|
+| Chỉ một số người chọn ghế cùng lúc | Quản trị đặt con số cho từng suất, đổi được lúc đang bán. Ai tới sau thì thấy còn bao nhiêu người trước mình, tới lượt là tự vào |
+| Chặn ở backend | Chưa tới lượt thì xem ghế trống, giữ ghế và tư vấn ghế đều nhận 403, gọi thẳng API cũng vậy |
+| Không ai chiếm chỗ mãi | Vào rồi có 10 phút để giữ ghế, có đồng hồ. Giữ được thì theo giờ giữ ghế. Hết lượt hoặc mua xong thì người sau vào |
+| Đóng trang rồi quay lại | Quá 2 phút không hỏi thì người sau được vào trước, quay lại vẫn còn chỗ cũ |
+
+Database có thêm bảng `queue_entries` và cột `event_sessions.max_inside` (`V14__sale_queue.sql`). Không thêm thư viện nào.
+
+Đo với 400 người cùng vào, cho 50 người vào cùng lúc: không lúc nào quá 50 người ở trong, hơn 900 lần giữ ghế khi chưa tới lượt mỗi lượt đo đều bị chặn, không có vé trùng. Số liệu: [danh-gia-tai.md](danh-gia-tai.md).
+
+Test trên cloud (Linux), đã ghép với phần nhân viên soát vé và phần soi lỗi: 307 test backend, 267 test giao diện, 48 test trên trình duyệt, đều qua. Đã phá thử khoá đếm người và chỗ chặn giữ ghế, test đều báo hỏng.
+
+**Chưa làm:** chưa test trên Windows và điện thoại thật, chưa nhờ ChatGPT và Gemini soi chéo.
+
+**Biết trước:**
+
+- Phải đăng nhập mới xếp hàng được. Khách chưa đăng nhập không xem được sơ đồ của suất đang có hàng chờ.
+- Một người có nhiều tài khoản thì có nhiều chỗ trong hàng.
+- Vào rồi đóng trang mà không mua thì chỗ đó trống tới hết 10 phút.
+- Chưa có giờ mở bán. Hàng chờ chạy từ lúc quản trị bật.
+
 ## Soi lỗi các phần mới, 24/12/2026
 
 Đọc lại code và chạy thử bốn phần vừa vào main: soát vé, tải sơ đồ nhanh, thống kê, dọn giao diện. Tìm được chín lỗi, đều có test tái hiện trước khi sửa.

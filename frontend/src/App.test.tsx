@@ -4,6 +4,7 @@ import type { ParsedWishes, SeatAdvice, SeatWishes } from './advisor/advisor'
 import type { Account } from './account/account'
 import type { EventDetail, SessionDetail } from './event/events'
 import type { Availability } from './event/holds'
+import type { AdminQueue, Turn } from './event/queue'
 import { openPage } from './openPage'
 import type { Order, OrderWithTickets } from './order/orders'
 import { cinemaLayout } from './venue/testLayout'
@@ -60,6 +61,7 @@ const ALL_FREE: Availability = {
   held: [],
   sold: [],
   myHold: null,
+  visitMsLeft: null,
 }
 
 const BEST_OPTION: SeatAdvice['options'][number] = {
@@ -75,6 +77,17 @@ const CHEAP_OPTION: SeatAdvice['options'][number] = {
   reasons: ['BEST_VALUE', 'CHEAPEST'],
   seatIds: [3, 4],
   total: 100_000,
+}
+
+const MUST_QUEUE = () => Response.json({ mustQueue: true }, { status: 403 })
+const QUEUE: AdminQueue = {
+  sessionId: 1,
+  title: EVENT.title,
+  venueName: 'Phòng thử',
+  startsAt: SESSION.startsAt,
+  maxInside: null,
+  inside: 0,
+  waiting: 0,
 }
 
 const PASSWORD = 'mat-khau-dung'
@@ -95,6 +108,9 @@ let parsed: ParsedWishes | number | null
 let advice: SeatAdvice | null
 /** Backend chờ tới lúc này mới trả lời lần tìm ghế. */
 let searchGate: Promise<void>
+/** Hàng chờ của suất: `null` là không có, không thì là câu trả lời cho lần hỏi tới. */
+let turn: Turn | null
+let queues: AdminQueue[]
 let requests: { path: string; init: RequestInit | undefined }[]
 
 const posts = () => requests.filter(({ init }) => init?.method === 'POST').map(({ path }) => path)
@@ -111,6 +127,8 @@ beforeEach(() => {
   parsed = null
   advice = { options: [BEST_OPTION, CHEAP_OPTION], problem: null }
   searchGate = Promise.resolve()
+  turn = null
+  queues = [QUEUE]
   requests = []
   document.cookie = 'XSRF-TOKEN=ma-csrf'
   vi.stubGlobal(
@@ -150,12 +168,22 @@ beforeEach(() => {
         case '/api/sessions/1/availability':
           // null là backend hỏng.
           if (!availability) return new Response(null, { status: 502 })
+          if (turn && !turn.inside) return MUST_QUEUE()
           return Response.json(availability)
+        case '/api/sessions/1/queue':
+          if (!account) return new Response(null, { status: 401 })
+          return Response.json(turn)
+        case '/api/admin/queues':
+          return Response.json(queues)
+        case '/api/admin/sessions/1/queue':
+          queues = [{ ...queues[0]!, ...(JSON.parse(init!.body as string) as object) }]
+          return new Response(null, { status: 204 })
         case '/api/sessions/1/prices':
           return Response.json(PRICES)
         case '/api/sessions/1/holds': {
           if (!account) return new Response(null, { status: 401 })
           if (!availability) return new Response(null, { status: 502 })
+          if (turn && !turn.inside) return MUST_QUEUE()
           if (init?.method === 'DELETE') {
             availability = { ...availability, myHold: null }
             return Response.json(availability)
@@ -818,6 +846,62 @@ describe('khi thời gian trôi', () => {
     expect(button('Giữ ghế')).toHaveAttribute('aria-disabled', 'false')
   })
 
+  test('suất có hàng chờ thì xếp hàng, tới lượt là tự vào, hết lượt thì phải bấm mới xếp lại', async () => {
+    turn = { inside: false, ahead: 12 }
+    openPage('/sessions/1')
+    expect(await screen.findByText('12')).toBeInTheDocument()
+    expect(document.title).toMatch(/^Còn 12 người/)
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+
+    turn = { inside: false, ahead: 0 }
+    await wait(4100)
+    expect(screen.getByText('Bạn là người kế tiếp')).toBeInTheDocument()
+
+    turn = { inside: true, ahead: 0 }
+    availability = { ...ALL_FREE, visitMsLeft: 10_000 }
+    await wait(4100)
+    await screen.findByRole('grid')
+    pick('Hàng A, ghế 1')
+    expect(screen.getByRole('timer')).toHaveTextContent(/^0:(10|0\d)$/)
+
+    turn = { inside: false, ahead: 3 }
+    await wait(10_500)
+    expect(screen.getByText('Lượt chọn ghế của bạn đã hết.')).toBeInTheDocument()
+    const before = posts().length
+    await wait(20_000)
+    expect(posts()).toHaveLength(before)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xếp hàng lại' }))
+    expect(await screen.findByText('3')).toBeInTheDocument()
+  })
+
+  test('đang xem mà hàng chờ được bật thì vào hàng luôn, không báo nhầm là hết lượt', async () => {
+    openPage('/sessions/1')
+    await screen.findByRole('grid')
+    turn = { inside: false, ahead: 5 }
+    await wait(4100)
+    expect(await screen.findByText('5')).toBeInTheDocument()
+    expect(screen.queryByText('Lượt chọn ghế của bạn đã hết.')).not.toBeInTheDocument()
+  })
+
+  test('đang xếp hàng mà mất mạng thì vẫn hỏi tiếp, tab ẩn cũng hỏi, tới lượt thì đổi tên thẻ', async () => {
+    turn = { inside: false, ahead: 2 }
+    openPage('/sessions/1')
+    await screen.findByText('2')
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError()).mockRejectedValueOnce(new TypeError())
+    await wait(8200)
+    expect(screen.getByRole('alert')).toHaveTextContent('Mất kết nối')
+
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    turn = { inside: true, ahead: 0 }
+    await wait(4100)
+    await screen.findByRole('grid')
+    expect(document.title).toMatch(/^Tới lượt bạn!/)
+    hidden.mockRestore()
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+    expect(document.title).toMatch(/^Phim thử/)
+  })
+
   test('tab đang ẩn thì không hỏi, mở ra lại thì hỏi ngay', async () => {
     openPage('/sessions/1')
     await screen.findByRole('grid')
@@ -909,6 +993,43 @@ test('khách vào trang quản trị thì phải đăng nhập, xong thì về �
   expect(screen.getByText('Chưa có đơn nào.')).toBeInTheDocument()
   const row = screen.getByRole('rowheader', { name: 'Phim thử' }).parentElement!
   expect(row).toHaveTextContent('80.000')
+})
+
+test('khách gặp hàng chờ thì đăng nhập rồi quay lại đúng suất để lấy chỗ', async () => {
+  turn = { inside: false, ahead: 1 }
+  openPage('/sessions/1')
+  await clickLink('Đăng nhập để xếp hàng')
+  fillIn('an@example.com', PASSWORD, 'Đăng nhập')
+  expect(await screen.findByText(/người trước bạn/)).toHaveTextContent('Còn 1 người trước bạn')
+})
+
+test('đang ở trang trả tiền mà hết giờ giữ và hết lượt thì nói là không còn giữ ghế', async () => {
+  account = { email: 'an@example.com', role: 'USER' }
+  turn = { inside: false, ahead: 1 }
+  openPage('/sessions/1/checkout')
+  expect(
+    await screen.findByRole('heading', { name: 'Bạn không giữ ghế nào của suất này' }),
+  ).toBeInTheDocument()
+})
+
+test('quản trị bật hàng chờ, đổi số người rồi tắt', async () => {
+  account = { email: 'quan-tri@example.com', role: 'ADMIN' }
+  openPage('/admin')
+  await clickLink('Hàng chờ')
+  const toggle = await screen.findByRole('checkbox', { name: 'Bật hàng chờ' })
+  expect(toggle).not.toBeChecked()
+
+  fireEvent.click(toggle)
+  const limit = await screen.findByRole('spinbutton', { name: 'Cho vào cùng lúc' })
+  expect(limit).toHaveValue(100)
+  fireEvent.change(limit, { target: { value: '20' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+  await waitFor(() => expect(queues[0]!.maxInside).toBe(20))
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Lưu' })).toBeNull())
+
+  fireEvent.click(toggle)
+  await waitFor(() => expect(screen.queryByRole('spinbutton')).toBeNull())
+  expect(queues[0]!.maxInside).toBeNull()
 })
 
 test('người dùng thường không xem được trang quản trị', async () => {

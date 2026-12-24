@@ -6,6 +6,7 @@ import { BackLink } from '../BackLink'
 import { Countdown } from '../event/Countdown'
 import { fetchSession, type SessionData } from '../event/events'
 import { fetchAvailability, type Hold } from '../event/holds'
+import { mustQueue } from '../event/queue'
 import { saveSelection } from '../event/savedSelection'
 import { Poster } from '../event/Poster'
 import { artOf } from '../event/posters/art'
@@ -24,6 +25,7 @@ const PAYMENTS: { value: SimulatedPayment; label: string }[] = [
 ]
 
 const CLOSED = 'Suất này đã ngừng bán'
+const NOT_HOLDING = 'Bạn không giữ ghế nào của suất này'
 const LOST = 'Các ghế này không còn được giữ cho bạn'
 
 /**
@@ -49,6 +51,10 @@ export function CheckoutPage() {
   }, [account, setAccount])
 
   if (checkout.kind === 'failed') {
+    // Suất có hàng chờ mà không còn giữ ghế thì backend không cho xem ghế nữa.
+    if (mustQueue(checkout.error)) {
+      return <NothingToPay sessionId={Number(id)} reason={NOT_HOLDING} />
+    }
     return <LoadFailed what="suất diễn" error={checkout.error} onRetry={retry} />
   }
   if (checkout.kind === 'loading' || !account) {
@@ -60,7 +66,7 @@ export function CheckoutPage() {
   return availability.myHold ? (
     <Checkout key={session.id} data={data} hold={availability.myHold} />
   ) : (
-    <NothingToPay sessionId={session.id} reason="Bạn không giữ ghế nào của suất này" />
+    <NothingToPay sessionId={session.id} reason={NOT_HOLDING} />
   )
 }
 
@@ -101,8 +107,14 @@ function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
     const controller = new AbortController()
     const check = async () => {
       if (document.hidden) return
-      const next = await fetchAvailability(session.id, controller.signal).catch(() => null)
+      const next = await fetchAvailability(session.id, controller.signal).catch((error: unknown) =>
+        mustQueue(error) ? 'mustQueue' : null,
+      )
       if (!next || controller.signal.aborted) return
+      if (next === 'mustQueue') {
+        setEnded(LOST)
+        return
+      }
       if (!next.myHold) {
         // Đã đăng xuất ở tab khác thì RequireAccount đưa tới trang đăng nhập, không phải mất ghế.
         const account = await refreshAccount().catch(() => undefined)

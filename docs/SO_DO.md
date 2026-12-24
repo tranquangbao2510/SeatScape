@@ -1,6 +1,6 @@
 # Sơ đồ hệ thống
 
-Vẽ theo code ngày 24/12/2026, database ở bản V11. Lý do của từng lựa chọn nằm trong [DECISIONS.md](DECISIONS.md).
+Vẽ theo code ngày 24/12/2026, database ở bản V14. Lý do của từng lựa chọn nằm trong [DECISIONS.md](DECISIONS.md).
 
 ## Kiến trúc
 
@@ -17,7 +17,7 @@ flowchart TB
   subgraph backend["Backend Spring Boot"]
     account["account<br/>đăng nhập, phân quyền"]
     venue["venue<br/>sinh ghế, chấm điểm ghế"]
-    event["event<br/>sự kiện, suất, giữ ghế, chỉnh sơ đồ"]
+    event["event<br/>sự kiện, suất, hàng chờ, giữ ghế, chỉnh sơ đồ"]
     order["order<br/>đơn, vé, mã QR, soát vé"]
     advisor["advisor<br/>tìm nhóm ghế theo bộ lọc"]
     order --> event
@@ -48,6 +48,8 @@ erDiagram
   events ||--o{ event_sessions : "có suất"
   venues ||--o{ event_sessions : "diễn ở"
   event_sessions ||--o{ session_seats : "mở bán"
+  event_sessions ||--o{ queue_entries : "có hàng chờ"
+  users ||--o{ queue_entries : "xếp hàng"
   seats ||--o{ session_seats : "theo từng suất"
   users |o--o{ session_seats : "đang giữ"
   users ||--o{ orders : "đặt"
@@ -90,6 +92,12 @@ erDiagram
   event_sessions {
     timestamptz starts_at
     text status
+    int max_inside "trống là không có hàng chờ"
+  }
+  queue_entries {
+    bigint place "nhỏ đứng trước"
+    timestamptz seen_at "hỏi lần cuối"
+    timestamptz admitted_until "được chọn ghế tới lúc nào"
   }
   session_seats {
     bigint price "đồng"
@@ -168,3 +176,31 @@ sequenceDiagram
 - Lúc trả tiền cũng khoá theo thứ tự đó, kiểm tra lại ghế còn được giữ, rồi tạo đơn, đổi ghế sang `SOLD` và xuất vé trong một giao dịch. Gửi lại cùng `idempotency_key` thì nhận lại đơn cũ.
 
 Code: `backend/src/main/java/com/seatscape/event/HoldRepository.java` và `order/OrderService.java`.
+
+## Hàng chờ lúc mở bán
+
+Chỉ có ở suất mà quản trị bật. Hình vẽ khi chỉ cho một người vào cùng lúc.
+
+```mermaid
+sequenceDiagram
+  actor A as Người A
+  actor B as Người B
+  participant API as Backend
+  participant DB as PostgreSQL
+
+  A->>API: xếp hàng
+  API->>DB: ghi chỗ của A, khoá dòng của suất, đếm người ở trong: 0
+  API-->>A: được vào, có 10 phút
+  B->>API: xếp hàng
+  API->>DB: ghi chỗ của B, khoá dòng của suất, đếm người ở trong: 1
+  API-->>B: chưa, còn 0 người đứng trước
+  B->>API: giữ ghế luôn
+  API-->>B: 403, chưa tới lượt
+  A->>API: giữ ghế, trả tiền
+  API->>DB: bán ghế và kết thúc lượt của A, cùng một giao dịch
+  Note over B: 4 giây hỏi lại một lần
+  B->>API: tới lượt chưa
+  API-->>B: được vào, trang tự chuyển sang chọn ghế
+```
+
+Code: `backend/src/main/java/com/seatscape/event/QueueRepository.java`. Chỗ chặn nằm ở `HoldRepository.java`.

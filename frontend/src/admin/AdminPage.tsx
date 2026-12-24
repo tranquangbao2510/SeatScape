@@ -56,6 +56,9 @@ export function AdminPage() {
         <Link to="/admin/check-in" className="button">
           Soát vé ở cửa
         </Link>
+        <Link to="/admin/queues" className="button">
+          Hàng chờ
+        </Link>
         <Link to="/admin/staff" className="button">
           Nhân viên soát vé
         </Link>

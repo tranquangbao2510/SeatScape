@@ -148,6 +148,17 @@ textarea:focus-visible,
   outline: none;
 }
 
+/* Hàng chờ */
+.queue-place {
+  margin: 2rem 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+.queue-place strong {
+  font-size: 1.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .site-bar {
   display: flex;
   align-items: center;
