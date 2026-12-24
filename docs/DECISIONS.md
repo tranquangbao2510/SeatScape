@@ -83,7 +83,7 @@ Nguồn: [SMPTE EG 18-1994](https://pub.smpte.org/doc/eg18/19940325-pub/eg0018-1
 
 **C-value theo UNIC, không theo mốc 60, 80, 120 mm ở mục 5.5 của kế hoạch** (Bảo chốt 23/12/2026). UNIC viết riêng cho rạp phim, còn mốc của kế hoạch là mốc hay gặp ở sân vận động. Cách đo của UNIC cũng là cách code đang làm: mắt cao 1,2 m, nhìn tới mép dưới màn hình, đo ở vị trí mắt người hàng trước. Bốn mức của UNIC ứng với 100, từ 60, từ 20 và dưới 20 điểm.
 
-**Bậc của phòng mẫu nâng từ 0,3 m lên 0,5 m** để hợp với mốc UNIC. Với bậc 0,3 m, từ hàng F trở ra sau là không đạt. Với 0,5 m, hàng thấp nhất (J) có 154 mm, tức là mọi hàng đều từ mức chấp nhận được trở lên. Cái giá: phòng dốc hơn. Muốn mọi hàng đạt mức tốt thì bậc phải cao 0,63 m.
+**Bậc của phòng mẫu nâng từ 0,3 m lên 0,5 m** để hợp với mốc UNIC. Với bậc 0,3 m, từ hàng F trở ra sau là không đạt. (Số dưới đây tính khi hàng A cách màn hình 6 m, xem mục cuối.) Với 0,5 m, hàng thấp nhất (J) có 154 mm, tức là mọi hàng đều từ mức chấp nhận được trở lên. Cái giá: phòng dốc hơn. Muốn mọi hàng đạt mức tốt thì bậc phải cao 0,63 m.
 
 **C-value tính tới mép dưới màn hình** và giả định người hàng trước ngồi ngay trước mặt. Vì vậy mọi ghế trong một hàng thẳng có cùng giá trị, và công thức không xét ghế so le hay lối đi phía trước.
 
@@ -115,7 +115,7 @@ Nguồn: [SMPTE EG 18-1994](https://pub.smpte.org/doc/eg18/19940325-pub/eg0018-1
 
 **Điểm cần nhìn trong concert** là vùng rộng 14 m, cao 2 m, cách mép trước sân khấu 2 m, là chỗ nghệ sĩ đứng. Mép dưới của vùng là mặt sân khấu nên C-value trả lời câu "có thấy chân nghệ sĩ không".
 
-**Công thức `concert-1`** nằm trong `scoring/concert.json`:
+**Công thức `concert-1`** nằm trong `scoring/concert.json` (mốc che khuất đã thay bằng `concert-2` ngày 24/12/2026, xem mục cuối):
 
 | Tiêu chí | Trọng số | Mốc và nguồn |
 |---|---|---|
@@ -292,7 +292,7 @@ Các mốc C-value này viết cho sân vận động và mới có nguồn th�
 
 **Giới hạn: 12 khu, 3.000 ghế, cách sân khấu từ 2 m đến 100 m.** Phòng lớn nhất từng đo độ mượt có 2.059 ghế, nên cho nhiều hơn 3.000 là đoán mò. Các con số còn lại tự đặt.
 
-**Nhắc khi có hơn 17 ghế liền nhau,** theo [hướng dẫn sự kiện cộng đồng của City of Wanneroo, Úc](https://www.wanneroo.wa.gov.au/info/20108/public_community_events/372/public_community_events/9). Chỉ nhắc chứ không chặn, vì chưa đối chiếu với quy định của Việt Nam.
+(Đã thay, xem mục cuối.) **Nhắc khi có hơn 17 ghế liền nhau,** theo [hướng dẫn sự kiện cộng đồng của City of Wanneroo, Úc](https://www.wanneroo.wa.gov.au/info/20108/public_community_events/372/public_community_events/9). Chỉ nhắc chứ không chặn, vì chưa đối chiếu với quy định của Việt Nam.
 
 **Ghế gấp đổi từ xanh đen sang xanh dương.** Trong cảnh 3D, xanh đen gần như trùng với màu ghế đã bán.
 
@@ -373,3 +373,19 @@ Các mốc C-value này viết cho sân vận động và mới có nguồn th�
 **Ba ảnh ở trang chủ chụp từ chính cảnh 3D của app,** không mở cảnh 3D thật ở đó, để trang chủ nhẹ. Sửa sân khấu hay ghế ở nhà hát thì chụp lại.
 
 **Phông Phudu cho tiêu đề, Be Vietnam Pro cho chữ thường.** Cả hai có đủ dấu tiếng Việt, giấy phép mở OFL, và nằm trong app chứ không tải từ Google.
+
+## 24/12/2026, sửa theo tài liệu gốc và kết quả đo
+
+Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, chưa đối chiếu bản chính thức.
+
+**Bỏ mốc 60 mm trong điểm che khuất của concert, công thức thành `concert-2`.** Không tìm được tài liệu gốc nào coi 60 mm là mức tối thiểu. Còn lại hai mốc: 90 mm được 70 điểm, 120 mm được 100 điểm. Nguồn: EN 13200-1:2019 và [SG01 của SGSA](https://sgsa.org.uk/wp-content/uploads/2024/01/SG01-Safe-standing-in-seated-areas-July-2022.pdf) cho khán đài, [TCVN 9369:2012](https://datraco.vn/kien-thuc/tcvn-9369-2012-nha-hat-tieu-chuan-thiet-ke.html) cho nhà hát (nâng tia nhìn 12 đến 15 cm). Dưới 90 mm thì điểm giảm đều về 0. Điểm tổng của một ghế tăng nhiều nhất khoảng 1 điểm.
+
+**Hàng A của phòng phim lùi từ 6 m ra 7,2 m.** [TCVN 5577:2012](https://tcvnmienphi.blogspot.com/2015/10/tcvn-55772012-tieu-chuan-quoc-gia-ve.html) đòi hàng đầu cách màn ảnh rộng ít nhất 0,6 lần bề rộng màn, ở đây là 12 m. Cả khu ghế lùi theo nên hàng nào cũng thoáng hơn: hàng J từ 154 lên 178 mm, và tám hàng đầu đều trên mức tốt 200 mm của UNIC. Ghế thấp nhất từ 66 lên 74 điểm. Vẫn chưa đạt mức 0,84 lần của QCVN 01:2013/BVHTTDL, quy chuẩn viết cho rạp chiếu phim 35 mm.
+
+**Nhắc khi dãy ghế dài quá 28 ghế ra được hai đầu, hoặc quá 14 ghế ra được một đầu,** theo TCVN 9369:2012, Bảng 6, mức khe đi 40 cm. Đây là tiêu chuẩn nhà hát, vì không tìm được quy định của Việt Nam riêng cho ghế tạm ngoài trời. App không tự biết đầu hàng có bị chặn hay không, nên người chỉnh phải khai cho từng khu (`rowEnds`). Bỏ trống là ra được cả hai đầu, nên quên khai thì app không nhắc mức 14.
+
+**Sân ngoài trời: hàng phải cách hàng ít nhất 0,9 m,** backend chặn chứ không chỉ nhắc. Ghế gấp sâu khoảng 0,51 m nên còn khe gần 0,4 m. EN 13200-1 đòi ít nhất 0,35 m và khuyên 0,4 m. Mức cũ 0,8 m chỉ còn khe 0,29 m.
+
+**Cho ngồi tách mà vẫn còn nhóm ngồi liền đủ tiền thì đưa nhóm liền trước.** Người dùng cho phép tách chứ không đòi tách. Nhóm tách chỉ còn được đưa ra khi nó rẻ hơn mọi nhóm liền, hoặc khi thiếu nhóm liền để gợi ý thêm. Cái giá: có lúc bỏ qua một nhóm tách nhiều điểm hơn.
+
+**"Khỏi ngước cổ" tính bằng độ ngước, không dùng lại tiêu chí ngước hay cúi của điểm ghế.** Tiêu chí đó cho concert đủ 100 điểm tới tận 10 độ ngước, nên nêu ý này ra cũng không đổi gì. Bây giờ mỗi độ ngước trừ 4 điểm, tới 25 độ là hết, theo mức ngước tối đa của UNIC. Nhìn xuống nhẹ không bị trừ: theo ISO 11226, đầu cúi tới 25 độ là chấp nhận được còn ngửa ra sau thì không (đọc qua [một bài báo trích lại](https://occup-med.biomedcentral.com/articles/10.1186/s12995-020-00286-9/tables/2), chưa đọc bản gốc). Điểm ghế hiện cho mọi người vẫn tính như cũ.

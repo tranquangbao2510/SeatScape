@@ -1,8 +1,31 @@
 # Tiến độ
 
-**Task hiện tại:** nâng cấp giao diện: ghế 3D, sân ngoài trời, trang chỉnh sơ đồ, phần giới hạn số lần gọi, phần sửa lỗi mua vé, phần mua vé thử như khách lạ, phần đo gợi ý ghế và giao diện mới của cả app đã có code, còn phần kiểm tra trên máy Windows. Giao diện mới chờ duyệt rồi mới gộp. T0 đến T9 đã đạt nghiệm thu.
+**Task hiện tại:** nâng cấp giao diện: ghế 3D, sân ngoài trời, trang chỉnh sơ đồ, phần giới hạn số lần gọi, phần sửa lỗi mua vé, phần mua vé thử như khách lạ, phần đo gợi ý ghế, giao diện mới của cả app và sáu chỗ sửa theo tài liệu gốc đã có code, còn phần kiểm tra trên máy Windows. T0 đến T9 đã đạt nghiệm thu.
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
+
+## Sửa theo tài liệu gốc và kết quả đo, 24/12/2026
+
+| Chỗ cũ | Bây giờ |
+|---|---|
+| Điểm che khuất concert có mốc 60 mm không tìm được nguồn | Chỉ còn mốc 90 và 120 mm, công thức `concert-2` |
+| Nhắc khi có hơn 17 ghế liền nhau, theo một thành phố ở Úc | Nhắc khi quá 28 ghế ra được hai đầu, quá 14 ghế ra được một đầu, theo TCVN 9369. Trang chỉnh sơ đồ có thêm mục "Hai đầu hàng" |
+| Sân ngoài trời cho hàng cách hàng 0,8 m | Ít nhất 0,9 m |
+| Hàng A phòng phim cách màn hình 6 m | 7,2 m, đúng mức của TCVN 5577 |
+| Cho ngồi tách thì khoảng một nửa số lần app đưa nhóm tách dù còn nhóm liền | Còn nhóm liền đủ tiền thì luôn đưa nhóm liền trước |
+| "Khỏi ngước cổ" không có tác dụng ở nhà hát | Ghế gợi ý ở nhà hát từ phải ngước 8,1 độ còn 0,2 độ |
+
+Lý do và nguồn: mục cuối của [DECISIONS.md](DECISIONS.md). Số đo lại: [danh-gia-goi-y.md](danh-gia-goi-y.md).
+
+Test: 251 test backend, 201 test giao diện, 32 test trên trình duyệt, chạy qua trên máy cloud (Linux) với backend và PostgreSQL thật. Không đổi database. Bật lại backend là ghế phòng phim tự dời và mọi phòng được chấm điểm lại, vé đã mua vẫn còn nguyên mã ghế.
+
+**Chưa làm:**
+- Các tiêu chuẩn mới đọc qua bản chữ trên web, chưa đối chiếu bản chính thức.
+- Chưa chạy trên máy Windows, chưa có ChatGPT và Gemini soi chéo.
+
+**Biết trước, chưa xử lý:**
+- App không tự nhận ra đầu hàng bị khu khác chặn. Người chỉnh phải tự khai.
+- Phòng phim vẫn chưa đạt mức 0,84 lần bề rộng màn của QCVN 01:2013/BVHTTDL.
 
 ## Hồ sơ dự án, 24/12/2026
 
@@ -49,7 +72,7 @@ So gợi ý của app với chọn ngẫu nhiên và chọn ghế rẻ nhất, c
 
 App chọn ghế theo chính điểm này nên có lợi sẵn. Điểm cao chưa chứng minh là người xem thích hơn.
 
-**Lộ ra khi đo, chưa sửa:**
+**Lộ ra khi đo** (hai chỗ đầu đã sửa cùng ngày, số ở mục này là của lần đo đầu):
 - Ưu tiên "Đỡ mỏi cổ" không làm đổi kết quả ở rạp phim và nhà hát.
 - Cho ngồi tách thì khoảng một nửa số lần app đưa nhóm tách đứng đầu dù vẫn còn nhóm ngồi liền đủ tiền mua.
 - Ở rạp phim, chỉ 15% ghế app chọn đạt mức che khuất tốt của UNIC, chọn ngẫu nhiên là 62%.
@@ -159,7 +182,7 @@ Test: 214 test backend, 162 test giao diện, 28 test trên trình duyệt, ch�
 - Chỉ đặt được một giá cho mỗi khu, chưa đặt riêng cho từng hàng.
 - Sơ đồ dùng chung cho mọi suất sắp diễn ở sân đó, chưa có sơ đồ riêng cho từng đêm.
 - Dời ghế đã bán thì người mua không nhận được thông báo nào.
-- Mức nhắc 17 ghế liền nhau lấy từ hướng dẫn của một thành phố ở Úc, chưa đối chiếu với quy định của Việt Nam. Nó chỉ nhắc, không chặn.
+- (Đã sửa cùng ngày, xem mục đầu.) Mức nhắc 17 ghế liền nhau lấy từ hướng dẫn của một thành phố ở Úc, chưa đối chiếu với quy định của Việt Nam. Nó chỉ nhắc, không chặn.
 
 ## Ghế 3D mới, 24/12/2026
 
@@ -359,7 +382,7 @@ Test: 60 test backend, 37 test giao diện, 11 test trên trình duyệt, chạy
 | Hàng đầu xử lý đúng | Hàng đầu của mỗi khu không có C-value và được 100 điểm che khuất |
 | Điểm luôn từ 0 đến 100 | Test các vị trí vô lý như cách 5 km hay cao 300 m, và ràng buộc CHECK trong database |
 
-Phòng hiện tại: thấp nhất 66 điểm (A1, A15), cao nhất 99 điểm (G8).
+Phòng lúc đó: thấp nhất 66 điểm (A1, A15), cao nhất 99 điểm (G8). Từ khi hàng A lùi ra 7,2 m: thấp nhất 74 (A1, A15), cao nhất 100 (F8, G8, H8).
 
 Test: 44 test backend, 30 test giao diện, 8 test trên trình duyệt, chạy qua trên máy Windows với backend thật.
 

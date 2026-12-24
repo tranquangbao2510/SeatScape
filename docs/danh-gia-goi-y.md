@@ -2,36 +2,50 @@
 
 Bảng số liệu đầy đủ: [danh-gia-goi-y-bang.md](danh-gia-goi-y-bang.md). Dữ liệu thô: [danh-gia-goi-y.csv.gz](danh-gia-goi-y.csv.gz). Chương trình đo: `backend/src/test/java/com/seatscape/advisor/SeatAdvisorEvaluation.java`.
 
-Phần "Cách đo" và "Giới hạn" được viết và commit trước khi xem kết quả, trừ hai ý có ghi rõ là thêm sau.
+**Đây là lần đo thứ hai.** Lần đầu lộ ra hai chỗ yếu của thuật toán. Thuật toán, công thức concert và vị trí ghế phòng phim đã được sửa sau khi xem kết quả đó, nên lần này đo trên các phòng giả lập mới (đổi seed). Cách đo giữ như cũ, chỉ thêm cột "Phải ngước". Seed và cột đó được commit trước khi sửa thuật toán. Số liệu lần đầu nằm trong lịch sử Git, commit `21c8180`.
 
 ## Kết quả
 
-Đo ngày 24/12/2026, 300 phòng giả lập, 8.100 tình huống. Chạy lại ra đúng từng byte. Bảng dưới là trường hợp phải ngồi liền nhau, không nêu ý thích, trung bình trên mọi mức kín chỗ, ngân sách và số người.
+Đo ngày 24/12/2026, 300 phòng giả lập, 8.100 tình huống. Bảng dưới là trường hợp phải ngồi liền nhau, không nêu ý thích, trung bình trên mọi mức kín chỗ, ngân sách và số người.
 
 | Cách chọn | Rạp Sao Đêm | Nhà hát Sóng Đêm | Sân Bến Gió |
 |---|---|---|---|
-| App: hợp ý nhất | **93,1** điểm, 98 nghìn | **81,9** điểm, 959 nghìn | **86,0** điểm, 915 nghìn |
-| App: đáng tiền nhất | 92,3 điểm, 92 nghìn | 78,7 điểm, 748 nghìn | 84,1 điểm, 723 nghìn |
-| App: rẻ nhất | 91,7 điểm, 90 nghìn | 73,3 điểm, 452 nghìn | 74,5 điểm, 510 nghìn |
-| Ngẫu nhiên | 83,9 điểm, 93 nghìn | 66,1 điểm, 610 nghìn | 68,9 điểm, 651 nghìn |
-| Ngẫu nhiên, cùng giá với hợp ý nhất | 85,7 điểm, 98 nghìn | 70,8 điểm, 959 nghìn | 74,2 điểm, 915 nghìn |
-| Rẻ nhất, bốc thăm | 82,5 điểm, 90 nghìn | 63,8 điểm, 452 nghìn | 64,2 điểm, 510 nghìn |
+| App: hợp ý nhất | **96,5** điểm, 98 nghìn | **82,1** điểm, 958 nghìn | **86,3** điểm, 909 nghìn |
+| App: đáng tiền nhất | 96,0 điểm, 91 nghìn | 78,9 điểm, 763 nghìn | 84,4 điểm, 719 nghìn |
+| App: rẻ nhất | 95,7 điểm, 90 nghìn | 73,2 điểm, 455 nghìn | 76,0 điểm, 510 nghìn |
+| Ngẫu nhiên | 88,3 điểm, 93 nghìn | 66,6 điểm, 607 nghìn | 69,5 điểm, 662 nghìn |
+| Ngẫu nhiên, cùng giá với hợp ý nhất | 89,8 điểm, 98 nghìn | 71,0 điểm, 958 nghìn | 74,6 điểm, 909 nghìn |
+| Rẻ nhất, bốc thăm | 87,1 điểm, 90 nghìn | 63,9 điểm, 455 nghìn | 64,9 điểm, 510 nghìn |
 
 **App hơn ở đâu:**
 
-- **Cùng số tiền thì app vẫn hơn 7,4 tới 11,8 điểm.** Vậy phần hơn không chỉ do trả nhiều tiền hơn. Với người muốn rẻ nhất, app tìm được chỗ cùng giá mà hơn 9 tới 10 điểm.
-- **Theo số đo thật, lợi rõ nhất là ngồi gần trục giữa.** Độ lệch trục giảm từ 17,7 xuống 6,7 độ ở rạp phim, từ 39,5 xuống 12,7 độ ở nhà hát, từ 15,8 xuống 12,6 độ ở sân ngoài trời (so với ngẫu nhiên). Ở hai nơi diễn nhạc, app còn gần sân khấu hơn 9 tới 12 mét, nhưng một phần nhờ vé đắt hơn: cùng giá thì chỉ gần hơn 2 tới 3 mét.
-- **Phòng kín 90% app vẫn hơn** ngẫu nhiên 10 điểm ở rạp phim và 13 điểm ở hai nơi kia.
-- **Nêu ý thích gần, xa, giữa phòng, gần trục, ít bị che thì được đúng thứ đó.** Ví dụ ở nhà hát, "ngồi gần" ra trung bình 10,1 m, "ngồi xa" ra 38,8 m.
+- **Cùng số tiền thì app vẫn hơn 6,7 tới 11,7 điểm.** Vậy phần hơn không chỉ do trả nhiều tiền hơn. Với người muốn rẻ nhất, app tìm được chỗ cùng giá mà hơn 9 tới 11 điểm.
+- **Theo số đo thật, lợi rõ nhất là ngồi gần trục giữa.** Độ lệch trục giảm từ 15,8 xuống 6,0 độ ở rạp phim, từ 38,0 xuống 12,6 độ ở nhà hát, từ 16,0 xuống 12,5 độ ở sân ngoài trời (so với ngẫu nhiên). Ở hai nơi diễn nhạc, app còn gần sân khấu hơn 9 tới 11 mét, nhưng một phần nhờ vé đắt hơn: cùng giá thì chỉ gần hơn 2 tới 3 mét.
+- **Phòng kín 90% app vẫn hơn** ngẫu nhiên 9 điểm ở rạp phim, 12 tới 13 điểm ở hai nơi kia.
+- **Nêu ý thích gần, xa, giữa phòng, gần trục, ít bị che thì được đúng thứ đó.** Ví dụ ở nhà hát, "ngồi gần" ra trung bình 9,8 m, "ngồi xa" ra 38,8 m.
+
+**Trước và sau khi sửa thuật toán.** App cũ và app mới chạy trên cùng các phòng giả lập mới. App mới có cả các thay đổi về công thức concert và vị trí ghế phòng phim.
+
+| Đo gì | Nơi diễn | App cũ | App mới |
+|---|---|---|---|
+| Còn nhóm liền đủ tiền mà "hợp ý nhất" lại là nhóm tách | Rạp phim | 56% | 0% |
+| | Nhà hát | 47% | 0% |
+| | Sân ngoài trời | 49% | 0% |
+| Nêu "đỡ mỏi cổ" thì còn phải ngước bao nhiêu | Rạp phim | 0,0 độ | 0,0 độ |
+| | Nhà hát | 8,1 độ | 0,2 độ |
+| | Sân ngoài trời | 7,4 độ | 5,6 độ |
+
+**Cái giá của hai chỗ sửa này:**
+
+- **Ưu tiên ngồi liền thì có lúc bỏ qua chỗ nhiều điểm hơn.** Khi được ngồi tách, điểm trung bình của "hợp ý nhất" ở nhà hát giảm từ 83,3 xuống 80,6, giá mỗi vé cũng giảm từ 1,014 triệu xuống 927 nghìn. Ở sân ngoài trời giảm từ 86,7 xuống 83,5 điểm.
+- **Đỡ mỏi cổ ở nhà hát nghĩa là lùi khỏi hàng đầu,** thường là lên khán đài. Điểm trung bình giảm từ 93,4 xuống 81,2.
+- **Ở rạp phim, nêu "đỡ mỏi cổ" vẫn ra kết quả như không nêu,** nhưng không phải lỗi: ghế app chọn vốn đã không phải ngước, trung bình 0,0 độ.
 
 **Kết quả không đẹp:**
 
-- **"Hợp ý nhất" đắt hơn hẳn khi không đặt ngân sách.** Ở nhà hát là 1,585 triệu mỗi vé, chọn ngẫu nhiên trung bình 746 nghìn. "Đáng tiền nhất" cũng còn 1,337 triệu.
-- **Ở rạp phim, app thua ngẫu nhiên về độ thoáng tầm nhìn.** Chỉ 15% ghế app chọn đạt mức tốt 200 mm của UNIC, ngẫu nhiên là 62%. Trong phòng này chỉ các hàng A tới F đạt mức đó, mà app hay chọn hàng G và I vì cỡ màn hình vừa mắt hơn. Mọi hàng đều trên 150 mm, mức UNIC coi là chấp nhận được.
-- **Ưu tiên "Đỡ mỏi cổ" không có tác dụng ở rạp phim và nhà hát:** nêu hay không nêu ra số đo như nhau. Ở nhà hát và sân ngoài trời, ghế app chọn còn phải ngước hoặc cúi nhiều hơn ngẫu nhiên khoảng 3 tới 4 độ, vì ngồi gần sân khấu hơn. Công thức concert cho đủ 100 điểm từ cúi 15 độ tới ngước 10 độ nên trong khoảng đó nó không phân biệt.
-- **Cho phép ngồi tách thì app tách nhóm hơi dễ.** Khoảng một nửa số lần vẫn còn nhóm ngồi liền đủ tiền mua mà "hợp ý nhất" lại là nhóm tách, đổi lấy 4 tới 8 điểm. App có xét ngồi liền nhưng chỉ khi hai nhóm bằng điểm nhau. Bù lại, nhóm tách vẫn quây gần nhau: hai người xa nhất cách trung bình khoảng 4 m, ngẫu nhiên là 10 tới 38 m.
-
-Chưa sửa gì trong thuật toán hay công thức theo các kết quả này. Sửa rồi đo lại trên chính các phòng này thì phải ghi rõ là đã xem đề.
+- **"Hợp ý nhất" đắt hơn hẳn khi không đặt ngân sách.** Ở nhà hát là 1,573 triệu mỗi vé, chọn ngẫu nhiên trung bình 731 nghìn. "Đáng tiền nhất" cũng còn 1,365 triệu.
+- **Ở rạp phim, app vẫn thua ngẫu nhiên về độ thoáng tầm nhìn.** 37% ghế app chọn đạt mức tốt 200 mm của UNIC, ngẫu nhiên là 73%. Hai hàng I và J chưa đạt mức đó, mà app hay chọn các hàng này khi cần vé rẻ, vì cỡ màn hình ở đó vừa mắt hơn các hàng đầu cùng giá. Mọi hàng đều trên 175 mm, UNIC coi từ 150 mm là chấp nhận được.
+- **Rạp phim điểm cao lên phần lớn nhờ lùi hàng ghế, không phải nhờ thuật toán.** Chọn ngẫu nhiên cũng tăng từ 83,6 lên 88,3 điểm.
 
 ## Cách đo
 
@@ -69,20 +83,21 @@ Chưa sửa gì trong thuật toán hay công thức theo các kết quả này.
 |---|---|
 | Điểm trung bình, điểm ghế kém nhất | Có. App chọn ghế theo chính điểm này nên có lợi sẵn |
 | Khoảng cách, góc nhìn màn hình, độ lệch trục, độ ngước hoặc cúi | Một phần. Đây là số đo thật, không qua trọng số, nhưng công thức cũng dùng chúng làm đầu vào |
-| Ghế thấy rõ: tia nhìn cao hơn đầu người phía trước ít nhất 200 mm ở rạp phim (mức tốt của UNIC), 90 mm ở concert (EN 13200-1) | Một phần, như trên. Mốc lấy từ tài liệu |
+| Ghế thấy rõ: tia nhìn cao hơn đầu người phía trước ít nhất 200 mm ở rạp phim (mức tốt của UNIC), 90 mm ở concert (EN 13200-1, đọc qua bản đăng trên web) | Một phần, như trên. Mốc lấy từ tài liệu |
 | Giá vé, nhóm có ngồi liền không, hai người xa nhau nhất bao nhiêu mét | Không |
 
-**Nhóm tách không cần thiết** (thêm sau khi xem kết quả). Khi được ngồi tách, đếm xem bao nhiêu lần vẫn còn nhóm ngồi liền đủ tiền mua mà lựa chọn "hợp ý nhất" lại là nhóm tách.
+**Nhóm tách không cần thiết** (thêm sau khi xem kết quả lần đầu). Khi được ngồi tách, đếm xem bao nhiêu lần vẫn còn nhóm ngồi liền đủ tiền mua mà lựa chọn "hợp ý nhất" lại là nhóm tách.
 
-**Có nêu ý thích.** Đo riêng với 2 người ngồi liền, không giới hạn ngân sách. Mỗi lần nêu một ý thích, rồi xem đúng số đo của ý thích đó. Có thêm cách "app, không nêu ý thích" để xem bộ lọc có tác dụng thật không.
+**Có nêu ý thích.** Đo riêng với 2 người ngồi liền, không giới hạn ngân sách. Mỗi lần nêu một ý thích, rồi xem đúng số đo của ý thích đó. Có thêm cách "app, không nêu ý thích" để xem bộ lọc có tác dụng thật không. Riêng "đỡ mỏi cổ" xem ba số: độ ngước (nhìn ngang hay nhìn xuống tính là 0), độ ngước hoặc cúi, và điểm trung bình.
 
 ## Giới hạn
 
+- **Thuật toán đã được sửa sau khi xem kết quả lần đầu.** Đổi seed thì ghế đã bán khác đi, nhưng vẫn là ba phòng đó và cách giả lập đó. Số lần hai vì vậy không phải bằng chứng độc lập.
 - **Điểm cao không có nghĩa là người xem thích hơn.** Trọng số và mốc điểm là do dự án tự chọn. Hơn về điểm chỉ chứng tỏ thuật toán tìm đúng thứ công thức muốn. Muốn biết công thức có hợp ý người thật không thì phải khảo sát người thật.
 - **Hai cách so sánh đều đơn giản.** Người mua thật thường nhìn sơ đồ rồi chọn chỗ giữa phòng, khó hơn bốc thăm nhiều. Phần đo này không có cách nào giống vậy.
 - **Ghế đã bán là giả lập,** chưa có dữ liệu bán vé thật.
 - **Chỉ có ba phòng và ba bảng giá,** đều do dự án tự đặt. Phòng khác có thể ra số khác.
 - **Số trung bình phụ thuộc cách trộn tình huống.** Mỗi mức kín chỗ, số người, ngân sách được tính ngang nhau, ngoài đời thì không vậy. Nên xem bảng chia theo từng trường hợp.
-- **Đừng so các mức kín chỗ với nhau** (thêm sau khi xem kết quả). Phòng càng kín thì càng nhiều tình huống không có nhóm ghế nào và bị bỏ, phần còn lại là các tình huống dễ hơn. Vì vậy nhà hát kín 90% có điểm cao hơn kín 70%. So các cách chọn trong cùng một mức thì vẫn đúng.
+- **Đừng so các mức kín chỗ với nhau** (thêm sau khi xem kết quả lần đầu). Phòng càng kín thì càng nhiều tình huống không có nhóm ghế nào và bị bỏ, phần còn lại là các tình huống dễ hơn. Vì vậy nhà hát kín 90% có điểm cao hơn kín 70%. So các cách chọn trong cùng một mức thì vẫn đúng.
 - **Rạp phim chỉ có hai mức giá,** nên khi ngồi liền thì ngân sách "vừa phải" và "chỉ đủ ghế rẻ nhất" là như nhau.
 - **Không đo phần AI đọc câu,** phần đó ở [danh-gia-ai.md](danh-gia-ai.md). Ở đây bộ lọc được điền sẵn cho đúng.

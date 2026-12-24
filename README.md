@@ -10,11 +10,11 @@
 
 ## Làm được gì
 
-**Thấy trước góc nhìn từ mọi ghế.** Cùng một phòng phim, ghế G8 được 99 điểm, ghế A1 được 66 điểm. Điểm tính từ khoảng cách hoặc cỡ màn hình, độ lệch, độ ngước và độ che khuất, luôn kèm lý do.
+**Thấy trước góc nhìn từ mọi ghế.** Cùng một phòng phim, ghế G8 được 100 điểm, ghế A1 được 74 điểm. Điểm tính từ khoảng cách hoặc cỡ màn hình, độ lệch, độ ngước và độ che khuất, luôn kèm lý do.
 
-| Ghế G8, 99 điểm | Ghế A1, 66 điểm |
+| Ghế G8, 100 điểm | Ghế A1, 74 điểm |
 |---|---|
-| ![Màn hình nhìn từ ghế G8, chính giữa](docs/anh/rap-g8.jpg) | ![Màn hình nhìn từ ghế A1, xiên và tràn khung](docs/anh/rap-a1.jpg) |
+| ![Màn hình nhìn từ ghế G8, chính giữa](docs/anh/rap-g8.jpg) | ![Màn hình nhìn từ ghế A1, xiên hẳn về một bên](docs/anh/rap-a1.jpg) |
 
 **Sơ đồ 2D dùng chung dữ liệu với phòng 3D,** tô màu theo giá hoặc theo điểm, chọn ghế được chỉ bằng bàn phím.
 
@@ -75,8 +75,8 @@ Backend sinh ghế từ một file cấu hình, chấm điểm rồi lưu vào d
 | Một yêu cầu trả tiền gửi 200 lần cùng lúc | 1 đơn | Như trên |
 | Độ mượt cảnh 3D, 2.059 ghế | 60 FPS, chạm trần của màn hình 60 Hz | Laptop Ryzen 5 3450U, đồ hoạ tích hợp, 1920 x 1080, đo với **mẫu ghế cũ** |
 | AI hiểu câu tiếng Việt | Đo hai lần: 58 rồi 59 trên 60 câu đúng hết mọi trường | `gemini-3.5-flash-lite`. Câu do ChatGPT và Gemini viết. [Chi tiết](docs/danh-gia-ai.md) |
-| Điểm ghế app gợi ý so với chọn ngẫu nhiên cùng giá | Hơn 7,4 đến 11,8 điểm trên 100 | 300 phòng giả lập, nhóm ngồi liền. [Chi tiết](docs/danh-gia-goi-y.md) |
-| Test tự động | 245 test backend, 198 test giao diện, 32 test trên trình duyệt đều qua | Chạy trên Linux ngày 24/12/2026 |
+| Điểm ghế app gợi ý so với chọn ngẫu nhiên cùng giá | Hơn 6,7 đến 11,7 điểm trên 100 | 300 phòng giả lập, nhóm ngồi liền. [Chi tiết](docs/danh-gia-goi-y.md) |
+| Test tự động | 251 test backend, 201 test giao diện, 32 test trên trình duyệt đều qua | Chạy trên Linux ngày 24/12/2026 |
 
 **Đọc các số này cần nhớ:**
 
