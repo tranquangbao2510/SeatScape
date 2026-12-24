@@ -31,9 +31,12 @@ function check(email: string, password: string, isNew: boolean): Problems {
 /** Kèm theo khi đổi giữa hai trang, để khỏi gõ lại email. */
 type FormState = CameFrom & { email?: string }
 
-function explain(error: unknown): string {
+function explain(error: unknown, isNew: boolean): string {
   if (error instanceof ApiError && error.status === 429) {
-    return `Đã nhập sai mật khẩu quá nhiều lần. Hãy thử lại sau ${formatWait(error.retryAfter)}.`
+    const reason = isNew
+      ? 'Có quá nhiều tài khoản vừa được tạo từ mạng này'
+      : 'Đã nhập sai mật khẩu quá nhiều lần'
+    return `${reason}. Hãy thử lại sau ${formatWait(error.retryAfter)}.`
   }
   const status = error instanceof ApiError ? error.status : null
   if (status === 401) return 'Email hoặc mật khẩu không đúng.'
@@ -76,7 +79,7 @@ export function AccountForm({ mode }: { mode: 'login' | 'register' }) {
       if (isNew) await register(email.trim(), password)
       setAccount(await logIn(email.trim(), password))
     } catch (e) {
-      setError(explain(e))
+      setError(explain(e, isNew))
       setIsSending(false)
     }
   }
