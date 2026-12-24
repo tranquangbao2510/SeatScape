@@ -1,4 +1,4 @@
-import type { SeatingPlan, Section } from './plan'
+import type { RowEnds, SeatingPlan, Section } from './plan'
 
 /** Các ô số của một khu, giữ nguyên chữ người dùng gõ để gõ dở vẫn không mất. */
 export type ZoneNumbers = {
@@ -16,7 +16,12 @@ export type ZoneNumbers = {
   riserHeight: string
 }
 
-export type ZoneForm = ZoneNumbers & { key: number; shape: Section['shape']; name: string }
+export type ZoneForm = ZoneNumbers & {
+  key: number
+  shape: Section['shape']
+  name: string
+  rowEnds: RowEnds
+}
 
 export type FieldName = keyof ZoneNumbers | 'name'
 
@@ -53,7 +58,7 @@ export const FIELDS: Field[] = [
     shape: 'STRAIGHT',
   },
   { name: 'seatSpacing', label: 'Ghế cách ghế (m)', min: 0.5, max: 2, step: 0.05, isDetail: true },
-  { name: 'rowDepth', label: 'Hàng cách hàng (m)', min: 0.8, max: 3, step: 0.05, isDetail: true },
+  { name: 'rowDepth', label: 'Hàng cách hàng (m)', min: 0.9, max: 3, step: 0.05, isDetail: true },
   { name: 'aisleWidth', label: 'Lối đi rộng (m)', min: 1, max: 5, step: 0.1, isDetail: true },
   { name: 'firstRowY', label: 'Hàng đầu cao (m)', min: 0, max: 10, step: 0.1, isDetail: true },
   {
@@ -79,6 +84,7 @@ const NEW_ZONE: Omit<ZoneForm, 'key' | 'name' | 'distance'> = {
   aisleWidth: '1.5',
   firstRowY: '0',
   riserHeight: '0',
+  rowEnds: 'OPEN',
 }
 
 /** Chia hàng ghế thành các dãy đều nhau, cân hai bên. Trả về số ghế đứng ngay trước mỗi lối đi. */
@@ -106,6 +112,7 @@ export function toForms({ sections, prices }: SeatingPlan): ZoneForm[] {
       aisleWidth: String(section.aisleWidth),
       firstRowY: String(section.firstRowY),
       riserHeight: String(section.riserHeight),
+      rowEnds: section.rowEnds,
     }
     return section.shape === 'STRAIGHT'
       ? {
@@ -192,6 +199,7 @@ export function toPlan(zones: ZoneForm[]): SeatingPlan {
       riserHeight: Number(zone.riserHeight),
       seatSpacing: Number(zone.seatSpacing),
       aisleWidth: Number(zone.aisleWidth),
+      rowEnds: zone.rowEnds,
     }
     const aisles = Number(zone.aisles)
     if (zone.shape === 'ARC') {

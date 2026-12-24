@@ -157,6 +157,56 @@ class SeatAdvisorTest {
     return advise(room, Set.of(), wishes).options().getFirst().seatIds().getFirst();
   }
 
+  /** Điểm ghế coi ngước nhẹ và nhìn xuống nhẹ là như nhau, còn ai nêu "khỏi ngước cổ" thì không. */
+  @Test
+  void whoeverMindsTheirNeckGetsASeatThatDoesNotLookUp() {
+    List<OfferedSeat> room = List.of(tilted(1, "A", 10, 60), tilted(2, "B", -10, 50));
+
+    assertThat(advise(room, Set.of(), together(1)).options().getFirst().seatIds())
+        .containsExactly(1L);
+    assertThat(bestSeatFor(room, Priority.EASY_ON_NECK)).isEqualTo(2);
+  }
+
+  private static OfferedSeat tilted(long id, String row, double elevation, int score) {
+    return new OfferedSeat(id, "MAIN", row, 1, 1, 0, 0, id, 1, id, elevation, score, 100, 100, 100);
+  }
+
+  /** Hai ghế 100 điểm nằm hai bên lối đi, còn ghế liền nhau chỉ được 60. */
+  @Test
+  void maySplitButStillGetsSeatsTogetherWhenThereAreAny() {
+    int[] scores = {0, 60, 100, 100, 60, 0, 0, 0, 0, 0};
+    List<OfferedSeat> room = room(row(scores, 100_000));
+
+    List<Option> options = advise(room, Set.of(), split(2)).options();
+
+    assertThat(options).allMatch(Option::together);
+    assertThat(options.getFirst().reasons())
+        .contains(Reason.BEST_VIEW, Reason.BEST_VALUE, Reason.CHEAPEST);
+
+    // Hết ghế liền nhau thì mới tới lượt nhóm tách.
+    Option apart = advise(room, Set.of(2L, 5L, 7L, 9L), split(2)).options().getFirst();
+    assertThat(apart.seatIds()).containsExactly(3L, 4L);
+    assertThat(apart.together()).isFalse();
+  }
+
+  @Test
+  void splittingIsStillOfferedWhenItIsCheaper() {
+    long[] prices = {200, 200, 100, 100, 200, 200, 200, 200, 200, 200};
+    List<OfferedSeat> room = room(row(80, prices));
+
+    List<Option> options = advise(room, Set.of(), split(2)).options();
+
+    assertThat(options.getFirst().together()).isTrue();
+    assertThat(options)
+        .filteredOn(option -> option.reasons().contains(Reason.CHEAPEST))
+        .singleElement()
+        .satisfies(option -> {
+          assertThat(option.seatIds()).containsExactly(3L, 4L);
+          assertThat(option.total()).isEqualTo(200);
+          assertThat(option.together()).isFalse();
+        });
+  }
+
   @Test
   void aGroupThatMaySplitStaysCloseTogether() {
     List<OfferedSeat> room = room(row(80, 100_000), row(80, 100_000));
@@ -260,11 +310,16 @@ class SeatAdvisorTest {
         assertThat(advice.options().stream().flatMap(option -> option.reasons().stream()))
             .contains(Reason.BEST_VIEW, Reason.BEST_VALUE, Reason.CHEAPEST);
       }
-      if (together && !possible.isEmpty()) checkBestOfAll(room, advice, possible, wishes);
+      List<List<OfferedSeat>> unbroken =
+          possible.stream().filter(seats -> new SeatGroup(seats, 0).isTogether()).toList();
+      if (!unbroken.isEmpty()) checkBestOfAll(room, advice, unbroken, wishes);
     }
   }
 
-  /** Ngồi liền nhau thì đẹp nhất và đáng tiền nhất cũng phải đúng là nhất, không chỉ gần đúng. */
+  /**
+   * Còn nhóm liền nhau thì đẹp nhất và đáng tiền nhất phải đúng là nhất trong các nhóm đó, kể cả
+   * khi được ngồi tách.
+   */
   private static void checkBestOfAll(
       List<OfferedSeat> room,
       SeatAdvice advice,
@@ -404,6 +459,7 @@ class SeatAdvisorTest {
                 5 + i,
                 rows[i].prices()[number - 1],
                 5 + i,
+                0,
                 score,
                 score,
                 score,
@@ -416,6 +472,6 @@ class SeatAdvisorTest {
   private static OfferedSeat single(
       long id, String row, int offAxisScore, int elevationScore, int cValueScore) {
     return new OfferedSeat(
-        id, "MAIN", row, 1, 1, 0, 0, id, 1, id, 50, offAxisScore, elevationScore, cValueScore);
+        id, "MAIN", row, 1, 1, 0, 0, id, 1, id, 0, 50, offAxisScore, elevationScore, cValueScore);
   }
 }

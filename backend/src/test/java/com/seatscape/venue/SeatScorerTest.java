@@ -40,7 +40,7 @@ class SeatScorerTest {
 
   private static Section oneRow(int seats, double spacing, double y, double z) {
     return new StraightSection(
-        "MAIN", SeatType.ROCKER, 1, seats, y, z, 0, 1, 0, spacing, List.of(), 1.2);
+        "MAIN", SeatType.ROCKER, 1, seats, y, z, 0, 1, 0, spacing, List.of(), 1.2, RowEnds.OPEN);
   }
 
   @Test
@@ -79,7 +79,7 @@ class SeatScorerTest {
   void measuresHowFarTheSightlineClearsTheHeadInFront(double riser, int cValueMm, int score) {
     var twoRows =
         new StraightSection(
-            "MAIN", SeatType.ROCKER, 2, 1, 0, 6, 0, 1.5, riser, 0.6, List.of(), 1.2);
+            "MAIN", SeatType.ROCKER, 2, 1, 0, 6, 0, 1.5, riser, 0.6, List.of(), 1.2, RowEnds.OPEN);
     SeatView second = scoreBeforeEyeLevelScreen(twoRows).getLast();
 
     assertThat(second.cValueMm()).isEqualTo(cValueMm);
@@ -89,8 +89,10 @@ class SeatScorerTest {
   /** Sàn phẳng một hàng rộng 3 m ở cách sân khấu 8 m, khán đài nửa vòng tròn bán kính 18 m. */
   private static LayoutConfig floorAndStand() {
     return LayoutGeneratorTest.concert(
-        new StraightSection("Sàn", SeatType.ROCKER, 1, 5, 0, 8, 0, 1, 0, 0.6, List.of(), 1.2),
-        new ArcSection("Tầng 1", SeatType.ROCKER, 2, 0.3, 18, 2, 0.4, 180, 1, 0.6, 1.2));
+        new StraightSection(
+            "Sàn", SeatType.ROCKER, 1, 5, 0, 8, 0, 1, 0, 0.6, List.of(), 1.2, RowEnds.OPEN),
+        new ArcSection(
+            "Tầng 1", SeatType.ROCKER, 2, 0.3, 18, 2, 0.4, 180, 1, 0.6, 1.2, RowEnds.OPEN));
   }
 
   @Test
@@ -119,9 +121,11 @@ class SeatScorerTest {
     // Điểm cần thấy cao 0,7 m, thấp hơn mắt người ở sàn 0,5 m. Khu sau cao hơn 0,5 m, cách 16 m.
     // Hàng gần nhất (cách 14 m): 14 / 16 * 1 - 0,5 = 0,375 m, hàng đầu (cách 5 m): 5 / 16 - 0,5.
     var front =
-        new StraightSection("Trước", SeatType.ROCKER, 10, 1, 0, 5, 0, 1, 0, 0.6, List.of(), 1.2);
+        new StraightSection(
+            "Trước", SeatType.ROCKER, 10, 1, 0, 5, 0, 1, 0, 0.6, List.of(), 1.2, RowEnds.OPEN);
     var back =
-        new StraightSection("Sau", SeatType.ROCKER, 1, 1, 0.5, 16, 0, 1, 0, 0.6, List.of(), 1.2);
+        new StraightSection(
+            "Sau", SeatType.ROCKER, 1, 1, 0.5, 16, 0, 1, 0, 0.6, List.of(), 1.2, RowEnds.OPEN);
     var layout =
         new LayoutConfig(
             1,
@@ -140,7 +144,7 @@ class SeatScorerTest {
     // Hàng B: 5,1 / 6,4 * (0,3 + 0,5) - 0,5 = 0,1375 m, máy tính ra 0,13749999999999994.
     var twoRows =
         new StraightSection(
-            "MAIN", SeatType.ROCKER, 2, 1, 0, 5.1, 0, 1.3, 0.3, 0.6, List.of(), 1.2);
+            "MAIN", SeatType.ROCKER, 2, 1, 0, 5.1, 0, 1.3, 0.3, 0.6, List.of(), 1.2, RowEnds.OPEN);
     var layout =
         new LayoutConfig(
             1, VenueType.CINEMA, false, 1.2, new Focus(0, 3.2, 0, 12, 5), null, List.of(twoRows));
@@ -151,7 +155,8 @@ class SeatScorerTest {
   @Test
   void countsBothPlacesWhereASightlineCrossesACurvedRow() {
     // Tia từ (-6; 6) tới (8; 0) cắt vòng tròn bán kính 5 m hai lần, ở 26% và 77% đường đi.
-    var ring = new ArcSection("Vòng", SeatType.ROCKER, 1, 0, 5, 1, 0, 180, 1, 0.6, 1.2);
+    var ring =
+        new ArcSection("Vòng", SeatType.ROCKER, 1, 0, 5, 1, 0, 180, 1, 0.6, 1.2, RowEnds.OPEN);
     double[] crossings =
         SeatRow.of(ring, 0).crossings(new SeatRow.Point(-6, 6), new SeatRow.Point(8, 0)).toArray();
 
@@ -164,7 +169,8 @@ class SeatScorerTest {
   void measuresCurvedRowsAlongTheSightline() {
     LayoutConfig layout =
         LayoutGeneratorTest.concert(
-            new ArcSection("Vòng", SeatType.ROCKER, 2, 0.3, 18, 2, 0.4, 90, 1, 0.6, 1.2));
+            new ArcSection(
+                "Vòng", SeatType.ROCKER, 2, 0.3, 18, 2, 0.4, 90, 1, 0.6, 1.2, RowEnds.OPEN));
     List<SeatPosition> seats = LayoutGenerator.seats(layout);
     List<SeatView> views = SeatScorer.score(layout, CONCERT);
 
@@ -186,13 +192,14 @@ class SeatScorerTest {
   void addsUpAConcertSeatByHand() {
     LayoutConfig layout =
         LayoutGeneratorTest.concert(
-            new StraightSection("Sàn", SeatType.ROCKER, 2, 1, 0, 17, 0, 1, 0, 0.6, List.of(), 1.2));
+            new StraightSection(
+                "Sàn", SeatType.ROCKER, 2, 1, 0, 17, 0, 1, 0, 0.6, List.of(), 1.2, RowEnds.OPEN));
     // Hàng B: mắt (0; 1,2; 18), giữa sân khấu (0; 2,5; -2), cách căn(20^2 + 1,3^2) = 20,04 m.
     // C = 19 * (0 - 0,3) / 20 + 0,3 = 0,015 m.
     assertThat(SeatScorer.score(layout, CONCERT).getLast())
         .isEqualTo(
-            new SeatView(20.04, 38.5, 0, 3.7, 15, new SeatView.Scores(80, null, 100, 100, 10), 73));
-    // 80 * 0,45 + 100 * 0,25 + 100 * 0,10 + 10 * 0,20 = 73
+            new SeatView(20.04, 38.5, 0, 3.7, 15, new SeatView.Scores(80, null, 100, 100, 12), 73));
+    // 80 * 0,45 + 100 * 0,25 + 100 * 0,10 + 12 * 0,20 = 73,4
   }
 
   @Test
@@ -245,7 +252,19 @@ class SeatScorerTest {
         for (double z : new double[] {0.01, 6, 5000}) {
           var section =
               new StraightSection(
-                  "Khu", SeatType.FOLDING, 2, 3, y, z, 0, 0.6, y, spacing, List.of(), 1.2);
+                  "Khu",
+                  SeatType.FOLDING,
+                  2,
+                  3,
+                  y,
+                  z,
+                  0,
+                  0.6,
+                  y,
+                  spacing,
+                  List.of(),
+                  1.2,
+                  RowEnds.OPEN);
           var cinema =
               new LayoutConfig(
                   1,
@@ -266,7 +285,9 @@ class SeatScorerTest {
   void scoresStayInRangeOnCurvedStandsToo() {
     for (double radius : new double[] {1, 18, 35}) {
       for (double y : new double[] {0, 5, 300}) {
-        var section = new ArcSection("Vòng", SeatType.ROCKER, 3, y, radius, 1, y, 180, 1, 0.6, 1.2);
+        var section =
+            new ArcSection(
+                "Vòng", SeatType.ROCKER, 3, y, radius, 1, y, 180, 1, 0.6, 1.2, RowEnds.OPEN);
         assertInRange(SeatScorer.score(LayoutGeneratorTest.concert(section), CONCERT));
       }
     }

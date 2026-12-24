@@ -5,6 +5,7 @@ package com.seatscape.advisor;
  *
  * @param segment đoạn ghế giữa hai lối đi
  * @param distance mét, từ mắt tới tâm màn hình hoặc sân khấu
+ * @param elevation độ, dương là phải ngước, âm là nhìn xuống
  * @param score điểm tổng, từ 0 đến 100
  */
 record OfferedSeat(
@@ -18,6 +19,7 @@ record OfferedSeat(
     double z,
     long price,
     double distance,
+    double elevation,
     int score,
     int offAxisScore,
     int elevationScore,

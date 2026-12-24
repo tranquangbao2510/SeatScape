@@ -7,6 +7,9 @@ import com.jayway.jsonpath.JsonPath;
 import com.seatscape.CsrfPair;
 import com.seatscape.TestDatabase;
 import com.seatscape.event.EventRepository.SeatPrice;
+import com.seatscape.venue.LayoutConfig;
+import com.seatscape.venue.RowEnds;
+import com.seatscape.venue.VenueLayouts;
 import com.seatscape.venue.VenueSeeder;
 import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
@@ -45,6 +48,7 @@ class SeatingPlanApiIntegrationTest {
   @Autowired MockMvcTester mvc;
   @Autowired EventRepository events;
   @Autowired HoldRepository holds;
+  @Autowired VenueLayouts layouts;
   @Autowired VenueSeeder seeder;
   @Autowired JdbcClient jdbc;
 
@@ -110,6 +114,21 @@ class SeatingPlanApiIntegrationTest {
         .containsEntry("Sau C4", 200_000L);
     assertThat(holds.findAvailability(session, null).orElseThrow().layoutRevision())
         .isEqualTo(revision + 1);
+  }
+
+  @Test
+  void rememberWhichEndOfTheRowsIsBlocked() {
+    String blocked = BACK.replace("\"OPEN\"", "\"LEFT_BLOCKED\"");
+    // Sơ đồ lưu từ trước chưa có mục này.
+    String unsaid = FRONT.replace(", \"rowEnds\": \"OPEN\"", "");
+    assertThat(blocked).isNotEqualTo(BACK);
+    assertThat(unsaid).isNotEqualTo(FRONT);
+
+    assertThat(save(plan(PRICES, unsaid, blocked))).hasStatusOk();
+
+    assertThat(layouts.findPlan("outdoor-01").orElseThrow().plan().sections())
+        .extracting(LayoutConfig.Section::rowEnds)
+        .containsExactly(RowEnds.OPEN, RowEnds.LEFT_BLOCKED);
   }
 
   @Test
@@ -242,6 +261,8 @@ class SeatingPlanApiIntegrationTest {
         "\"firstRowZ\": 12     | \"firstRowZ\": 120    | cách sân khấu hơn 100 m",
         "\"rows\": 2           | \"rows\": 0           | rows phải từ 1",
         "\"rows\": 2           | \"rows\": 2.5         | Dữ liệu gửi lên bị sai",
+        "\"rowDepth\": 1       | \"rowDepth\": 0.85   | cách hàng ít nhất 0,9 m",
+        "\"rowEnds\": \"OPEN\"  | \"rowEnds\": \"UP\"   | Dữ liệu gửi lên bị sai",
         "FOLDING               | ARENA                 | ghế gấp",
         "\"code\": \"Sau\"     | \"code\": \"Trước\"   | đúng một giá vé",
         "\"Sau\": 200000       | \"Sau\": -1           | Giá vé phải từ 0",
@@ -264,7 +285,7 @@ class SeatingPlanApiIntegrationTest {
     return """
     {"code": "%s", "shape": "STRAIGHT", "seatType": "FOLDING", "rows": %d, "seatsPerRow": %d,
      "firstRowY": 0, "firstRowZ": %d, "centerX": 0, "rowDepth": 1, "riserHeight": 0,
-     "seatSpacing": 0.6, "aislesAfterSeat": [], "aisleWidth": 1.2}
+     "seatSpacing": 0.6, "aislesAfterSeat": [], "aisleWidth": 1.2, "rowEnds": "OPEN"}
     """
         .formatted(code, rows, seatsPerRow, firstRowZ);
   }

@@ -26,6 +26,12 @@ public record SeatingPlan(List<Section> sections, Map<String, Long> prices) {
   /** Từ sân khấu tới ghế gần nhất, chừa chỗ cho rào chắn và loa (mét). */
   static final double STAGE_CLEARANCE = 2;
 
+  /**
+   * Ghế gấp sâu khoảng 0,51 m, nên hàng cách hàng chừng này (mét) thì còn khe gần 0,4 m để bước
+   * vào. EN 13200-1:2019 mục 5.2.2 đòi khe ít nhất 0,35 m và khuyên 0,4 m.
+   */
+  static final double MIN_OUTDOOR_ROW_DEPTH = 0.9;
+
   /** Ghế xa giữa mép trước sân khấu hơn mức này thì gần như không thấy gì (mét). */
   static final double MAX_DISTANCE = 100;
 
@@ -60,6 +66,9 @@ public record SeatingPlan(List<Section> sections, Map<String, Long> prices) {
       require(
           section.seatType() == SeatType.FOLDING || !layout.outdoor(),
           "Sân ngoài trời chỉ dùng ghế gấp");
+      require(
+          section.rowDepth() >= MIN_OUTDOOR_ROW_DEPTH || !layout.outdoor(),
+          "%s: hàng phải cách hàng ít nhất 0,9 m để còn lối bước vào".formatted(section.code()));
     }
     LayoutConfig changed =
         new LayoutConfig(

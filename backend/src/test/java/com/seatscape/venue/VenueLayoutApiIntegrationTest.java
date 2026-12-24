@@ -49,9 +49,9 @@ class VenueLayoutApiIntegrationTest {
     body.extractingPath("$.seats[149].row").isEqualTo("J");
     body.extractingPath("$.seats[149].segment").isEqualTo(3);
     body.extractingPath("$.formulaVersion").isEqualTo("cinema-2");
-    body.extractingPath("$.seats[22].view.score").isEqualTo(80);
-    body.extractingPath("$.seats[22].view.scores.horizontalAngle").isEqualTo(51);
-    body.extractingPath("$.seats[22].view.cValueMm").isEqualTo(345);
+    body.extractingPath("$.seats[22].view.score").isEqualTo(86);
+    body.extractingPath("$.seats[22].view.scores.horizontalAngle").isEqualTo(65);
+    body.extractingPath("$.seats[22].view.cValueMm").isEqualTo(367);
     body.extractingPath("$.seats[7].view.cValueMm").isNull();
   }
 
@@ -65,7 +65,7 @@ class VenueLayoutApiIntegrationTest {
     body.extractingPath("$.stage.height").isEqualTo(1.5);
     body.extractingPath("$.sections[*].code").asArray().containsExactly("Sàn", "Tầng 1", "Tầng 2");
     body.extractingPath("$.sections[*].seatType").asArray().containsOnly("ARENA");
-    body.extractingPath("$.formulaVersion").isEqualTo("concert-1");
+    body.extractingPath("$.formulaVersion").isEqualTo("concert-2");
     body.extractingPath("$.tiers.length()").isEqualTo(32);
     body.extractingPath("$.tiers[0].shape").isEqualTo("STRAIGHT");
     body.extractingPath("$.tiers[31].shape").isEqualTo("ARC");
@@ -111,8 +111,8 @@ class VenueLayoutApiIntegrationTest {
     seeder.load(cinemaFileReplacing("\"riserHeight\": 0.5", "\"riserHeight\": 0"));
 
     SeatView flat = seats().get(22).view();
-    // Sàn phẳng: C = 6 * 0,5 / 7,1 - 0,5 = -0,077 m, bị che.
-    assertThat(flat.cValueMm()).isEqualTo(-77);
+    // Sàn phẳng: C = 7,2 * 0,5 / 8,3 - 0,5 = -0,066 m, bị che.
+    assertThat(flat.cValueMm()).isEqualTo(-66);
     assertThat(flat.scores().cValueMm()).isZero();
   }
 

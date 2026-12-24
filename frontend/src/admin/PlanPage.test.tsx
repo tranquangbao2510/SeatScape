@@ -20,6 +20,7 @@ const section = (code: string, firstRowZ: number) => ({
   seatSpacing: 0.6,
   aislesAfterSeat: [],
   aisleWidth: 1.2,
+  rowEnds: 'OPEN' as const,
 })
 const CURRENT: CurrentPlan = {
   code: 'san',
@@ -92,6 +93,37 @@ test('sửa số hàng và giá rồi lưu', async () => {
   expect(saved[0]!.plan.sections[1]).toMatchObject({ code: 'Sau', rows: 5 })
   expect(saved[0]!.plan.prices).toEqual({ Trước: 300_000, Sau: 250_000 })
   expect(saveButton()).toBeDisabled()
+})
+
+test('đầu hàng bị chặn thì nhắc ở mức thấp hơn, và lưu kèm', async () => {
+  await openPlan()
+  const seat = PREVIEW.layout.seats[0]!
+  const seats = Array.from({ length: 15 }, (_, i) => ({
+    ...seat,
+    id: i + 1,
+    section: 'Sau',
+    row: 'A',
+    number: i + 1,
+    segment: 1,
+  }))
+  previewAnswer = () => Response.json({ ...PREVIEW, layout: { ...PREVIEW.layout, seats } })
+  type('Sau', 'Ghế mỗi hàng', '15')
+  await canSave()
+  expect(screen.queryByText(/Sau có dãy/)).not.toBeInTheDocument()
+
+  type('Sau', 'Hai đầu hàng', 'RIGHT_BLOCKED')
+  expect(
+    await screen.findByText(
+      /Sau có dãy 15 ghế liền nhau, chỉ ra được một đầu.*không quá 14/,
+      undefined,
+      {
+        timeout: 2000,
+      },
+    ),
+  ).toBeInTheDocument()
+  await canSave()
+  await act(async () => fireEvent.click(saveButton()))
+  expect(saved[0]!.plan.sections[1]).toMatchObject({ code: 'Sau', rowEnds: 'RIGHT_BLOCKED' })
 })
 
 test('ô sai thì không lưu được và nói sai ở đâu', async () => {

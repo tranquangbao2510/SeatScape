@@ -12,6 +12,7 @@ import {
   savePlan,
   type CurrentPlan,
   type PlanPreview,
+  type SeatingPlan,
 } from './plan'
 import { PlanCanvas } from './PlanCanvas'
 import { ZoneFields } from './ZoneFields'
@@ -115,7 +116,10 @@ function PlanEditor({ loaded, onReload }: { loaded: CurrentPlan; onReload: () =>
     }
     return counts
   }, [preview])
-  const warnings = useMemo(() => (preview ? longRows(preview.layout) : []), [preview])
+  const warnings = useMemo(
+    () => (isDrawn ? longRows(preview.layout, (JSON.parse(draft!) as SeatingPlan).sections) : []),
+    [isDrawn, preview, draft],
+  )
 
   function edit(next: ZoneForm[]) {
     setMessage(null)
@@ -239,13 +243,15 @@ function PlanEditor({ loaded, onReload }: { loaded: CurrentPlan; onReload: () =>
               Tải bản mới, bỏ các thay đổi ở đây
             </button>
           )}
-          {isDrawn &&
-            warnings.map(({ section, seats }) => (
-              <p key={section}>
-                {section} có dãy {seats} ghế liền nhau. Nên thêm lối đi để không ai phải chen qua
-                quá nhiều người.
-              </p>
-            ))}
+          {warnings.map(({ section, seats, exits, limit }) => (
+            <p key={`${section} ${exits}`}>
+              {exits === 0
+                ? `${section} có dãy ${seats} ghế không có đường ra. Nên thêm lối đi.`
+                : `${section} có dãy ${seats} ghế liền nhau, ${
+                    exits === 1 ? 'chỉ ra được một đầu' : 'ra được hai đầu'
+                  }. Nên thêm lối đi để mỗi dãy không quá ${limit} ghế, theo tiêu chuẩn nhà hát TCVN 9369.`}
+            </p>
+          ))}
           {zones.map((zone, i) => (
             <ZoneFields
               key={zone.key}

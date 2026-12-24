@@ -543,7 +543,7 @@ components:
         sections:
           type: array
           maxItems: 12
-          description: Xem `LayoutConfig.java`
+          description: Xem `LayoutConfig.java`. `rowEnds` (hai đầu hàng có ra được không) bỏ trống là ra được cả hai
           items: { type: object }
         prices:
           type: object

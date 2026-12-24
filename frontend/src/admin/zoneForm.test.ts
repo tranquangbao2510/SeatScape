@@ -18,6 +18,7 @@ const PLAN: SeatingPlan = {
       seatSpacing: 0.55,
       aislesAfterSeat: [7],
       aisleWidth: 1.5,
+      rowEnds: 'OPEN',
     },
     {
       code: 'Khán đài',
@@ -32,6 +33,7 @@ const PLAN: SeatingPlan = {
       blocks: 5,
       seatSpacing: 0.55,
       aisleWidth: 1.5,
+      rowEnds: 'LEFT_BLOCKED',
     },
   ],
   prices: { 'Khu A': 900_000, 'Khán đài': 650_000 },
@@ -69,6 +71,9 @@ test('nói rõ ô nào sai', () => {
     seatsPerRow: 'Phải là số nguyên',
     distance: 'Từ 2 đến 100',
   })
+  // Sát hơn 0,9 m thì khe giữa hai hàng quá hẹp để bước vào.
+  expect(problemsOf([zone({ rowDepth: '0.85' })])[0]).toEqual({ rowDepth: 'Từ 0,9 đến 3' })
+  expect(problemsOf([zone({ rowDepth: '0.9' })])[0]).toEqual({})
   expect(problemsOf([zone({ seatsPerRow: '3', aisles: '3' })])[0]).toHaveProperty('aisles')
   expect(problemsOf([zone({}), zone({ name: 'Khu A ' })])).toEqual([
     { name: 'Trùng tên với khu khác' },

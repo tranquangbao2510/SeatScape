@@ -1,5 +1,5 @@
 {
-  "version": "concert-1",
+  "version": "concert-2",
   "distance": {
     "weight": 45,
     "curve": [
@@ -35,7 +35,6 @@
     "weight": 20,
     "curve": [
       { "at": 0, "score": 0 },
-      { "at": 60, "score": 40 },
       { "at": 90, "score": 70 },
       { "at": 120, "score": 100 }
     ]

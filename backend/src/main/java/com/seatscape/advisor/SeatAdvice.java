@@ -11,7 +11,7 @@ public record SeatAdvice(List<Option> options, Problem problem) {
 
   /** Vì sao nhóm ghế này được đưa ra. */
   public enum Reason {
-    /** Hợp ý nhất, không xét giá. */
+    /** Hợp ý nhất, không xét giá. Cho ngồi tách mà còn nhóm liền thì lấy nhóm liền. */
     BEST_VIEW,
     /** Đáng tiền nhất: rẻ hơn nhiều mà chỉ kém một chút. */
     BEST_VALUE,

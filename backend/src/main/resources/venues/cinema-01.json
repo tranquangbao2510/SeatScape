@@ -14,7 +14,7 @@
         "rows": 10,
         "seatsPerRow": 15,
         "firstRowY": 0,
-        "firstRowZ": 6,
+        "firstRowZ": 7.2,
         "centerX": 0,
         "rowDepth": 1.1,
         "riserHeight": 0.5,

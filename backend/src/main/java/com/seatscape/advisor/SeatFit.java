@@ -13,6 +13,12 @@ final class SeatFit {
   /** Điểm tổng của ghế nặng gấp đôi mỗi điều người dùng nêu ra. */
   private static final int SCORE_WEIGHT = 2;
 
+  /**
+   * Ngước tới mức này (độ) thì coi như hết đỡ mỏi cổ. UNIC và QCVN 01:2013/BVHTTDL đều lấy 25 độ
+   * làm mức ngước tối đa tới tâm màn hình.
+   */
+  private static final double WORST_UPWARD_ANGLE = 25;
+
   private final SeatWishes wishes;
   private final Map<Double, Double> depthByDistance;
 
@@ -47,7 +53,7 @@ final class SeatFit {
           switch (priority) {
             case CENTER -> seat.offAxisScore();
             case CLEAR_VIEW -> seat.cValueScore();
-            case EASY_ON_NECK -> seat.elevationScore();
+            case EASY_ON_NECK -> neckScore(seat);
           };
       weight++;
     }
@@ -63,6 +69,16 @@ final class SeatFit {
       weight++;
     }
     return sum / weight;
+  }
+
+  /**
+   * Khắt khe hơn tiêu chí ngước hay cúi trong điểm ghế, vì tiêu chí đó cho đủ điểm cả khi phải
+   * ngước nhẹ. Ở đây ngước độ nào trừ độ đó. Nhìn xuống thì giữ nguyên điểm: theo ISO 11226, đầu
+   * cúi tới 25 độ là chấp nhận được còn ngửa ra sau thì không.
+   */
+  private static double neckScore(OfferedSeat seat) {
+    double upward = Math.max(0, seat.elevation());
+    return Math.min(seat.elevationScore(), 100 * Math.max(0, 1 - upward / WORST_UPWARD_ANGLE));
   }
 
   /**

@@ -74,8 +74,8 @@ class AdvisorApiIntegrationTest {
     SeatAdvice advice = read(response);
     assertThat(advice.problem()).isNull();
     assertThat(advice.options()).hasSize(3).allMatch(SeatAdvice.Option::together);
-    // Ghế đẹp nhất phòng là G8, nằm giữa đoạn ghế 5 đến 11.
-    assertThat(names(cinema, advice.options().getFirst().seatIds())).contains("G8");
+    // F8 và G8 cùng được 100 điểm, bằng nhau thì lấy hàng trước. Cả hai nằm giữa đoạn ghế 5 đến 11.
+    assertThat(names(cinema, advice.options().getFirst().seatIds())).contains("F8");
   }
 
   /** Bán dần các ghế vừa được gợi ý cho tới khi hết phòng: không lần nào gợi ý lại ghế đã bán. */

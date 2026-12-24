@@ -100,6 +100,8 @@ public record LayoutConfig(
     double seatSpacing();
 
     double aisleWidth();
+
+    RowEnds rowEnds();
   }
 
   /**
@@ -108,6 +110,7 @@ public record LayoutConfig(
    * @param firstRowZ toạ độ Z của hàng đầu
    * @param centerX toạ độ X của giữa hàng, 0 là ngay trục giữa. Dương là bên phải khi ngồi nhìn lên
    * @param aislesAfterSeat có lối đi ngay sau các ghế số này, tăng dần
+   * @param rowEnds bỏ trống là ra được cả hai đầu
    */
   public record StraightSection(
       String code,
@@ -121,7 +124,8 @@ public record LayoutConfig(
       double riserHeight,
       double seatSpacing,
       List<Integer> aislesAfterSeat,
-      double aisleWidth)
+      double aisleWidth,
+      RowEnds rowEnds)
       implements Section {
 
     public StraightSection {
@@ -133,6 +137,7 @@ public record LayoutConfig(
       requirePositive(firstRowZ, at + "firstRowZ");
       requireFinite(centerX, at + "centerX");
       requirePositive(aisleWidth, at + "aisleWidth");
+      rowEnds = rowEnds == null ? RowEnds.OPEN : rowEnds;
       aislesAfterSeat = aislesAfterSeat == null ? List.of() : List.copyOf(aislesAfterSeat);
       int previous = 0;
       for (int seat : aislesAfterSeat) {
@@ -152,6 +157,7 @@ public record LayoutConfig(
    * @param firstRowRadius từ tâm tới hàng đầu
    * @param sweepDegrees góc quét của cả khu, cân hai bên trục giữa
    * @param blocks số múi ghế
+   * @param rowEnds bỏ trống là ra được cả hai đầu
    */
   public record ArcSection(
       String code,
@@ -164,7 +170,8 @@ public record LayoutConfig(
       double sweepDegrees,
       int blocks,
       double seatSpacing,
-      double aisleWidth)
+      double aisleWidth,
+      RowEnds rowEnds)
       implements Section {
 
     /** Quá nửa vòng tròn thì có ghế nằm sau mép sân khấu. */
@@ -178,6 +185,7 @@ public record LayoutConfig(
       require(sweepDegrees <= MAX_SWEEP, at + "sweepDegrees không được quá " + MAX_SWEEP);
       require(blocks >= 1, at + "blocks phải từ 1 trở lên");
       requirePositive(aisleWidth, at + "aisleWidth");
+      rowEnds = rowEnds == null ? RowEnds.OPEN : rowEnds;
       require(firstRowRadius >= rowDepth, at + "firstRowRadius không được nhỏ hơn rowDepth");
       double sweep = Math.toRadians(sweepDegrees) / blocks;
       require(

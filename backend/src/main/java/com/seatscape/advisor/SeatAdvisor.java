@@ -26,11 +26,13 @@ final class SeatAdvisor {
    */
   private static final double POINTS_PER_PERCENT_SAVED = 0.25;
 
-  /** Hợp ý hơn, rồi tới liền nhau, rẻ hơn, và ghế đứng trước để kết quả không đổi mỗi lần hỏi. */
-  private static final Comparator<SeatGroup> BY_FIT =
-      Comparator.comparingDouble(SeatGroup::fit)
-          .reversed()
-          .thenComparing(SeatGroup::isTogether, Comparator.reverseOrder())
+  /**
+   * Ngồi liền trước, ngồi tách sau, dù nhóm tách có hợp ý hơn: người dùng cho phép tách chứ không
+   * đòi tách. Rồi tới hợp ý hơn, rẻ hơn, và ghế đứng trước để kết quả không đổi mỗi lần hỏi.
+   */
+  private static final Comparator<SeatGroup> BEST_FIRST =
+      Comparator.comparing(SeatGroup::isTogether, Comparator.reverseOrder())
+          .thenComparing(SeatGroup::fit, Comparator.reverseOrder())
           .thenComparingLong(SeatGroup::total)
           .thenComparingLong(group -> group.seats().getFirst().id());
 
@@ -55,7 +57,8 @@ final class SeatAdvisor {
   private SeatAdvice advise() {
     // Đi một mình thì ghế nào cũng là "liền nhau", khỏi tìm thêm nhóm ngồi tách.
     List<SeatGroup> groups = groups(wishes.mustSitTogether() || wishes.partySize() == 1);
-    List<SeatGroup> affordable = groups.stream().filter(wishes::affords).sorted(BY_FIT).toList();
+    List<SeatGroup> affordable =
+        groups.stream().filter(wishes::affords).sorted(BEST_FIRST).toList();
     return affordable.isEmpty()
         ? new SeatAdvice(List.of(), problem(groups))
         : new SeatAdvice(pick(affordable), null);
@@ -76,10 +79,15 @@ final class SeatAdvisor {
   }
 
   /**
-   * @param groups các nhóm đủ tiền mua, hợp ý nhất đứng đầu
+   * Còn nhóm ngồi liền thì chỉ đưa nhóm tách khi nó rẻ hơn mọi nhóm liền, hoặc khi không đủ nhóm
+   * liền khác để gợi ý thêm.
+   *
+   * @param groups các nhóm đủ tiền mua, xếp theo {@link #BEST_FIRST}
    */
   private static List<Option> pick(List<SeatGroup> groups) {
     SeatGroup best = groups.getFirst();
+    List<SeatGroup> preferred =
+        groups.stream().filter(group -> group.isTogether() == best.isTogether()).toList();
     ToDoubleFunction<SeatGroup> value =
         group -> {
           double percentSaved = 100 * (1 - (double) group.total() / Math.max(1, best.total()));
@@ -90,8 +98,12 @@ final class SeatAdvisor {
 
     Map<Reason, SeatGroup> winners = new EnumMap<>(Reason.class);
     winners.put(Reason.BEST_VIEW, best);
-    winners.put(Reason.BEST_VALUE, highest(groups, value, winners.values()));
-    winners.put(Reason.CHEAPEST, highest(groups, group -> -group.total(), winners.values()));
+    winners.put(Reason.BEST_VALUE, highest(preferred, value, winners.values()));
+    boolean splittingIsCheaper = lowestTotal(groups) < lowestTotal(preferred);
+    winners.put(
+        Reason.CHEAPEST,
+        highest(
+            splittingIsCheaper ? groups : preferred, group -> -group.total(), winners.values()));
 
     Map<SeatGroup, List<Reason>> picked = new LinkedHashMap<>();
     winners.forEach((reason, group) ->
@@ -105,6 +117,10 @@ final class SeatAdvisor {
     return picked.entrySet().stream()
         .map(entry -> option(entry.getValue(), entry.getKey()))
         .toList();
+  }
+
+  private static long lowestTotal(List<SeatGroup> groups) {
+    return groups.stream().mapToLong(SeatGroup::total).min().orElseThrow();
   }
 
   private static void addAlternatives(

@@ -1,5 +1,13 @@
 import { useId } from 'react'
+import type { RowEnds } from './plan'
 import { fieldsOf, type FieldName, type ZoneForm, type ZoneProblems } from './zoneForm'
+
+const ROW_ENDS: { value: RowEnds; label: string }[] = [
+  { value: 'OPEN', label: 'Ra được cả hai đầu' },
+  { value: 'LEFT_BLOCKED', label: 'Đầu bên trái bị chặn' },
+  { value: 'RIGHT_BLOCKED', label: 'Đầu bên phải bị chặn' },
+  { value: 'BOTH_BLOCKED', label: 'Cả hai đầu bị chặn' },
+]
 
 type Props = {
   zone: ZoneForm
@@ -76,14 +84,31 @@ export function ZoneFields(props: Props) {
           </select>
         </div>
         {fields.filter((field) => !field.isDetail).map(numberInput)}
+        <div className="zone-field">
+          <label htmlFor={`${id}-ends`}>Hai đầu hàng</label>
+          <select
+            id={`${id}-ends`}
+            value={zone.rowEnds}
+            aria-describedby={`${id}-sides`}
+            onChange={(event) => onChange({ rowEnds: event.target.value as RowEnds })}
+          >
+            {ROW_ENDS.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
       <details>
         <summary>Khoảng cách và độ cao</summary>
         <div className="zone-grid">{fields.filter((field) => field.isDetail).map(numberInput)}</div>
       </details>
-      {zone.shape === 'STRAIGHT' && (
-        <p>Lệch sang phải tính theo hướng ngồi nhìn lên sân khấu. Số âm là sang trái.</p>
-      )}
+      <p id={`${id}-sides`}>
+        Trái, phải tính theo hướng ngồi nhìn lên sân khấu.
+        {zone.shape === 'STRAIGHT' && ' Lệch sang phải số âm là sang trái.'} Đầu hàng sát hàng rào
+        hay sát khu khác thì chọn là bị chặn.
+      </p>
       {onRemove && (
         <button type="button" onClick={onRemove}>
           Xoá khu này

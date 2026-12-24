@@ -37,6 +37,7 @@ class AdvisorRepository {
                 rs.getDouble("z"),
                 rs.getLong("price"),
                 rs.getDouble("distance"),
+                rs.getDouble("elevation_angle"),
                 rs.getInt("score"),
                 rs.getInt("off_axis_score"),
                 rs.getInt("elevation_score"),
