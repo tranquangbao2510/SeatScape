@@ -35,7 +35,14 @@ const LOST = 'Các ghế này không còn được giữ cho bạn'
  * không báo lỗi.
  */
 const fetchCheckout = async (id: string, signal: AbortSignal) => {
-  const [data, account] = await Promise.all([fetchSession(id, signal), fetchAccount()])
+  const [data, account] = await Promise.all([
+    // Suất có hàng chờ mà không còn giữ ghế thì backend không cho xem ghế nữa.
+    fetchSession(id, signal).catch((error: unknown) => {
+      if (mustQueue(error)) return null
+      throw error
+    }),
+    fetchAccount(),
+  ])
   return { data, account }
 }
 
@@ -53,16 +60,13 @@ export function CheckoutPage() {
   }, [account, setAccount])
 
   if (checkout.kind === 'failed') {
-    // Suất có hàng chờ mà không còn giữ ghế thì backend không cho xem ghế nữa.
-    if (mustQueue(checkout.error)) {
-      return <NothingToPay sessionId={Number(id)} reason={NOT_HOLDING} />
-    }
     return <LoadFailed what="suất diễn" error={checkout.error} onRetry={retry} />
   }
   if (checkout.kind === 'loading' || !account) {
     return <Loading />
   }
   const { data } = checkout.value
+  if (!data) return <NothingToPay sessionId={Number(id)} reason={NOT_HOLDING} />
   const { session, availability } = data
   if (!availability.onSale) return <NothingToPay sessionId={session.id} reason={CLOSED} />
   return availability.myHold ? (
@@ -115,16 +119,13 @@ function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
         mustQueue(error) ? 'mustQueue' : null,
       )
       if (!next || controller.signal.aborted) return
-      if (next === 'mustQueue') {
-        setEnded(LOST)
-        return
-      }
-      if (!next.myHold) {
+      if (next === 'mustQueue' || !next.myHold) {
         // Đã đăng xuất ở tab khác thì RequireAccount đưa tới trang đăng nhập, không phải mất ghế.
         const account = await refreshAccount().catch(() => undefined)
         if (account === null || controller.signal.aborted) return
       }
-      if (!next.onSale) setEnded(CLOSED)
+      if (next === 'mustQueue') setEnded(LOST)
+      else if (!next.onSale) setEnded(CLOSED)
       else if (next.myHold?.seatIds.join() !== hold.seatIds.join()) setEnded(LOST)
       else setEndsAt(performance.now() + next.myHold.msLeft)
     }

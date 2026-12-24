@@ -814,6 +814,42 @@ describe('trả tiền', () => {
     expect(screen.getByRole('link', { name: 'Đăng nhập' })).toBeInTheDocument()
   })
 
+  describe('suất có hàng chờ, đăng xuất ở tab khác thì backend không cho xem ghế nữa', () => {
+    const logOutElsewhere = () => {
+      account = null
+      turn = { inside: false, ahead: 0 }
+    }
+
+    test('trang chọn ghế mời đăng nhập lại, không nói là hết lượt', async () => {
+      openPage('/sessions/1')
+      await screen.findByRole('button', { name: 'Thanh toán' })
+      logOutElsewhere()
+      fireEvent(document, new Event('visibilitychange'))
+      expect(await screen.findByRole('link', { name: 'Đăng nhập để xếp hàng' })).toBeInTheDocument()
+      expect(screen.queryByText('Lượt chọn ghế của bạn đã hết.')).not.toBeInTheDocument()
+    })
+
+    test('bấm Thanh toán thì đăng nhập lại, không nói là không giữ ghế nào', async () => {
+      openPage('/sessions/1')
+      const goToPay = await screen.findByRole('button', { name: 'Thanh toán' })
+      logOutElsewhere()
+      fireEvent.click(goToPay)
+      expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument()
+
+      turn = null
+      fillIn('an@example.com', PASSWORD, 'Đăng nhập')
+      expect(await payButton()).toBeInTheDocument()
+    })
+
+    test('đang ở trang trả tiền thì đăng nhập lại, không nói là mất ghế', async () => {
+      openPage('/sessions/1/checkout')
+      await payButton()
+      logOutElsewhere()
+      fireEvent(document, new Event('visibilitychange'))
+      expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument()
+    })
+  })
+
   test('đổi ghế ở tab khác thì quay lại tab này là biết ngay', async () => {
     openPage('/sessions/1/checkout')
     await payButton()
@@ -983,6 +1019,23 @@ describe('khi thời gian trôi', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Xếp hàng lại' }))
     expect(await screen.findByText('3')).toBeInTheDocument()
+  })
+
+  test('hết lượt mà còn giữ ghế, rồi bỏ giữ, thì cũng phải bấm mới xếp lại', async () => {
+    account = { email: 'an@example.com', role: 'USER' }
+    const myHold = { seatIds: [1], total: 50_000, msLeft: 600_000 }
+    availability = { ...ALL_FREE, myHold, visitMsLeft: 5000 }
+    openPage('/sessions/1')
+    await screen.findByRole('button', { name: 'Bỏ giữ' })
+    availability = { ...ALL_FREE, myHold }
+    await wait(5100)
+
+    fireEvent.click(button('Bỏ giữ'))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Bỏ giữ' })).toBeNull())
+    turn = { inside: false, ahead: 3 }
+    await wait(4100)
+    expect(screen.getByText('Lượt chọn ghế của bạn đã hết.')).toBeInTheDocument()
+    expect(posts()).toEqual([])
   })
 
   test('đang xem mà hàng chờ được bật thì vào hàng luôn, không báo nhầm là hết lượt', async () => {

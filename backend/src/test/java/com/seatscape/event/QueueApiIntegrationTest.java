@@ -83,6 +83,8 @@ class QueueApiIntegrationTest {
       assertMustQueue(availability(outside));
       assertMustQueue(hold(outside, 0));
       assertMustQueue(search(outside));
+      // Bỏ giữ thì được trả lời kèm tình trạng ghế, nên cũng phải chặn.
+      assertMustQueue(release(outside));
     }
     assertMustQueue(mvc.get().uri(path("availability")).exchange());
 
@@ -169,8 +171,9 @@ class QueueApiIntegrationTest {
     hold(an, 0);
     endVisit(an);
 
-    assertThat(send(mvc.delete().uri(path("holds")), an)).hasStatusOk();
+    assertThat(release(an)).hasStatusOk();
 
+    assertMustQueue(release(an));
     assertMustQueue(hold(an, 1));
     assertThat(join(binh)).isEqualTo(INSIDE);
   }
@@ -322,6 +325,10 @@ class QueueApiIntegrationTest {
 
   private MvcTestResult hold(LoggedInUser user, int... indexes) {
     return send(mvc.post().uri(path("holds")), user, "{\"seatIds\": %s}".formatted(ids(indexes)));
+  }
+
+  private MvcTestResult release(LoggedInUser user) {
+    return send(mvc.delete().uri(path("holds")), user);
   }
 
   private MvcTestResult search(LoggedInUser user) {

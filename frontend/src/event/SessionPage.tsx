@@ -30,7 +30,7 @@ export function SessionPage() {
   }, [id, retry])
   const goOut = useCallback(
     (isOver: boolean) => {
-      if (isOver) setOverId(id)
+      setOverId(isOver ? id : undefined)
       retry()
     },
     [id, retry],

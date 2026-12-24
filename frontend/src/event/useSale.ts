@@ -103,8 +103,14 @@ export function useSale(
     if (holdEndsAt !== null) saveHeldSession(session, holdEndsAt - performance.now())
   }, [session, holdEndsAt])
 
+  /** Hết lượt mà còn giữ ghế thì backend thôi nói về lượt, nên phải tự nhớ là đã từng có. */
+  const hadVisitRef = useRef(false)
+  useEffect(() => {
+    if (visitEndsAt !== null) hadVisitRef.current = true
+  }, [visitEndsAt])
   // Hàng chờ vừa được bật giữa chừng thì chưa từng có lượt nào để mà hết.
-  const goOut = () => onOut(holdEndsAt !== null || visitEndsAt !== null)
+  const goOut = (isLoggedOut = false) =>
+    onOut(!isLoggedOut && (holdEndsAt !== null || hadVisitRef.current))
   const goOutLater = useEffectEvent(goOut)
   /** Không giữ ghế thì ở lại tới hết lượt, đang giữ thì tới hết giờ giữ. */
   const staysUntil = holdEndsAt ?? visitEndsAt
@@ -146,7 +152,9 @@ export function useSale(
       } catch (error) {
         if (controller.signal.aborted) return
         if (mustQueue(error)) {
-          goOutLater()
+          // Đăng xuất ở tab khác thì cũng bị từ chối y như vậy, mà lượt và ghế thì vẫn còn.
+          const account = await refreshAccount().catch(() => undefined)
+          if (!controller.signal.aborted) goOutLater(account === null)
           return
         }
         missed += 1

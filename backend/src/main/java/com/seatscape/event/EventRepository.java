@@ -27,6 +27,13 @@ class EventRepository {
   /** Suất còn mở bán. Dùng chung để mọi nơi hiểu "còn bán" giống nhau. */
   static final String ON_SALE = "(s.status = 'ON_SALE' AND s.starts_at > statement_timestamp())";
 
+  /**
+   * Dấu của bảng giá: số ghế, và tổng các số băm của từng cặp ghế và giá. {@code %1$s} là chỗ thêm
+   * {@code OVER ()}.
+   */
+  private static final String PRICE_MARK =
+      "(count(*) %1$s || ':' || sum(hashint8extended(price, seat_id)) %1$s)";
+
   private final JdbcClient jdbc;
 
   EventRepository(JdbcClient jdbc) {
@@ -73,6 +80,11 @@ class EventRepository {
       boolean onSale) {}
 
   record SeatPrice(long seatId, long price) {}
+
+  /**
+   * @param mark xem {@link #findPriceMark}
+   */
+  record PriceList(String mark, List<SeatPrice> seats) {}
 
   record AdminSession(
       long id,
@@ -206,13 +218,50 @@ class EventRepository {
         .optional();
   }
 
+  /**
+   * Một dấu nhỏ, có ghế nào thêm, bớt hay đổi giá thì dấu đổi theo. Tính từ chính các giá đang lưu,
+   * nên giá bị đổi bằng cách nào cũng nhận ra. Trong database thì tính nhanh hơn gửi cả bảng giá đi
+   * khoảng ba lần, chưa kể đổi thành JSON.
+   *
+   * @return rỗng nếu không có suất này
+   */
+  Optional<String> findPriceMark(long sessionId) {
+    return jdbc.sql(
+            """
+            SELECT %s FROM session_seat_states WHERE session_id = :id HAVING count(*) > 0
+            """
+                .formatted(PRICE_MARK.formatted("")))
+        .param("id", sessionId)
+        .query(String.class)
+        .optional();
+  }
+
+  /** Bảng giá kèm dấu của chính nó. Rỗng nếu không có suất này. */
+  Optional<PriceList> findPriceList(long sessionId) {
+    record Row(String mark, SeatPrice seat) {}
+    List<Row> rows =
+        jdbc.sql(
+                """
+                SELECT seat_id, price, %s AS mark
+                FROM session_seat_states
+                WHERE session_id = :id
+                ORDER BY seat_id
+                """
+                    .formatted(PRICE_MARK.formatted("OVER ()")))
+            .param("id", sessionId)
+            .query((rs, rowNum) ->
+                new Row(
+                    rs.getString("mark"),
+                    new SeatPrice(rs.getLong("seat_id"), rs.getLong("price"))))
+            .list();
+    return rows.isEmpty()
+        ? Optional.empty()
+        : Optional.of(new PriceList(rows.getFirst().mark(), rows.stream().map(Row::seat).toList()));
+  }
+
   /** Rỗng nếu không có suất này. */
   List<SeatPrice> findPrices(long sessionId) {
-    return jdbc.sql(
-            "SELECT seat_id, price FROM session_seat_states WHERE session_id = :id ORDER BY seat_id")
-        .param("id", sessionId)
-        .query((rs, rowNum) -> new SeatPrice(rs.getLong("seat_id"), rs.getLong("price")))
-        .list();
+    return findPriceList(sessionId).map(PriceList::seats).orElse(List.of());
   }
 
   /** Các suất sắp diễn và vừa diễn trong bảy ngày qua. */

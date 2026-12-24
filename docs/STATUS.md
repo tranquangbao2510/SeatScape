@@ -6,6 +6,28 @@
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
 
+## Dọn nợ kỹ thuật và soi hàng chờ, 25/12/2026
+
+**Hàng chờ lúc mở bán.** Đọc lại toàn bộ code, tìm được năm lỗi, đều có test rớt trên code cũ trước khi sửa:
+
+| Lỗi | Nay |
+|---|---|
+| Chưa tới lượt mà gọi thẳng API bỏ giữ ghế thì vẫn được trả lời kèm ghế nào còn trống | Nhận 403 như các API khác. Người đang giữ ghế thì luôn bỏ giữ được |
+| Đăng xuất ở tab khác thì trang chọn ghế báo "Lượt chọn ghế của bạn đã hết", dù lượt và ghế đang giữ vẫn còn | Mời đăng nhập lại, xong thì vào tiếp |
+| Cũng lúc đó, bấm "Thanh toán" thì bị báo "Bạn không giữ ghế nào" | Đưa tới trang đăng nhập, xong thì về lại trang trả tiền |
+| Đang ở trang trả tiền mà đăng xuất ở tab khác thì bị báo là mất ghế | Đưa tới trang đăng nhập |
+| Hết lượt, còn giữ ghế, rồi bỏ giữ thì bị đưa thẳng xuống cuối hàng mà không nói gì | Báo hết lượt, bấm mới xếp lại |
+
+Phần đếm người, thứ tự khoá và chỗ chặn giữ ghế không có lỗi. Đã thử hàng 6.000 người trong database: PostgreSQL trả lời khoảng 3.400 lần hỏi mỗi giây, mà 6.000 người hỏi 4 giây một lần thì cần 1.500. Chưa thử 6.000 người đi qua backend.
+
+**Bảng giá.** Backend nhớ sẵn bản đã nén, trình duyệt chỉ tải lại khi giá đổi. Nhà hát 2.059 ghế: lần đầu tải 5 KB thay vì 63 KB, tải lại trang thì 0,3 KB. Ghế nào còn trống vẫn hỏi database mỗi lần. Số liệu: [danh-gia-tai.md](danh-gia-tai.md).
+
+**Test hay rớt** "đang giữ ghế ở ba suất thì dòng nhắc không che mất phần cuối trang": test cuộn trang một lần, trước lúc danh sách suất hiện ra. Cho backend trả lời trễ 1,5 giây thì lần nào cũng rớt. Nay test cuộn lại mỗi lần đo, và vẫn báo hỏng khi dòng nhắc che thật.
+
+Test trên cloud (Linux), đã ghép với phần gửi link ghế và phóng to: 310 test backend, 286 test giao diện, 52 test trên trình duyệt, đều qua. Không đổi database, không thêm thư viện. Chưa chạy trên Windows, chưa nhờ ChatGPT và Gemini soi chéo.
+
+**Biết trước:** ai hết lượt đúng lúc đang bấm giữ ghế thì trong phòng có thể dư ra một người trong vài phút. Không ảnh hưởng tới ghế, nên để vậy.
+
 ## Tải Excel và trả vé quét nhầm, 25/12/2026
 
 | Yêu cầu | Đã làm |
@@ -118,7 +140,7 @@ Test trên cloud (Linux): 308 test backend, 289 test giao diện, 50 test trên 
 
 README có số đo mới (soát vé, tải sơ đồ, hàng chờ), tách rõ phần nào đã chạy trên Windows, phần nào mới chạy trên cloud. Chụp lại bốn ảnh đã cũ: ngồi thử, sơ đồ theo giá, tư vấn ghế, điện thoại. Không đổi code.
 
-Chạy lại trên cloud (Linux) ở bản a3435a2: 307 test backend, 267 test giao diện, 48 test trên trình duyệt. Lần chạy đủ, ba nhóm song song, có 47 test qua và một test rớt: "đang giữ ghế ở ba suất thì dòng nhắc không che mất phần cuối trang". Chạy riêng test đó ba lần thì đều qua. Test cuộn trang một lần ngay khi thấy dòng nhắc, nên nhiều khả năng máy đang bận thì nó cuộn trước lúc danh sách suất hiện đủ. Chưa sửa test này.
+Chạy lại trên cloud (Linux) ở bản a3435a2: 307 test backend, 267 test giao diện, 48 test trên trình duyệt. Lần chạy đủ, ba nhóm song song, có 47 test qua và một test rớt: "đang giữ ghế ở ba suất thì dòng nhắc không che mất phần cuối trang". Chạy riêng test đó ba lần thì đều qua. Đã sửa test này, xem mục ở trên.
 
 ## Hàng chờ lúc mở bán, 24/12/2026
 
@@ -248,7 +270,7 @@ Backend nhớ sẵn sơ đồ đã nén, trình duyệt cất lại và chỉ t�
 
 Test trên cloud (Linux), sau khi ghép với phần thống kê và soát vé: 279 test backend, 243 test giao diện, 41 test trên trình duyệt, đều qua. Một test trên trình duyệt thỉnh thoảng rớt vì chụp lúc phòng chưa kịp vẽ, đã sửa test. Không đổi database. Chưa chạy trên Windows, chưa có ChatGPT và Gemini soi chéo.
 
-**Biết trước:** bảng giá của nhà hát (63 KB) chưa nén và vẫn đọc database mỗi lần. Sửa thẳng bảng ghế bằng SQL thì phải khởi động lại backend mới thấy.
+**Biết trước:** Sửa thẳng bảng ghế bằng SQL thì phải khởi động lại backend mới thấy.
 
 ## So sánh hai ghế, 24/12/2026
 
@@ -605,7 +627,6 @@ Test: 191 test backend, 149 test giao diện, 27 test trên trình duyệt, ch�
 - Chưa đo FPS trên máy Windows, và chưa chạy lại test ở đó. Lệnh đo: `node perf/fps.mjs concert-01 1536x864 1.25`, lần đo trước với ghế cũ là 60 FPS.
 - Chưa thử trên điện thoại thật.
 - Chưa có ChatGPT và Gemini soi chéo, vì hai công cụ này chạy trên máy Windows.
-
 
 ## T9. Tư vấn chọn ghế, 23/12/2026
 

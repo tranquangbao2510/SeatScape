@@ -57,6 +57,21 @@ Cả bốn lượt: 0 lỗi, 0 vé trùng, 0 đơn thừa.
 
 **So với bảng ở trên thì bản cũ ở đây nhanh hơn,** vì chương trình đo đã sửa: trước đây nó tự đọc lại sơ đồ cho từng người mua giả, và thời gian chờ đo được có lẫn việc của chính nó. Chỉ so các số trong cùng một bảng.
 
+## Sau khi nhớ sẵn bảng giá
+
+Đo ngày 25/12/2026 trên máy cloud, bảng giá của nhà hát 2.059 ghế, bản cũ và bản mới xen kẽ, mỗi bản hai lượt. Mỗi ô ghi lượt 1 / lượt 2.
+
+| | Bản cũ | Bản mới |
+|---|---|---|
+| Dữ liệu tải lần đầu, đo bằng Chromium | 63 KB | 5 KB |
+| Tải lại trang, giá chưa đổi | 63 KB | 0,3 KB |
+| 100 người hỏi giá liên tục: số lần trả lời mỗi giây | 2.605 / 3.157 | 5.708 / 9.977 |
+| 100 người hỏi giá liên tục: p95 (ms) | 109 / 85 | 34 / 19 |
+| 400 người cùng vào mua: tải giá, p95 (giây) | 0,96 / 0,99 | 0,93 / 0,85 |
+| 400 người cùng vào mua: mở trang tới lúc có vé, p95 (giây) | 2,9 / 3,0 | 2,9 / 2,9 |
+
+**Lúc 400 người cùng vào thì gần như không nhanh hơn.** Máy bận vì đủ thứ việc khác, hỏi giá chỉ là một phần nhỏ. Cái được là ít dữ liệu phải tải, mà các số ở đây đo ngay trên một máy nên không thấy được phần đó. Không có lỗi, không có vé trùng.
+
 ## Khi có hàng chờ
 
 Đo ngày 24/12/2026. 400 người cùng vào mua một suất nhà hát, lần không có hàng chờ và lần chỉ cho 50 người vào cùng lúc, mỗi kiểu hai lượt xen kẽ trên cùng một backend. Mỗi ô ghi lượt 1 / lượt 2. Dữ liệu thô: [danh-gia-hang-cho.csv.gz](danh-gia-hang-cho.csv.gz).

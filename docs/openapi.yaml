@@ -161,7 +161,7 @@ paths:
       summary: Giá của mọi ghế trong suất. Tải lại cùng lúc với sơ đồ
       responses:
         '200':
-          description: Theo thứ tự seatId
+          description: Theo thứ tự seatId. Kèm `ETag`, và nén gzip nếu yêu cầu cho phép
           content:
             application/json:
               schema:
@@ -172,6 +172,7 @@ paths:
                   properties:
                     seatId: { type: integer }
                     price: { type: integer }
+        '304': { description: '`If-None-Match` đúng bản hiện tại. Trình duyệt tự gửi và tự dùng lại bản đã cất' }
         '404': { description: Không có suất này }
   /api/sessions/{id}/availability:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -288,6 +289,7 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Availability' }
         '401': { description: Chưa đăng nhập }
+        '403': { $ref: '#/components/responses/MustQueue' }
         '404': { description: Không có suất này }
   /api/sessions/{id}/recommendations:
     parameters: [{ $ref: '#/components/parameters/Id' }]

@@ -8,6 +8,7 @@ import com.seatscape.TestDatabase;
 import com.seatscape.event.EventRepository.SeatPrice;
 import com.seatscape.event.EventRepository.Showing;
 import com.seatscape.venue.VenueSeeder;
+import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
@@ -15,6 +16,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.zip.GZIPInputStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,7 +27,9 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
@@ -75,7 +79,8 @@ class EventApiIntegrationTest {
   @Test
   void listsEventsWithTheDayAndLowestPriceOfEachSession() {
     long second = sessionIds.get(1);
-    jdbc.sql("UPDATE session_seats SET list_price = 40000 WHERE session_id = :id AND seat_id = :seat")
+    jdbc.sql(
+            "UPDATE session_seats SET list_price = 40000 WHERE session_id = :id AND seat_id = :seat")
         .param("id", second)
         .param("seat", seatIds(second).getLast())
         .update();
@@ -202,6 +207,76 @@ class EventApiIntegrationTest {
   }
 
   @Test
+  void sendsTheCompressedPricesOnlyToThoseWhoAskForThem() throws Exception {
+    long session = sessionIds.getFirst();
+    byte[] plain = prices(session, "br").getContentAsByteArray();
+
+    MockHttpServletResponse compressed = prices(session, "gzip, br");
+
+    assertThat(compressed.getHeader("Content-Encoding")).isEqualTo("gzip");
+    assertThat(compressed.getContentAsByteArray().length).isLessThan(plain.length / 5);
+    assertThat(
+            new GZIPInputStream(new ByteArrayInputStream(compressed.getContentAsByteArray()))
+                .readAllBytes())
+        .isEqualTo(plain);
+  }
+
+  /** Giá đổi bằng cách nào cũng phải thấy, kể cả khi không ai báo cho chỗ nhớ sẵn. */
+  @Test
+  void aBrowserDownloadsThePricesAgainOnlyAfterTheyChanged() throws Exception {
+    long session = sessionIds.getFirst();
+    List<Long> seats = seatIds(session);
+    long user = createUser();
+    String mark = prices(session, "gzip").getHeader("ETag");
+    assertThat(pricesUnless(session, mark)).hasStatus(304).body().isEmpty();
+
+    // Có người giữ, mua hay lưu lại y như cũ thì giá không đổi.
+    hold(session, seats.get(0), user, Instant.now().plus(10, ChronoUnit.MINUTES));
+    sell(session, seats.get(1), user);
+    seeder.load(tomorrow, file(EVENT));
+    assertThat(pricesUnless(session, mark)).hasStatus(304);
+
+    seeder.load(tomorrow, file(EVENT.replace("50000", "55000")));
+    var changed = assertThat(pricesUnless(session, mark)).hasStatusOk().bodyJson();
+    // Ghế đang giữ và đã bán vẫn theo giá đã chốt.
+    changed.extractingPath("$[0].price").isEqualTo(50_000);
+    changed.extractingPath("$[1].price").isEqualTo(50_000);
+    changed.extractingPath("$[2].price").isEqualTo(55_000);
+
+    // Hết giờ giữ thì ghế về giá mới, dù không có gì được ghi xuống database.
+    String whileHeld = prices(session, "gzip").getHeader("ETag");
+    hold(session, seats.get(0), user, Instant.now().minus(1, ChronoUnit.MINUTES));
+    assertThat(pricesUnless(session, whileHeld))
+        .hasStatusOk()
+        .bodyJson()
+        .extractingPath("$[0].price")
+        .isEqualTo(55_000);
+  }
+
+  /** Tổng tiền và số ghế vẫn y nguyên, chỉ là hai ghế đổi giá cho nhau. */
+  @Test
+  void noticesTwoSeatsThatSwappedPrices() {
+    long session = sessionIds.getFirst();
+    List<Long> seats = seatIds(session);
+    String mark = prices(session, "gzip").getHeader("ETag");
+
+    jdbc.sql(
+            """
+            UPDATE session_seats
+            SET list_price = CASE WHEN seat_id = :first THEN 70000 ELSE 50000 END
+            WHERE session_id = :session AND seat_id IN (:first, :last)
+            """)
+        .param("session", session)
+        .param("first", seats.getFirst())
+        .param("last", seats.getLast())
+        .update();
+
+    var changed = assertThat(pricesUnless(session, mark)).hasStatusOk().bodyJson();
+    changed.extractingPath("$[0].price").isEqualTo(70_000);
+    changed.extractingPath("$[149].price").isEqualTo(50_000);
+  }
+
+  @Test
   void rejectsBrokenFiles() {
     for (Map.Entry<String, String> bad :
         Map.of(
@@ -298,6 +373,21 @@ class EventApiIntegrationTest {
 
   private List<Long> seatIds(long session) {
     return events.findPrices(session).stream().map(SeatPrice::seatId).toList();
+  }
+
+  private MockHttpServletResponse prices(long session, String acceptEncoding) {
+    return mvc.get()
+        .uri("/api/sessions/%d/prices".formatted(session))
+        .header("Accept-Encoding", acceptEncoding)
+        .exchange()
+        .getResponse();
+  }
+
+  private MvcTestResult pricesUnless(long session, String etag) {
+    return mvc.get()
+        .uri("/api/sessions/%d/prices".formatted(session))
+        .header("If-None-Match", etag)
+        .exchange();
   }
 
   private long createUser() {

@@ -33,7 +33,7 @@ export function QueuePage({ session, isOver, onRejoin, onEnter }: Props) {
   if (account === null) {
     return (
       <Notice session={session}>
-        <p>Suất này đang có hàng chờ. Đăng nhập để lấy chỗ.</p>
+        <p>Suất này đang có hàng chờ. Đăng nhập để lấy chỗ, hoặc để vào tiếp nếu đã tới lượt.</p>
         <p>
           <Link to="/login" state={cameFrom} className="button">
             Đăng nhập để xếp hàng

@@ -462,7 +462,7 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 
 **Trình duyệt được cất sơ đồ nhưng phải hỏi lại mỗi lần (`no-cache` và `ETag`).** Chưa đổi thì backend chỉ trả lời "vẫn vậy" (304). Cho dùng luôn trong vài phút khỏi hỏi thì ban tổ chức chỉnh xong người mua chưa thấy.
 
-**Chỉ nén sơ đồ, vì nén được một lần dùng mãi.** Đã thử bật nén cho mọi API: câu trả lời ghế trống có 81 byte cũng bị nén, thành 98 byte, và backend tốn sức hơn. Bảng giá 63 KB vẫn gửi nguyên.
+**Chỉ nén sơ đồ, vì nén được một lần dùng mãi.** Đã thử bật nén cho mọi API: câu trả lời ghế trống có 81 byte cũng bị nén, thành 98 byte, và backend tốn sức hơn. Bảng giá 63 KB lúc đó vẫn gửi nguyên, nay đã nén, xem mục 25/12/2026.
 
 ## 24/12/2026, dọn giao diện
 
@@ -571,3 +571,11 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 **File Excel do backend làm, lấy đúng các con số của trang thống kê** (`SalesStatsRepository.find`), không có câu tính riêng. Sau này đổi cách tính doanh thu thì file tự đúng theo. Không dùng CSV vì Excel hay đọc sai dấu tiếng Việt và ngày tháng, và tên sự kiện bắt đầu bằng dấu "=" bị chạy như công thức.
 
 **Dùng thư viện [fastexcel](https://github.com/dhatim/fastexcel) 0.20.4, không dùng Apache POI.** App chỉ cần ghi vài bảng, POI thì kéo theo nhiều thư viện. Bộ đóng gói của fastexcel làm ra file mà LibreOffice không mở được ([opczip 10](https://github.com/rzymek/opczip/issues/10)), nên file được đóng gói lại bằng bộ nén có sẵn của Java.
+
+## 25/12/2026, nhớ sẵn bảng giá
+
+**Nhận ra giá đổi bằng một dấu tính từ chính các giá đang lưu,** không bằng dấu của dòng `venues` hay `event_sessions`. PostgreSQL băm từng cặp ghế và giá rồi cộng lại, mất 0,25 ms cho 2.059 ghế, còn đọc cả bảng giá mất 0,65 ms chưa kể đổi thành JSON. Dấu của một dòng thì chỉ mất 0,04 ms, nhưng nơi nào đổi giá cũng phải nhớ ghi lại dòng đó, quên một chỗ là người mua thấy giá cũ. Còn một trường hợp không ai ghi gì cả: ghế đang giữ theo giá cũ mà hết giờ thì tự về giá mới.
+
+**Chỉ nhớ giá, không nhớ ghế nào còn trống.** Tình trạng ghế nằm ở API riêng và hỏi database mỗi lần.
+
+**Sơ đồ và bảng giá dùng chung một chỗ nhớ (`JsonCache`).** Nhiều nhất 200 bản cho mỗi loại, quá thì bỏ hết rồi nhớ lại, để suất đã diễn không nằm mãi trong bộ nhớ.

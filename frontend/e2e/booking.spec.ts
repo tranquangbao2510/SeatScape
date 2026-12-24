@@ -207,10 +207,11 @@ test('đang giữ ghế ở ba suất thì dòng nhắc không che mất phần 
   const reminder = page.getByRole('complementary', { name: 'Ghế đang giữ' })
   await expect(reminder.getByRole('link')).toHaveCount(3)
 
-  await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
   const last = page.locator('.session-list a').last()
   await expect
     .poll(async () => {
+      // Lần nào cũng cuộn lại: danh sách suất có thể hiện ra sau dòng nhắc, và làm trang dài thêm.
+      await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
       const [bar, link] = [await reminder.boundingBox(), await last.boundingBox()]
       return link!.y + link!.height - bar!.y
     })

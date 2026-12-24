@@ -147,15 +147,16 @@ public class HoldRepository {
    */
   @Transactional(readOnly = true)
   public Optional<Availability> findAvailability(long sessionId, Long userId) {
-    return findSale(sessionId)
-        .map(sale -> {
-          if (sale.hasQueue() && userId == null) throw new MustQueueException();
-          Availability seats = readAvailability(sessionId, userId, sale);
-          if (sale.hasQueue() && seats.visitMsLeft() == null && seats.myHold() == null) {
-            throw new MustQueueException();
-          }
-          return seats;
-        });
+    return findSale(sessionId).map(sale -> readIfInside(sessionId, userId, sale));
+  }
+
+  private Availability readIfInside(long sessionId, Long userId, Sale sale) {
+    if (sale.hasQueue() && userId == null) throw new MustQueueException();
+    Availability seats = readAvailability(sessionId, userId, sale);
+    if (sale.hasQueue() && seats.visitMsLeft() == null && seats.myHold() == null) {
+      throw new MustQueueException();
+    }
+    return seats;
   }
 
   /**
@@ -264,12 +265,17 @@ public class HoldRepository {
    * Trả lại mọi ghế mình đang giữ trong suất này.
    *
    * @return rỗng nếu không có suất này
+   * @throws MustQueueException nếu suất có hàng chờ và chưa tới lượt người này. Người đang giữ ghế
+   *     thì luôn trả lại được.
    */
   @Transactional
   public Optional<Availability> releaseAll(long sessionId, long userId) {
     lock(sessionId, userId, Set.of());
+    Optional<Sale> sale = findSale(sessionId);
+    // Câu trả lời có tình trạng ghế, nên xem được thì mới cho bỏ giữ.
+    sale.ifPresent(it -> readIfInside(sessionId, userId, it));
     release(sessionId, userId);
-    return findSale(sessionId).map(sale -> readAvailability(sessionId, userId, sale));
+    return sale.map(it -> readAvailability(sessionId, userId, it));
   }
 
   /**

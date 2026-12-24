@@ -3,7 +3,6 @@ package com.seatscape.event;
 import com.seatscape.event.EventRepository.AdminSession;
 import com.seatscape.event.EventRepository.EventDetail;
 import com.seatscape.event.EventRepository.EventSummary;
-import com.seatscape.event.EventRepository.SeatPrice;
 import com.seatscape.event.EventRepository.SessionDetail;
 import com.seatscape.venue.VenueLayoutCache;
 import java.util.List;
@@ -19,10 +18,12 @@ class EventController {
 
   private final EventRepository events;
   private final VenueLayoutCache layouts;
+  private final PriceCache prices;
 
-  EventController(EventRepository events, VenueLayoutCache layouts) {
+  EventController(EventRepository events, VenueLayoutCache layouts, PriceCache prices) {
     this.events = events;
     this.layouts = layouts;
+    this.prices = prices;
   }
 
   @GetMapping("/api/events")
@@ -55,9 +56,10 @@ class EventController {
   }
 
   @GetMapping("/api/sessions/{id}/prices")
-  ResponseEntity<List<SeatPrice>> prices(@PathVariable long id) {
-    List<SeatPrice> prices = events.findPrices(id);
-    return prices.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(prices);
+  ResponseEntity<byte[]> prices(
+      @PathVariable long id,
+      @RequestHeader(name = HttpHeaders.ACCEPT_ENCODING, required = false) String acceptEncoding) {
+    return prices.respond(id, acceptEncoding);
   }
 
   @GetMapping("/api/admin/sessions")
