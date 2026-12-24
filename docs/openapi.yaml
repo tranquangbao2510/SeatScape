@@ -230,8 +230,8 @@ paths:
     post:
       summary: Tư vấn ghế theo bộ lọc, không dùng AI
       description: |
-        Chỉ gợi ý ghế đang trống. Đã đăng nhập thì ghế mình đang giữ cũng tính là trống. Không giữ
-        ghế hộ, muốn giữ thì gọi `/holds`.
+        Chỉ gợi ý ghế đang trống. Đã đăng nhập thì ghế mình đang giữ cũng tính là trống, còn ghế mình
+        vừa giữ hết giờ thì không. Không giữ ghế hộ, muốn giữ thì gọi `/holds`.
       requestBody:
         required: true
         content:

@@ -20,9 +20,10 @@ class AdvisorService {
   }
 
   /**
-   * Gợi ý ghế theo tình trạng ngay lúc hỏi. Ghế chính người này đang giữ thì vẫn gợi ý được. Lời
-   * gợi ý không giữ ghế giùm ai: lúc bấm giữ mới biết chắc là còn. Vì vậy không cần giao dịch, và
-   * lúc tính toán thì không chiếm kết nối database.
+   * Gợi ý ghế theo tình trạng ngay lúc hỏi. Ghế chính người này đang giữ thì vẫn gợi ý được, ghế họ
+   * vừa giữ hết giờ thì không, vì chưa giữ lại được ngay. Lời gợi ý không giữ ghế giùm ai: lúc bấm
+   * giữ mới biết chắc là còn. Vì vậy không cần giao dịch, và lúc tính toán thì không chiếm kết nối
+   * database.
    *
    * @param userId {@code null} nếu chưa đăng nhập
    * @return rỗng nếu không có suất này
@@ -33,9 +34,10 @@ class AdvisorService {
         .map(availability -> {
           if (!availability.onSale()) throw new NotOnSaleException();
           check(wishes, availability);
-          Set<Long> taken = new HashSet<>(availability.held());
-          taken.addAll(availability.sold());
-          return SeatAdvisor.advise(seats.findSeats(sessionId), taken, wishes);
+          Set<Long> unavailable = new HashSet<>(availability.held());
+          unavailable.addAll(availability.sold());
+          if (userId != null) unavailable.addAll(holds.findResting(sessionId, userId));
+          return SeatAdvisor.advise(seats.findSeats(sessionId), unavailable, wishes);
         });
   }
 

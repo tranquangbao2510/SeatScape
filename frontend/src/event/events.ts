@@ -56,12 +56,21 @@ export type SessionData = {
   availability: Availability
 }
 
+/**
+ * Hỏi giá sau khi đã có sơ đồ, nên giá không bao giờ cũ hơn `layout.revision`. Hỏi cùng lúc mà trúng
+ * lúc ban tổ chức lưu thì có thể nhận sơ đồ mới kèm giá cũ, và không có gì báo là phải tải lại.
+ */
+async function fetchLayoutThenPrices(path: string, signal: AbortSignal) {
+  const layout = await getJson<VenueLayout>(`${path}/layout`, signal)
+  const prices = await getJson<{ seatId: number; price: number }[]>(`${path}/prices`, signal)
+  return [layout, prices] as const
+}
+
 export async function fetchSession(id: string, signal: AbortSignal): Promise<SessionData> {
   const path = `/api/sessions/${encodeURIComponent(id)}`
-  const [session, layout, prices, availability] = await Promise.all([
+  const [session, [layout, prices], availability] = await Promise.all([
     getJson<SessionDetail>(path, signal),
-    getJson<VenueLayout>(`${path}/layout`, signal),
-    getJson<{ seatId: number; price: number }[]>(`${path}/prices`, signal),
+    fetchLayoutThenPrices(path, signal),
     fetchAvailability(id, signal),
   ])
   return {

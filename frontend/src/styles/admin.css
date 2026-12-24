@@ -114,17 +114,18 @@
 }
 
 .plan-leaving {
-  position: fixed;
-  right: 1rem;
-  bottom: 1rem;
-  left: 1rem;
-  z-index: 2;
-  max-width: 28rem;
-  margin: 0 auto;
+  box-sizing: border-box;
+  max-width: min(28rem, calc(100% - 2rem));
+  margin: auto auto 1rem;
   padding: 1rem;
+  color: inherit;
   background: var(--raised);
   border: 1px solid var(--field-line);
   border-radius: 0.5rem;
+}
+
+.plan-leaving::backdrop {
+  background: rgb(13 14 22 / 60%);
 }
 
 .plan-leaving button {

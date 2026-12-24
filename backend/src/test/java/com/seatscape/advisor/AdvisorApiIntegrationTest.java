@@ -121,6 +121,45 @@ class AdvisorApiIntegrationTest {
   }
 
   @Test
+  void doesNotRecommendSeatsTheBuyerCannotHoldAgainYet() {
+    String wishes = wishes(4, null, null, true);
+    List<Long> best = read(recommend(cinema, an, wishes)).options().getFirst().seatIds();
+    holds.hold(cinema, an.getId(), Set.copyOf(best));
+    expireHolds("1 second");
+
+    assertThat(read(recommend(cinema, an, wishes)).options())
+        .isNotEmpty()
+        .flatExtracting(SeatAdvice.Option::seatIds)
+        .doesNotContainAnyElementsOf(best);
+    // Chỉ riêng người vừa giữ phải chờ.
+    assertThat(read(recommend(cinema, null, wishes)).options().getFirst().seatIds())
+        .isEqualTo(best);
+
+    // Lấy ghế khác thì lượt cũ được chép sang chỗ khác, vẫn phải chờ.
+    long other = read(recommend(cinema, an, wishes)).options().getFirst().seatIds().getFirst();
+    holds.hold(cinema, an.getId(), Set.of(other));
+    assertThat(read(recommend(cinema, an, wishes)).options())
+        .flatExtracting(SeatAdvice.Option::seatIds)
+        .doesNotContainAnyElementsOf(best);
+    holds.releaseAll(cinema, an.getId());
+
+    jdbc.sql("UPDATE session_seats SET released_at = released_at - interval '61 seconds'").update();
+    assertThat(read(recommend(cinema, an, wishes)).options().getFirst().seatIds()).isEqualTo(best);
+  }
+
+  private void expireHolds(String ago) {
+    jdbc.sql(
+            """
+            UPDATE session_seats
+            SET hold_expires_at = statement_timestamp() - :ago::interval
+            WHERE held_by = :user
+            """)
+        .param("ago", ago)
+        .param("user", an.getId())
+        .update();
+  }
+
+  @Test
   void neverGoesOverBudgetInTheConcertHall() {
     for (long budget = 400_000; budget <= 8_000_000; budget += 400_000) {
       for (String scope : List.of("TOTAL", "PER_TICKET")) {

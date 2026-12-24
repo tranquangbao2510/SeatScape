@@ -121,7 +121,19 @@ class VenueRepository {
    */
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   Optional<Venue> findByCode(String code) {
-    return jdbc.sql("SELECT * FROM venues WHERE code = :code")
+    return findVenue("code = :code", code);
+  }
+
+  /**
+   * Lọc ngay trong câu truy vấn: phòng không cho tự chỉnh thì cấu hình đang lưu có thể là bản cũ,
+   * nay không còn hợp lệ nên đọc lên là lỗi.
+   */
+  Optional<Venue> findEditable(String code) {
+    return findVenue("code = :code AND section_prices IS NOT NULL", code);
+  }
+
+  private Optional<Venue> findVenue(String condition, String code) {
+    return jdbc.sql("SELECT * FROM venues WHERE " + condition)
         .param("code", code)
         .query((rs, rowNum) -> {
           long id = rs.getLong("id");
@@ -137,10 +149,6 @@ class VenueRepository {
               findSeats(id));
         })
         .optional();
-  }
-
-  Optional<Venue> findEditable(String code) {
-    return findByCode(code).filter(venue -> venue.sectionPrices() != null);
   }
 
   List<EditableVenue> findEditable() {

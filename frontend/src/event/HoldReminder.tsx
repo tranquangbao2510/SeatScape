@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { useAccount } from '../account/account'
 import { Countdown } from './Countdown'
-import { loadHeldSessions, saveHeldSession, type HeldSession } from './heldSessions'
+import { loadHeldSessions, type HeldSession } from './heldSessions'
 import { fetchAvailability } from './holds'
 
 type Reminder = HeldSession & { seatCount: number; endsAt: number }
@@ -22,14 +22,12 @@ export function HoldReminder() {
     const ask = async () => {
       window.clearTimeout(timer)
       const answers = await Promise.all(
-        loadHeldSessions().map(async (session): Promise<Reminder[]> => {
-          const next = await fetchAvailability(session.id, controller.signal).catch(() => null)
+        loadHeldSessions().map(async ({ id, title }): Promise<Reminder[]> => {
+          const next = await fetchAvailability(id, controller.signal).catch(() => null)
           // Mất mạng thì chưa biết còn giữ không, lần sau hỏi lại.
-          if (!next || controller.signal.aborted) return []
-          saveHeldSession(session, next.myHold !== null)
-          if (!next.myHold) return []
+          if (!next?.myHold) return []
           const { seatIds, msLeft } = next.myHold
-          return [{ ...session, seatCount: seatIds.length, endsAt: performance.now() + msLeft }]
+          return [{ id, title, seatCount: seatIds.length, endsAt: performance.now() + msLeft }]
         }),
       )
       if (controller.signal.aborted) return

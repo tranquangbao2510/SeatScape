@@ -147,6 +147,22 @@ class VenueLayoutApiIntegrationTest {
     assertThat(seats()).isEqualTo(before);
   }
 
+  /** Bản đầu cho ghế cách nhau từ 0,4 m, nay ghế rạp phải từ 0,6 m. */
+  @Test
+  void anOldInvalidLayoutDoesNotStopTheRoomFromBecomingEditable() throws Exception {
+    jdbc.sql(
+            """
+            UPDATE venues
+            SET layout_config = jsonb_set(layout_config, '{sections,0,seatSpacing}', '0.5')
+            WHERE code = 'cinema-01'
+            """)
+        .update();
+
+    seeder.load(cinemaFileReplacing("\"layout\":", "\"prices\": {\"MAIN\": 90000}, \"layout\":"));
+
+    assertThat(venues.findEditable("cinema-01")).isPresent();
+  }
+
   @Test
   void rejectsMissingAndMisspelledSettings() throws Exception {
     assertThatThrownBy(() -> seeder.load(cinemaFileReplacing("\"rows\": 10,", "")))

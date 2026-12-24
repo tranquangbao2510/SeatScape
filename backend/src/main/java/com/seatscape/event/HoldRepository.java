@@ -28,6 +28,21 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class HoldRepository {
 
+  /**
+   * Lượt giữ gần nhất của {@code :userId} ở ghế {@code seat}: hết lúc nào, và từ lúc nào thì có
+   * lượt mới. Cả hai là {@code NULL} nếu người đó chưa giữ, hoặc đã có người khác giữ sau họ.
+   */
+  private static final String TURN =
+      """
+      LATERAL (
+        SELECT CASE WHEN seat.held_by = :userId THEN seat.hold_expires_at
+                    WHEN seat.released_by = :userId THEN seat.released_turn_ends_at
+                    END AS ends_at,
+               CASE WHEN seat.held_by = :userId THEN seat.hold_expires_at
+                    WHEN seat.released_by = :userId THEN seat.released_at
+                    END + :restMs * interval '1 millisecond' AS rested_at) AS turn
+      """;
+
   private final JdbcClient jdbc;
   private final Duration duration;
   private final Duration rest;
@@ -126,6 +141,28 @@ public class HoldRepository {
   @Transactional(readOnly = true)
   public Optional<Availability> findAvailability(long sessionId, Long userId) {
     return findSale(sessionId).map(sale -> readAvailability(sessionId, userId, sale));
+  }
+
+  /**
+   * Các ghế đang trống mà riêng người này chưa giữ được, vì vừa giữ hết giờ. Giữ thì bị {@link
+   * SeatsRestingException}.
+   */
+  public List<Long> findResting(long sessionId, long userId) {
+    return jdbc.sql(
+            """
+            SELECT seat_id
+            FROM session_seats seat
+            CROSS JOIN %s
+            WHERE session_id = :sessionId
+              AND turn.ends_at <= statement_timestamp()
+              AND turn.rested_at > statement_timestamp()
+            """
+                .formatted(TURN))
+        .param("userId", userId)
+        .param("restMs", rest.toMillis())
+        .param("sessionId", sessionId)
+        .query(Long.class)
+        .list();
   }
 
   /**
@@ -295,15 +332,10 @@ public class HoldRepository {
                         END AS rest_ms_left
             FROM session_seat_states state
             JOIN session_seats seat USING (session_id, seat_id)
-            CROSS JOIN LATERAL (
-              SELECT CASE WHEN seat.held_by = :userId THEN seat.hold_expires_at
-                          WHEN seat.released_by = :userId THEN seat.released_turn_ends_at
-                          END AS ends_at,
-                     CASE WHEN seat.held_by = :userId THEN seat.hold_expires_at
-                          WHEN seat.released_by = :userId THEN seat.released_at
-                          END + :restMs * interval '1 millisecond' AS rested_at) AS turn
+            CROSS JOIN %s
             WHERE session_id = :sessionId AND (seat_id = ANY(:seatIds) OR seat.held_by = :userId)
-            """)
+            """
+                .formatted(TURN))
         .param("userId", userId)
         .param("restMs", rest.toMillis())
         .param("sessionId", sessionId)

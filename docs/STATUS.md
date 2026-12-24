@@ -4,6 +4,22 @@
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
 
+## Sửa các lỗi nhỏ còn nợ, 24/12/2026
+
+| Chỗ cũ | Bây giờ |
+|---|---|
+| Tải trang chọn ghế đúng lúc ban tổ chức lưu sơ đồ thì có thể nhận sơ đồ mới kèm giá cũ, và cứ vậy cho tới lần đổi sơ đồ kế tiếp | Hỏi giá sau khi đã có sơ đồ, nên giá không bao giờ cũ hơn sơ đồ |
+| Người khác đăng nhập trên cùng máy thì dòng nhắc giữ ghế mất luôn, người đang giữ quay lại cũng không thấy | Suất được nhớ tới khi hết lượt giữ. Người khác không thấy dòng nhắc của mình |
+| App gợi ý cả ghế mà người đó phải chờ 1 phút mới giữ lại được | Bỏ các ghế đó ra khỏi gợi ý của riêng họ, hết 1 phút thì gợi ý lại |
+| Hộp hỏi "chưa lưu" ở trang chỉnh sơ đồ để bàn phím chạy ra trang phía sau, bấm Esc không đóng | Bàn phím ở trong hộp, Esc là ở lại, đóng thì quay về đúng link vừa bấm |
+| Phòng tự chỉnh đang lưu cấu hình cũ không còn hợp lệ, thêm `prices` vào file để chỉnh trên web thì backend không bật được | Bật được, cấu hình lấy từ file mới |
+
+Dòng cuối trước đây ghi nhầm là "hàng cách nhau dưới 0,6 m". Hàng dưới 0,6 m thì từ bản đầu tới giờ backend luôn từ chối và nói rõ file nào sai. Chỗ gây lỗi thật là hai ghế cạnh nhau gần dưới 0,6 m: bản đầu cho từ 0,4 m, ghế rạp bây giờ cần 0,6 m.
+
+Test: 259 test backend, 206 test giao diện, 37 test trên trình duyệt, đều qua, chạy trên máy cloud (Linux). Bốn test mới đã thử trên code cũ và đều rớt. Không đổi database.
+
+**Biết trước, chưa sửa:** ban tổ chức đổi giá lúc một ghế đang có người giữ, khách khác mở trang rồi ghế đó được nhả ra, thì trang của khách vẫn ghi giá cũ của ghế này cho tới khi tải lại. Bấm giữ là thấy đúng giá mới trước khi trả tiền.
+
 ## Kiểm tra trên máy Windows và soi chéo, 24/12/2026
 
 Mục này trả các món "chưa chạy trên Windows, chưa đo FPS, chưa có ChatGPT và Gemini soi chéo" ghi ở mọi mục bên dưới.
@@ -36,13 +52,7 @@ Cửa sổ Chrome bị thu nhỏ hay bị che lúc đo thì số tụt xuống k
 - Nhấn ra ngoài rồi thả trên ghế vẫn chọn ghế đó, bấm nút Tiến rồi đứng dậy thì phải lùi hai lần, nút rộng lún nhiều nên bấm sát mép không ăn.
 - Lệnh bật app: thư mục có dấu tiếng Việt, `JAVA_HOME` chỉ khai trong `.env`.
 
-**Biết trước, chưa sửa:**
-
-- Tải trang chọn ghế đúng lúc ban tổ chức lưu sơ đồ thì có thể thấy giá cũ cho tới lần cập nhật kế tiếp. Lúc giữ ghế vẫn tính giá mới.
-- Đổi sang tài khoản khác thì dòng nhắc giữ ghế mất, phải mở lại trang chọn ghế.
-- Ghế vừa hết giờ giữ phải chờ 1 phút người đó mới giữ lại được, nhưng app vẫn có thể gợi ý ghế đó cho họ.
-- Hộp hỏi "rời trang chưa lưu" ở trang chỉnh sơ đồ chưa giữ tiêu điểm bàn phím và chưa đóng bằng Esc.
-- Tự chỉnh file phòng cho hàng cách nhau dưới 0,6 m thì database có thể không nâng cấp được. Các phòng có sẵn không bị.
+Năm lỗi nhỏ còn lại của lần soi này đã sửa ở mục trên.
 
 ## Chuyển động của giao diện, 24/12/2026
 

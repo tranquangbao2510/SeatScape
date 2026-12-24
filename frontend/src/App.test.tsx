@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { ParsedWishes, SeatAdvice, SeatWishes } from './advisor/advisor'
 import type { Account } from './account/account'
@@ -361,6 +361,37 @@ test('đang giữ ghế mà ra trang khác thì được nhắc còn bao lâu, v
   availability = ALL_FREE
   fireEvent(document, new Event('visibilitychange'))
   await waitFor(() => expect(screen.queryByRole('complementary')).not.toBeInTheDocument())
+})
+
+test('người khác đăng nhập thì không thấy lời nhắc, người đang giữ quay lại thì vẫn được nhắc', async () => {
+  const an: Account = { email: 'an@example.com', role: 'USER' }
+  const held: Availability = {
+    ...ALL_FREE,
+    myHold: { seatIds: [1], total: 50_000, msLeft: 60_000 },
+  }
+  account = an
+  availability = held
+  openPage('/sessions/1')
+  await screen.findByText(/Đang giữ 1 ghế/)
+  cleanup()
+
+  // Bình mở cả trang chủ lẫn đúng suất đó.
+  account = { email: 'binh@example.com', role: 'USER' }
+  availability = { ...ALL_FREE, held: [1] }
+  const asked = () => requests.filter(({ path }) => path.endsWith('/availability')).length
+  const before = asked()
+  openPage('/')
+  await waitFor(() => expect(asked()).toBe(before + 1))
+  expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+  cleanup()
+  openPage('/sessions/1')
+  await screen.findByRole('grid')
+  cleanup()
+
+  account = an
+  availability = held
+  openPage('/')
+  expect(await screen.findByRole('complementary', { name: 'Ghế đang giữ' })).toBeInTheDocument()
 })
 
 test('đăng nhập hay xem trang trả tiền rồi quay lại thì bấm lùi một cái là về trang sự kiện', async () => {

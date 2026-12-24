@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useBlocker, useParams } from 'react-router'
 import { ApiError } from '../api'
 import { LoadFailed } from '../LoadFailed'
@@ -281,16 +281,35 @@ function PlanEditor({ loaded, onReload }: { loaded: CurrentPlan; onReload: () =>
         </section>
       </div>
       {blocker.state === 'blocked' && (
-        <div className="plan-leaving" role="alertdialog" aria-label="Chưa lưu sơ đồ">
-          <p>Sơ đồ có thay đổi chưa lưu.</p>
-          <button type="button" autoFocus onClick={() => blocker.reset()}>
-            Ở lại
-          </button>
-          <button type="button" onClick={() => blocker.proceed()}>
-            Bỏ thay đổi và rời đi
-          </button>
-        </div>
+        <LeavingDialog onStay={() => blocker.reset()} onLeave={() => blocker.proceed()} />
       )}
     </main>
+  )
+}
+
+type LeavingDialogProps = { onStay: () => void; onLeave: () => void }
+
+/** Hộp thoại modal của trình duyệt: Tab không ra ngoài, Esc là ở lại, đóng thì trả tiêu điểm về chỗ cũ. */
+function LeavingDialog({ onStay, onLeave }: LeavingDialogProps) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    if (!ref.current!.open) ref.current!.showModal()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      className="plan-leaving"
+      role="alertdialog"
+      aria-labelledby="plan-leaving-text"
+      onClose={onStay}
+    >
+      <p id="plan-leaving-text">Sơ đồ có thay đổi chưa lưu.</p>
+      <button type="button" onClick={() => ref.current!.close()}>
+        Ở lại
+      </button>
+      <button type="button" onClick={onLeave}>
+        Bỏ thay đổi và rời đi
+      </button>
+    </dialog>
   )
 }

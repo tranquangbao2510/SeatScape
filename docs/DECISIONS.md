@@ -366,7 +366,7 @@ Các mốc C-value này viết cho sân vận động và mới có nguồn th�
 
 **Ngồi thử thêm một mục vào lịch sử trình duyệt.** Người dùng điện thoại quen bấm lùi để thoát thứ vừa mở. Đổi qua ghế khác thì thay mục cũ, nên lùi một cái luôn là đứng dậy.
 
-**Dòng nhắc đang giữ ghế nhớ suất trong trình duyệt, rồi hỏi lại máy chủ.** Không thêm API nào. Cái giá: giữ ghế ở máy này thì máy kia không nhắc.
+**Dòng nhắc đang giữ ghế nhớ suất trong trình duyệt, rồi hỏi lại máy chủ.** Không thêm API nào. Chỉ quên khi hết lượt giữ, vì máy chủ nói "không giữ" có thể chỉ là do người khác đang đăng nhập. Không lưu email để phân biệt, kẻo để lại dấu vết trên máy dùng chung. Cái giá: giữ ghế ở máy này thì máy kia không nhắc, và mua hay bỏ giữ xong thì vẫn hỏi thừa vài câu cho tới khi hết lượt.
 
 **Tranh sự kiện vẽ bằng SVG ngay trong code, tìm theo tên sự kiện.** Không phải xin phép dùng ảnh và nét ở mọi cỡ màn hình. Đổi tên sự kiện mẫu thì sửa tên trong `posters/art.ts`.
 

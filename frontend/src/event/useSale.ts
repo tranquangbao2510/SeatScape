@@ -87,8 +87,9 @@ export function useSale(
 
   useEffect(() => saveSelection(session.id, selectedIds), [session.id, selectedIds])
 
-  const isHolding = availability.myHold !== null
-  useEffect(() => saveHeldSession(session, isHolding), [session, isHolding])
+  useEffect(() => {
+    if (holdEndsAt !== null) saveHeldSession(session, holdEndsAt - performance.now())
+  }, [session, holdEndsAt])
 
   useEffect(() => {
     // Đang giữ hay bỏ giữ thì không hỏi: câu trả lời cũ về sau sẽ đè lên kết quả mới.

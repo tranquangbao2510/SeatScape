@@ -212,6 +212,12 @@ test('chưa lưu mà rời trang thì hỏi lại', async () => {
   expect(screen.getByRole('alertdialog')).toBeInTheDocument()
   expect(router.state.location.pathname).toBe('/admin/venues/san')
 
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Ở lại' })))
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  expect(router.state.location.pathname).toBe('/admin/venues/san')
+  expect(screen.getByText('Khu 3', { selector: '.zone > summary' })).toBeInTheDocument()
+
+  await act(async () => fireEvent.click(screen.getByRole('link', { name: 'Quản trị' })))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: /rời đi/ })))
   expect(router.state.location.pathname).toBe('/admin')
 })
