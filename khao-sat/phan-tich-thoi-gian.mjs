@@ -1,7 +1,16 @@
 // Phân tích phiếu đo thời gian chọn ghế ở 3D so với 2D theo đúng ke-hoach.md. Đứng ở thư mục gốc:
 //   node khao-sat/phan-tich-thoi-gian.mjs khao-sat/du-lieu/thoi-gian.csv
 import { pathToFileURL } from 'node:url'
-import { FAKE_WARNING, mean, number, pValue, readTable, table, tInterval } from './thong-ke.mjs'
+import {
+  FAKE_WARNING,
+  mean,
+  number,
+  pValue,
+  readTable,
+  table,
+  tInterval,
+  TRIAL_WARNING,
+} from './thong-ke.mjs'
 
 const TARGET = 24
 /** Quá chừng này giây thì dừng, ghi đúng số này và ghi là không đạt. */
@@ -15,7 +24,7 @@ export const GROUPS = {
 }
 
 /** Gom phiếu theo người. Thiếu dòng hay sai nhóm thì dừng, vì đó là lỗi nhập liệu phải sửa tay. */
-export function readPeople({ headers, rows }) {
+export function readPeople({ headers, rows, isTrial }) {
   const needed = [
     'ma_nguoi',
     'nhom',
@@ -30,6 +39,11 @@ export function readPeople({ headers, rows }) {
   ]
   const missing = needed.filter((name) => !headers.includes(name))
   if (missing.length > 0) throw new Error(`Phiếu thiếu cột: ${missing.join(', ')}`)
+
+  // Trang đo cất hai loại riêng nhau, nên lẫn vào là do chép tay.
+  const stray = rows.find(({ ma_nguoi }) => ma_nguoi.startsWith('THU') !== Boolean(isTrial))
+  if (stray)
+    throw new Error(`Người ${stray.ma_nguoi}: chạy thử và đo thật bị để lẫn trong một file`)
 
   const byPerson = Map.groupBy(rows, (row) => row.ma_nguoi)
   const people = []
@@ -62,6 +76,8 @@ export function readPeople({ headers, rows }) {
         passed,
         ease: amount('do_de', 1, 7),
         confidence: task === 2 ? amount('tu_tin', 1, 7) : null,
+        // Phiếu ghi tay không có cột này.
+        looks: line.ngoi_thu ? amount('ngoi_thu', 0, 1000) : null,
       }
     })
     if (new Set(tasks.map(({ view, task }) => `${view}${task}`)).size !== 4)
@@ -76,12 +92,26 @@ export function readPeople({ headers, rows }) {
   return people
 }
 
+/** Số lần có người bỏ dở: cả bài không có số giây nào, và có ghi lý do. */
+export function countDropouts({ rows }) {
+  const people = Map.groupBy(rows, (row) => row.ma_nguoi)
+  return [...people.values()].filter(
+    (lines) => lines.every((line) => !line.giay) && lines.some((line) => line.ghi_chu),
+  ).length
+}
+
 /** Tỉ số thời gian giữa hai nhóm việc của cùng một người, tính trên logarit rồi đổi ngược lại. */
 export function timeRatio(people, isTop, isBottom) {
   const logs = (tasks, pick) => mean(tasks.filter(pick).map(({ seconds }) => Math.log(seconds)))
   const gaps = people.map(({ tasks }) => logs(tasks, isTop) - logs(tasks, isBottom))
   const { n, mean: center, low, high, p } = tInterval(gaps)
-  return { n, ratio: Math.exp(center), low: Math.exp(low), high: Math.exp(high), p }
+  return {
+    n,
+    ratio: Math.exp(center),
+    low: Math.exp(low),
+    high: Math.exp(high),
+    p,
+  }
 }
 
 const is3D = ({ view }) => view === '3D'
@@ -98,7 +128,8 @@ export function report(sheet) {
   const people = readPeople(sheet)
   const parts = ['# Thời gian chọn ghế ở 3D so với 2D\n']
   if (sheet.isFake) parts.push(FAKE_WARNING)
-  parts.push(`${people.length} người đã làm.\n`)
+  if (sheet.isTrial) parts.push(TRIAL_WARNING)
+  parts.push(`${people.length} người đã làm, ${countDropouts(sheet)} lần bỏ dở.\n`)
   if (people.length < 2) return [...parts, 'Chưa đủ người để phân tích.\n'].join('\n')
   if (people.length < TARGET) {
     parts.push(`**Chưa đủ ${TARGET} người như kế hoạch, nên mọi kết luận bên dưới chỉ là tạm.**\n`)
@@ -181,6 +212,12 @@ export function report(sheet) {
     `- Điểm tự tin về ghế ở việc 2, 3D trừ 2D: ${say(gapOf('confidence', (t) => t.task === 2))}.`,
     `- Quen tay: lượt sau mất ${number(second.ratio)} lần thời gian lượt trước (${number(second.low)} tới ${number(second.high)}).`,
   )
+  const looks = all.filter(is3D).flatMap((task) => task.looks ?? [])
+  if (looks.length > 0) {
+    parts.push(
+      `- Ngồi thử hoặc so sánh khi dùng 3D: trung bình ${number(mean(looks), 1)} lần mỗi việc, ${looks.filter((n) => n > 0).length}/${looks.length} việc có dùng.`,
+    )
+  }
   const votes = Map.groupBy(people, ({ preference }) => preference || 'chưa ghi')
   const said = [...votes].map(([answer, list]) => `${answer} ${list.length} người`)
   parts.push(`- Thích dùng cách nào hơn: ${said.join(', ')}.\n`)

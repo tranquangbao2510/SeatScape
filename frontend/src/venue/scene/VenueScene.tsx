@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, type Ref } from 'react'
-import { Canvas, useThree } from '@react-three/fiber'
+import { useEffect, useMemo, useRef, useState, type Ref } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import type { TakenStatus } from '../takenSeats'
 import type { Seat, VenueLayout } from '../venueLayout'
 import { CameraRig, type ZoomSeat } from './CameraRig'
@@ -33,6 +33,8 @@ type Props = Partial<SplitFrames> & {
   zoomRef?: Ref<ZoomSeat>
   onHover: (seat: Seat | null) => void
   onToggle: (seat: Seat) => void
+  /** Hình đầu tiên đã vẽ xong. */
+  onDrawn?: () => void
 }
 
 export default function VenueScene({
@@ -50,6 +52,7 @@ export default function VenueScene({
   zoomRef,
   onHover,
   onToggle,
+  onDrawn,
 }: Props) {
   const room = useMemo(() => roomSize(layout), [layout])
   const eyes = useMemo(
@@ -105,6 +108,7 @@ export default function VenueScene({
         />
       )}
       <RedrawAfterContextLoss />
+      {onDrawn && <ReportFirstDraw onDrawn={onDrawn} />}
     </Canvas>
   )
 }
@@ -118,5 +122,17 @@ function RedrawAfterContextLoss() {
     canvas.addEventListener('webglcontextrestored', redraw)
     return () => canvas.removeEventListener('webglcontextrestored', redraw)
   }, [canvas, invalidate])
+  return null
+}
+
+/** Hình đầu tiên lâu nhất, vì card đồ hoạ phải nhận hết ghế và ánh sáng. Vẽ xong mới báo. */
+function ReportFirstDraw({ onDrawn }: { onDrawn: () => void }) {
+  const hasStartedRef = useRef(false)
+  useFrame(() => {
+    if (hasStartedRef.current) return
+    hasStartedRef.current = true
+    // Lúc này sắp vẽ. Tới khung hình sau thì hình đó đã xong.
+    requestAnimationFrame(() => onDrawn())
+  })
   return null
 }

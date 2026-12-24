@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 
 /** Có cột này thì cả file là dữ liệu giả để thử script. */
 export const FAKE_COLUMN = 'DU_LIEU_GIA'
+/** Có cột này thì cả file là chạy thử trang đo thời gian, xem frontend/src/study/runs.ts. */
+export const TRIAL_COLUMN = 'CHAY_THU'
 
 /** Đọc CSV thành danh sách object. Excel tiếng Việt lưu bằng dấu chấm phẩy, nên nhận cả hai kiểu. */
 export function readTable(path) {
@@ -20,6 +22,7 @@ export function readTable(path) {
       Object.fromEntries(names.map((name, i) => [name, (row[i] ?? '').trim()])),
     ),
     isFake: names.includes(FAKE_COLUMN),
+    isTrial: names.includes(TRIAL_COLUMN),
   }
 }
 
@@ -127,7 +130,10 @@ export function kendall(xs, ys) {
 export function bootstrap(sample, times = 2000) {
   const random = seeded(1)
   const values = Array.from({ length: times }, () => sample(random)).sort((a, b) => a - b)
-  return { low: values[Math.floor(times * 0.025)], high: values[Math.ceil(times * 0.975) - 1] }
+  return {
+    low: values[Math.floor(times * 0.025)],
+    high: values[Math.ceil(times * 0.975) - 1],
+  }
 }
 
 export const resample = (list, random) => list.map(() => list[Math.floor(random() * list.length)])
@@ -172,3 +178,6 @@ export function table(headers, rows) {
 
 export const FAKE_WARNING =
   '> **DỮ LIỆU GIẢ, CHỈ ĐỂ THỬ SCRIPT.** Mọi con số dưới đây do máy bịa ra. Không trích vào đâu cả.\n'
+
+export const TRIAL_WARNING =
+  '> **DỮ LIỆU CHẠY THỬ, KHÔNG PHẢI KẾT QUẢ.** Người làm biết trước đề hoặc chỉ bấm cho biết. Không trích vào đâu cả.\n'

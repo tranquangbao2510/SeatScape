@@ -52,6 +52,22 @@ function summary({ seats, tiers }: VenueLayout): string {
   return `${seats.length} ghế, ${tiers.length} hàng từ ${first} đến ${last}`
 }
 
+/** Người tham gia đang làm thử để đo thời gian chọn ghế. Không gắn với suất nào nên không giữ, không bán. */
+export type StudyTask = {
+  /** Chỉ được dùng cách xem này. Ở sơ đồ 2D thì không ngồi thử được, vì ngồi thử là 3D. */
+  mode: ViewMode
+  prices: ReadonlyMap<number, number>
+  prompt: string
+  /** Bấm nút chính thì nhận lý do chưa được, hoặc `null` là đã nhận. */
+  onFinish: () => string | null
+  finishLabel: string
+  onStop: () => void
+  /** Vừa ngồi thử hoặc so sánh. */
+  onLook: () => void
+  /** Phòng đã hiện ra và bấm được. */
+  onReady: () => void
+}
+
 type Props = {
   layout: VenueLayout
   selectedIds: readonly number[]
@@ -60,6 +76,7 @@ type Props = {
   sale?: Sale
   /** Ghế và góc nhìn bạn bè gửi. Phải là các mảng cố định. */
   link?: SeatLink
+  study?: StudyTask
 }
 
 const NO_LINK: SeatLink = { seatIds: [], viewedIds: [] }
@@ -68,6 +85,10 @@ function saleSummary({ prices, selectedIds, hold, isHoldingSelection }: Sale): s
   if (hold && isHoldingSelection) {
     return `Đang giữ ${hold.seatIds.length} ghế: ${formatMoney(hold.total)}`
   }
+  return priceSummary(prices, selectedIds)
+}
+
+function priceSummary(prices: ReadonlyMap<number, number>, selectedIds: readonly number[]): string {
   if (selectedIds.length > 0) {
     const total = selectedIds.reduce((sum, id) => sum + (prices.get(id) ?? 0), 0)
     return `Đang chọn ${selectedIds.length} ghế: ${formatMoney(total)}`
@@ -79,11 +100,12 @@ function saleSummary({ prices, selectedIds, hold, isHoldingSelection }: Sale): s
 type Tint = 'fabric' | 'price' | 'score'
 
 /** Chọn ghế bằng cảnh 3D hoặc sơ đồ 2D, và ngồi thử. */
-export function Venue({ layout, selectedIds, onSelect, sale, link = NO_LINK }: Props) {
+export function Venue({ layout, selectedIds, onSelect, sale, link = NO_LINK, study }: Props) {
   const [canDraw3D] = useState(hasWebGL)
   const [isTouch] = useState(() => window.matchMedia('(pointer: coarse)').matches)
   const [preferredMode, setPreferredMode] = useState(loadViewMode)
-  const mode = canDraw3D ? preferredMode : '2d'
+  const mode = study?.mode ?? (canDraw3D ? preferredMode : '2d')
+  const canSit = canDraw3D && study?.mode !== '2d'
   /** Ghế bạn bè gửi mà mình chưa chọn. */
   const sharedIds = useMemo(
     () => link.seatIds.filter((id) => !selectedIds.includes(id)),
@@ -133,7 +155,7 @@ export function Venue({ layout, selectedIds, onSelect, sale, link = NO_LINK }: P
   const [has3D, setHas3D] = useState(needs3D)
   if (needs3D && !has3D) setHas3D(true)
 
-  const prices = sale?.prices
+  const prices = sale?.prices ?? study?.prices
   const byPrice = useMemo(() => prices && seatPrices(layout, prices), [layout, prices])
   const priceColor = useCallback((seat: Seat) => byPrice?.colorOf(seat.id), [byPrice])
   // Sơ đồ mở ra là thấy ngay khu nào giá bao nhiêu. Phòng 3D thì để màu vải thật.
@@ -167,7 +189,7 @@ export function Venue({ layout, selectedIds, onSelect, sale, link = NO_LINK }: P
   /** Ghế đang được giải thích điểm: ghế đang ngồi, không thì ghế vừa chọn sau cùng. */
   const scoredSeat = comparedSeats ? undefined : (viewedSeat ?? selectedSeats.at(-1))
 
-  const priceOf = (seat: Seat) => sale?.prices.get(seat.id)
+  const priceOf = (seat: Seat) => prices?.get(seat.id)
 
   function leaveSeat() {
     setRefusal(null)
@@ -238,8 +260,12 @@ export function Venue({ layout, selectedIds, onSelect, sale, link = NO_LINK }: P
     setHoveredSeat(null)
     setRefusal(null)
     // Bấm lại nút của ghế đang ngồi thì đứng dậy.
-    if (seat === viewedSeat) standUp()
-    else viewFrom(seat.id)
+    if (seat === viewedSeat) {
+      standUp()
+      return
+    }
+    study?.onLook()
+    viewFrom(seat.id)
   }
 
   function toggleComparison() {
@@ -253,7 +279,9 @@ export function Venue({ layout, selectedIds, onSelect, sale, link = NO_LINK }: P
     const second = viewedSeat ?? listedSeats.at(-1)
     const first = listedSeats.filter((seat) => seat !== second).at(-1)
     const [left, right] = listedSeats.filter((seat) => seat === first || seat === second)
-    if (left && right) viewFrom(left.id, right.id)
+    if (!left || !right) return
+    study?.onLook()
+    viewFrom(left.id, right.id)
   }
 
   function showOverview() {
@@ -308,7 +336,7 @@ export function Venue({ layout, selectedIds, onSelect, sale, link = NO_LINK }: P
     }
     // Giữ được ghế rồi thì việc tiếp theo là trả tiền, nút nằm ngay bên cạnh.
     if (sale?.isHoldingSelection) return ''
-    if (selectedSeats.length === 1 && sharedSeats.length === 0 && !isClosed) {
+    if (selectedSeats.length === 1 && sharedSeats.length === 0 && !isClosed && !study) {
       return 'Đang phân vân? Chọn thêm một ghế bất kỳ rồi so sánh góc nhìn của hai ghế.'
     }
     if (showsMap) {
@@ -365,19 +393,30 @@ export function Venue({ layout, selectedIds, onSelect, sale, link = NO_LINK }: P
               zoomRef={zoomRef}
               onHover={hover}
               onToggle={toggle}
+              onDrawn={study?.onReady}
             />
           </Suspense>
         </div>
       )}
       <div className="venue-side">
         <header className="venue-header">
-          <BackLink to={sale ? `/events/${sale.session.eventId}` : '/'} className="venue-back">
-            <span aria-hidden="true">←</span>
-            <span className="venue-back-text">{sale ? 'Đổi suất' : 'Về trang chủ'}</span>
-          </BackLink>
+          {study ? (
+            <button type="button" className="study-stop" onClick={study.onStop}>
+              Dừng thử
+            </button>
+          ) : (
+            <BackLink to={sale ? `/events/${sale.session.eventId}` : '/'} className="venue-back">
+              <span aria-hidden="true">←</span>
+              <span className="venue-back-text">{sale ? 'Đổi suất' : 'Về trang chủ'}</span>
+            </BackLink>
+          )}
           <div>
-            <h1>{sale ? sale.session.title : layout.name}</h1>
-            <p>{sale ? `${formatWhen(sale.session.startsAt)}, ${layout.name}` : summary(layout)}</p>
+            <h1>{study?.prompt ?? sale?.session.title ?? layout.name}</h1>
+            {!study && (
+              <p>
+                {sale ? `${formatWhen(sale.session.startsAt)}, ${layout.name}` : summary(layout)}
+              </p>
+            )}
             {isClosed && <p className="venue-closed">Suất này đã ngừng bán.</p>}
             {!canDraw3D && <p>Trình duyệt này không vẽ được 3D nên chỉ có sơ đồ.</p>}
           </div>
@@ -389,7 +428,7 @@ export function Venue({ layout, selectedIds, onSelect, sale, link = NO_LINK }: P
         )}
       </div>
       <div className="venue-tools">
-        {!isSeated && canDraw3D && (
+        {!isSeated && canDraw3D && !study && (
           <div className="view-switch" role="group" aria-label="Cách xem phòng">
             <button type="button" aria-pressed={!showsMap} onClick={() => switchMode('3d')}>
               Phòng 3D
@@ -438,7 +477,7 @@ export function Venue({ layout, selectedIds, onSelect, sale, link = NO_LINK }: P
         <div className="venue-map" hidden={isSeated}>
           <SeatMap
             layout={layout}
-            prices={sale?.prices}
+            prices={prices}
             taken={sale?.taken}
             isClosed={isClosed}
             selectedIds={selectedIds}
@@ -472,7 +511,7 @@ export function Venue({ layout, selectedIds, onSelect, sale, link = NO_LINK }: P
               <SelectedSeats
                 seats={selectedSeats}
                 viewedSeatId={viewedSeat?.id ?? null}
-                onView={canDraw3D ? view : undefined}
+                onView={canSit ? view : undefined}
                 onRemove={remove}
               />
               {sharedSeats.length > 0 && (
@@ -480,14 +519,14 @@ export function Venue({ layout, selectedIds, onSelect, sale, link = NO_LINK }: P
                   seats={sharedSeats}
                   taken={sale?.taken}
                   viewedSeatId={viewedSeat?.id ?? null}
-                  onView={canDraw3D ? view : undefined}
+                  onView={canSit ? view : undefined}
                   onPick={!isClosed && freeSharedSeats.length > 0 ? pickShared : undefined}
                   freeCount={freeSharedSeats.length}
                 />
               )}
             </div>
           )}
-          {listedSeats.length > 1 && (
+          {listedSeats.length > 1 && (canSit || !study) && (
             <button
               type="button"
               className="compare-button"
@@ -539,6 +578,22 @@ export function Venue({ layout, selectedIds, onSelect, sale, link = NO_LINK }: P
           <div className="venue-actions">
             <HoldButton sale={sale} onRefuse={setRefusal} />
           </div>
+        )}
+        {study && (
+          <>
+            <div className="dock-order">
+              <p aria-live="polite">{priceSummary(study.prices, selectedIds)}</p>
+            </div>
+            <div className="venue-actions">
+              <button
+                type="button"
+                className="primary"
+                onClick={() => setRefusal(study.onFinish())}
+              >
+                {study.finishLabel}
+              </button>
+            </div>
+          </>
         )}
       </footer>
       {sale?.onSale && (

@@ -6,6 +6,23 @@
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
 
+## Trang đo chọn ghế 3D so với 2D, 25/12/2026
+
+Mở `/study`, không cần đăng nhập, không có link từ trang nào khác. **Chưa đo người nào, chưa có kết quả.** Cách dùng: [do-thoi-gian.md](../khao-sat/do-thoi-gian.md).
+
+| Yêu cầu | Đã làm |
+|---|---|
+| Công bằng giữa hai cách | 24 người chia bốn nhóm đã bốc thăm sẵn: nửa làm 3D trước, nửa làm 2D trước, hai bộ đề đổi chỗ cho nhau |
+| Tự bấm giờ | Từ lúc bấm "Bắt đầu" tới lúc bấm "Xong". Phòng 3D dựng xong mới bắt đầu được, nên không tính thời gian tải |
+| Không đụng vé thật | Chỉ đọc sơ đồ phòng, không hỏi suất nào, không gửi gì lên máy chủ. Có test canh |
+| Không thu thông tin cá nhân | Chỉ có mã P01 tới P24 |
+| Chạy thử không lẫn vào kết quả | Cất riêng, file riêng, báo cáo luôn kèm cảnh báo, trộn hai loại thì script dừng |
+| Tính kết quả | `khao-sat/phan-tich-thoi-gian.mjs`, cách tính đã chốt trước khi có dữ liệu |
+
+Không đổi backend, database, không thêm thư viện. Test trên cloud (Linux), đã ghép với các phần vào main trước đó: 336 test giao diện, 56 test trên trình duyệt, 11 test của script khảo sát, đều qua. Ghép thêm phần tạo sự kiện rồi chạy lại 361 test giao diện và 23 test trên trình duyệt có dính tới trang chọn ghế, cũng qua. Backend không đổi nên không chạy lại test backend.
+
+**Biết trước:** số liệu nằm trong trình duyệt của máy đo, xoá dữ liệu duyệt web là mất, nên phải bấm "Tải số liệu" sau mỗi người. Chưa chạy trên Windows, chưa nhờ ChatGPT và Gemini soi chéo.
+
 ## Tạo sự kiện và suất diễn trên web, 25/12/2026
 
 Trang quản trị, nút "Sự kiện và suất diễn" (`/admin/events`).

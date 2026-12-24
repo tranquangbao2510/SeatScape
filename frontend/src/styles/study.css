@@ -1,0 +1,166 @@
+/* Trang đo thời gian chọn ghế (/study). Lời dặn phủ kín phòng, để không ai tìm ghế trước khi tính giờ. */
+.study-screen {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  align-content: center;
+  box-sizing: border-box;
+  max-width: 40rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 3rem 1.25rem;
+  font-size: 1.125rem;
+}
+
+.study-screen h1 {
+  margin: 0 0 0.75rem;
+  outline: none;
+}
+
+.study-screen p {
+  margin: 0 0 1rem;
+}
+
+.study-screen section {
+  margin-top: 1.5rem;
+}
+
+.study-screen h2 {
+  margin: 0 0 0.35rem;
+}
+
+.study-warning {
+  color: var(--warn);
+}
+
+.study-prompt {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.study-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* Phòng nằm sẵn phía sau và vẽ thật, chỉ là chưa thấy. Dùng visibility thì cảnh 3D vẫn hiện, vì nó tự đặt lại. */
+.study-room[inert] {
+  position: fixed;
+  inset: 0;
+  opacity: 0;
+}
+
+.study-room .venue-header h1 {
+  margin-top: 0.75rem;
+  font-family: inherit;
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.study-trial {
+  position: fixed;
+  z-index: 4;
+  top: 0.75rem;
+  right: 1rem;
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  font-weight: 600;
+  color: var(--bg);
+  background: var(--warn);
+  border-radius: var(--radius);
+}
+
+.study-scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0 0 2rem;
+  padding: 0;
+  border: 0;
+}
+
+.study-scale legend {
+  margin-bottom: 0.75rem;
+  padding: 0;
+  font-weight: 600;
+}
+
+.study-scale span {
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+.study-scale label {
+  position: relative;
+  display: grid;
+  place-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.study-scale input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.study-scale label:hover {
+  background: var(--raised-hover);
+}
+
+.study-scale label:has(:checked) {
+  font-weight: 600;
+  color: var(--bg);
+  background: var(--text);
+}
+
+.study-scale label:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.study-note {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  margin-top: 1.5rem;
+}
+
+.study-note textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius);
+}
+
+.study-stop-dialog {
+  max-width: 24rem;
+  padding: 1.5rem;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+
+.study-stop-dialog::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+
+.study-stop-dialog h2 {
+  margin-top: 0;
+}

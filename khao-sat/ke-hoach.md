@@ -129,18 +129,19 @@ Làm lần sau thường nhanh hơn vì đã quen, và hai bộ đề có thể 
 
 **Kết quả chính.** Lấy logarit thời gian, trung bình hai việc của mỗi người ở từng cách, rồi lấy hiệu 3D trừ 2D. Kiểm định t bắt cặp, đổi ngược lại thành tỉ số thời gian 3D trên 2D kèm khoảng tin cậy 95%. Chỉ kết luận cách nào nhanh hơn khi khoảng này không chứa 1. Dùng trung bình nhân theo khuyến nghị của Sauro và Lewis (2010) cho nghiên cứu dưới 25 người, vì thời gian làm việc thường lệch về phía vài người rất chậm.
 
-Quá 180 giây thì dừng, ghi 180 giây và ghi là không đạt. Chọn sai yêu cầu thì giữ nguyên thời gian và ghi là không đạt. Cả hai trường hợp vẫn nằm trong kết quả chính. Có thêm một dòng chỉ tính người đạt cả bốn việc để đối chiếu.
+Quá 180 giây thì dừng, ghi 180 giây và ghi là không đạt. Chọn sai yêu cầu thì giữ nguyên thời gian và ghi là không đạt. Cả hai trường hợp vẫn nằm trong kết quả chính. Có thêm một dòng chỉ tính người đạt cả bốn việc để đối chiếu. Người bỏ dở không nằm trong kết quả, chỉ được đếm.
 
-**Số liệu phụ:** từng việc riêng, số lần đạt, điểm dễ dùng, điểm tự tin về ghế đã chọn ở việc 2, mức quen tay giữa hai lượt, và cách nào được thích hơn.
+**Số liệu phụ:** từng việc riêng, số lần đạt, điểm dễ dùng, điểm tự tin về ghế đã chọn ở việc 2, mức quen tay giữa hai lượt, số lần ngồi thử ở 3D, và cách nào được thích hơn.
 
 3D lâu hơn chưa hẳn là dở: người dùng có thể mất thêm thời gian để ngồi thử. Vì vậy phải đọc cùng điểm tự tin.
 
 ### 3.4. Giới hạn
 
 - So hai cách xem đúng như app đang có, không phải chỉ so 3D với 2D. Sơ đồ 2D mở ra đã tô màu theo giá, còn phòng 3D thì không.
-- Trong lượt 2D không được bấm "Xem từ", vì nút đó mở cảnh 3D. Người dùng thật thì bấm được.
+- Lượt 2D không có "Xem từ" và "So sánh góc nhìn", vì hai nút đó mở cảnh 3D. Người dùng thật thì bấm được.
+- Phòng trống toàn bộ ghế, nên không đo được việc phải tránh ghế đã bán.
 - App hiện điểm của ghế vừa chọn ở cả hai cách xem, nên điểm tự tin ở việc 2 có thể chịu ảnh hưởng của con số đó.
-- Bấm giờ bằng tay nên lệch khoảng vài phần mười giây.
+- Thời gian gồm cả lúc di chuột tới nút "Xong", như nhau ở hai cách.
 - Đo trên một máy tính, không nói được gì về điện thoại.
 
 ## 4. Dữ liệu và quyền riêng tư
@@ -154,9 +155,20 @@ Quá 180 giây thì dừng, ghi 180 giây và ghi là không đạt. Chọn sai 
 
 Hai chương trình phân tích đã được thử bằng dữ liệu giả do `tao-du-lieu-gia.mjs` tạo ra. File giả nằm ngoài dự án, có cột `DU_LIEU_GIA`, và báo cáo tạo từ file đó luôn mở đầu bằng cảnh báo. Không có con số nào từ dữ liệu giả được đưa vào tài liệu.
 
+Trang đo thời gian có nút "Chạy thử". Số liệu từ nút đó cất riêng, mã bắt đầu bằng `THU`, có cột `CHAY_THU`, báo cáo cũng luôn mở đầu bằng cảnh báo. Script từ chối file để lẫn chạy thử với đo thật.
+
 ## 6. Thay đổi so với kế hoạch
 
-Chưa có.
+**25/12/2026, chưa đo người nào.** Phần đo thời gian chuyển từ bấm giờ bằng tay sang trang `/study` trong app. Bốn nhóm, hai bộ đề, thứ tự bốc thăm, mốc 180 giây và cách tính kết quả chính giữ nguyên.
+
+| Thay đổi | Lý do |
+|---|---|
+| Máy bấm giờ, chấm đúng sai và ghi phiếu | Bớt sai số tay và lỗi chép |
+| Phòng luôn trống và giá cố định, không dùng suất thật | Suất thật có thể bị người khác mua ghế, đổi giá, hoặc diễn xong trước khi đo hết 24 người |
+| Ẩn hẳn "Tư vấn ghế", và ẩn "Xem từ", "So sánh góc nhìn" ở lượt 2D | Trước đó chỉ dặn miệng là đừng bấm |
+| Lượt 3D được dùng "So sánh góc nhìn" | Nút này có sau khi viết kế hoạch và là một phần của cách xem 3D |
+| Phải có đúng hai ghế mới bấm "Xong" được | Không còn lỗi chọn thiếu hay thừa ghế, chỉ còn chọn sai chỗ |
+| Báo cáo thêm số lần ngồi thử và số lần bỏ dở | Để hiểu vì sao 3D lâu hơn, nếu có |
 
 ## Tài liệu tham khảo
 

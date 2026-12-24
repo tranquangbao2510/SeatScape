@@ -22,6 +22,7 @@ import { NotFoundPage } from './NotFoundPage'
 import { CheckoutPage } from './order/CheckoutPage'
 import { OrderPage } from './order/OrderPage'
 import { SiteLayout } from './SiteLayout'
+import { StudyPage } from './study/StudyPage'
 import { VenuePage } from './venue/VenuePage'
 
 export const routes: RouteObject[] = [
@@ -168,4 +169,6 @@ export const routes: RouteObject[] = [
       { path: '*', element: <NotFoundPage /> },
     ],
   },
+  // Đo thời gian chọn ghế. Không có thanh trên cùng, để người tham gia không bấm nhầm đi chỗ khác.
+  { path: '/study', element: <StudyPage /> },
 ]

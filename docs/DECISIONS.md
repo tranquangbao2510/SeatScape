@@ -595,3 +595,15 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 **Phòng thêm khu mới mà suất đặt giá riêng chưa có giá cho khu đó thì lấy giá của sân,** không có nữa thì lấy giá cao nhất của suất. Dừng app lại để hỏi thì khách của mọi suất khác cũng không mua được, còn lấy giá thấp thì bán hớ.
 
 **Giờ diễn gõ bằng chữ, như "10:00, 19:30".** Ô giờ có sẵn của trình duyệt chỉ nhận một giờ, và máy đặt tiếng Anh thì hiện AM, PM.
+
+## 25/12/2026, trang đo chọn ghế 3D so với 2D
+
+**Dùng lại đúng trang chọn ghế, chỉ khoá cách xem.** Viết một trang riêng cho thí nghiệm thì đo trang đó chứ không đo app. `Venue` nhận thêm `study`: ẩn nút đổi cách xem, nút tư vấn, và ở lượt 2D thì ẩn mọi đường sang 3D.
+
+**Phòng trống, giá ghi thẳng trong code, không gắn với suất nào.** Suất thật có thể bị mua ghế hay đổi giá giữa chừng, khi đó người trước và người sau làm hai đề khác nhau. Cái giá: đổi giá sự kiện mẫu thì trang này vẫn giữ giá cũ, đó là chủ ý.
+
+**Số liệu nằm trong trình duyệt, không vào database.** Mọi người đo trên một máy, nên không cần bảng mới, không có API để người lạ gửi số liệu rác, và không có gì phải bảo mật. Cái giá: xoá dữ liệu trình duyệt là mất, nên sau mỗi người phải tải file về.
+
+**Làm xong cả bài mới lưu câu trả lời.** Ai dừng giữa chừng là rút lại đồng ý, nên app chỉ đếm là có một lần bỏ dở.
+
+**Không hiện đồng hồ và không báo làm sai.** Thấy đồng hồ thì người ta vội, được báo sai thì rút kinh nghiệm cho việc sau, cả hai đều làm lệch kết quả.

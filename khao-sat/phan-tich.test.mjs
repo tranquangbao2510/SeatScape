@@ -14,6 +14,7 @@ import {
   kendall,
   parseCsv,
   readTable,
+  TRIAL_COLUMN,
   tInterval,
   tTwoSided,
 } from './thong-ke.mjs'
@@ -172,6 +173,26 @@ test('phiếu đo thời gian ghi sai thì dừng, người chưa làm thì bỏ
   const notYet = sheet()
   for (const row of notYet.rows.slice(0, 4)) row.giay = ''
   assert.equal(timeStudy.readPeople(notYet).length, 23)
+})
+
+test('bỏ dở thì được đếm, không tính vào kết quả', () => {
+  const sheet = load(fakeTimes(1.2))
+  sheet.rows.push({
+    ...sheet.rows[0],
+    ma_nguoi: 'P01-bo-do-1',
+    giay: '',
+    ghi_chu: 'bỏ dở',
+  })
+  assert.match(timeStudy.report(sheet), /24 người đã làm, 1 lần bỏ dở/)
+})
+
+test('chạy thử luôn kèm cảnh báo, để lẫn với đo thật thì dừng', () => {
+  const real = fakeTimes(1.3).replaceAll(FAKE_COLUMN, 'x')
+  const trial = real.replace('"x"', `"${TRIAL_COLUMN}"`).replaceAll('"P', '"THU')
+  assert.match(timeStudy.report(load(trial)), /CHẠY THỬ/)
+  assert.doesNotMatch(timeStudy.report(load(real)), /CHẠY THỬ/)
+  assert.throws(() => timeStudy.report(load(real.replaceAll('"P07"', '"THU7"'))), /THU7.*lẫn/)
+  assert.throws(() => timeStudy.report(load(trial.replaceAll('"THU07"', '"P07"'))), /P07.*lẫn/)
 })
 
 test('dữ liệu giả luôn kèm cảnh báo, dữ liệu không có cột đó thì không', () => {
