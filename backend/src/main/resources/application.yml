@@ -42,6 +42,8 @@ server:
         max-age: 7d
 
 seatscape:
+  # Yêu cầu lớn hơn thì bị từ chối ngay. Lớn nhất mà trang web gửi là sơ đồ sân, chừng vài KB.
+  max-request-size: 64KB
   hold:
     # Giữ ghế được bao lâu, và mỗi người giữ được mấy ghế trong một suất.
     duration: 10m
@@ -61,6 +63,9 @@ seatscape:
     account: { calls: 50, window: 1h }
     # Một địa chỉ mạng thử vào mọi tài khoản:
     address: { calls: 50, window: 15m }
+  registration:
+    # Một địa chỉ mạng được tạo mấy tài khoản, để không ai tạo hàng loạt rồi giữ hết ghế.
+    address: { calls: 30, window: 15m }
   advisor:
     # Mỗi người được tìm ghế mấy lần trong bao lâu.
     searches: { calls: 30, window: 1m }

@@ -29,6 +29,19 @@ Test: 9 test của script, chạy qua trên máy cloud (Linux) bằng dữ liệ
 
 **Biết trước:** ảnh chụp phòng trống nên khảo sát không kiểm chứng được phần che khuất, chiếm 20% điểm. Sửa sơ đồ ghế hay công thức điểm thì phải chọn ghế và chụp ảnh lại trước khi gửi khảo sát.
 
+## Bảo mật và chịu tải, 24/12/2026
+
+Phần không cần triển khai của T10. Chi tiết: [BAO_MAT.md](BAO_MAT.md) và [danh-gia-tai.md](danh-gia-tai.md).
+
+- **Bảo mật:** tìm được hai lỗi, đã sửa. Yêu cầu quá 64 KB bị từ chối trước khi đọc, trước đây vài yêu cầu khổng lồ là backend hết bộ nhớ. Một địa chỉ mạng tạo được tối đa 30 tài khoản trong 15 phút, trước đây không giới hạn.
+- **Chịu tải:** 161.227 yêu cầu qua HTTP, tới 400 người mua cùng lúc: 0 vé trùng, 0 đơn thừa, 0 yêu cầu lỗi. 400 người vào cùng một lúc thì 95% có vé trong vòng 6,5 đến 7,2 giây.
+
+Test: 255 test backend, 202 test giao diện, 32 test trên trình duyệt, chạy qua trên máy cloud (Linux). Không đổi database.
+
+**Chưa làm:**
+- Chưa đo và chạy test trên máy Windows, chưa có ChatGPT và Gemini soi chéo.
+- Sơ đồ phòng được đọc lại từ database mỗi lần tải, đây là chỗ chậm nhất khi đông người.
+
 ## Sửa theo tài liệu gốc và kết quả đo, 24/12/2026
 
 | Chỗ cũ | Bây giờ |

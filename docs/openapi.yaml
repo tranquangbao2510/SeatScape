@@ -9,6 +9,8 @@ info:
     `X-XSRF-TOKEN` có giá trị chép từ cookie `XSRF-TOKEN`, thiếu thì nhận 403. Cookie này có sẵn sau
     khi gọi `GET /api/auth/me`. Đăng nhập xong thì nhận mã mới ngay. Đăng xuất thì cookie bị xoá, phải
     gọi lại `GET /api/auth/me` trước khi gửi yêu cầu tiếp theo.
+
+    Thân yêu cầu lớn hơn 64 KB thì nhận 413. Gửi từng khúc (`Transfer-Encoding: chunked`) thì nhận 411.
 security: []
 paths:
   /api/auth/register:
@@ -28,6 +30,7 @@ paths:
         '201': { description: Đã tạo }
         '400': { $ref: '#/components/responses/Problem' }
         '409': { description: Email đã có tài khoản }
+        '429': { $ref: '#/components/responses/TooManyCalls' }
   /api/auth/login:
     post:
       summary: Đăng nhập

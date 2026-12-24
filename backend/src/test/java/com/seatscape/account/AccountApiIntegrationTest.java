@@ -157,6 +157,26 @@ class AccountApiIntegrationTest {
   }
 
   @Test
+  void limitsHowManyAccountsOneAddressCreates() {
+    var spammer = new Browser(mvc, "10.0.0.5");
+    for (int i = 0; i < 30; i++) {
+      assertThat(spammer.register("a%d@example.com".formatted(i), PASSWORD)).hasStatus(201);
+    }
+
+    var refused = spammer.register("a30@example.com", PASSWORD);
+    assertThat(refused).hasStatus(429);
+    assertThat(Integer.parseInt(refused.getResponse().getHeader("Retry-After")))
+        .isBetween(14 * 60, 15 * 60);
+    assertThat(
+            jdbc.sql("SELECT count(*) FROM users WHERE email = 'a30@example.com'")
+                .query(Integer.class)
+                .single())
+        .isZero();
+
+    assertThat(new Browser(mvc, "10.0.0.6").register("a30@example.com", PASSWORD)).hasStatus(201);
+  }
+
+  @Test
   void nobodyCanRegisterAsAdmin() {
     var browser = new Browser(mvc);
     var response =
