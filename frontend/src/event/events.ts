@@ -39,6 +39,8 @@ export type SessionDetail = {
   startsAt: string
   /** `false` khi suất đã bắt đầu hoặc bị huỷ. */
   onSale: boolean
+  /** Tăng mỗi lần quản trị sửa suất này. */
+  revision: number
 }
 
 export const TYPE_NAMES = { MOVIE: 'Phim', CONCERT: 'Concert' } as const
@@ -60,11 +62,16 @@ export type SessionData = {
 const sessionPath = (id: string) => `/api/sessions/${encodeURIComponent(id)}`
 
 /**
- * Hỏi giá sau khi đã có sơ đồ, nên giá không bao giờ cũ hơn `layout.revision`. Hỏi cùng lúc mà trúng
- * lúc ban tổ chức lưu thì có thể nhận sơ đồ mới kèm giá cũ, và không có gì báo là phải tải lại.
+ * Hỏi giá sau khi đã có sơ đồ và suất, nên giá không bao giờ cũ hơn `revision` của chúng. Hỏi cùng
+ * lúc mà trúng lúc ban tổ chức lưu thì có thể nhận sơ đồ mới kèm giá cũ, và không có gì báo là phải
+ * tải lại.
  */
-async function fetchLayoutThenPrices(path: string, signal: AbortSignal) {
-  const layout = await getJson<VenueLayout>(`${path}/layout`, signal)
+async function fetchLayoutThenPrices(
+  path: string,
+  session: Promise<SessionDetail>,
+  signal: AbortSignal,
+) {
+  const [layout] = await Promise.all([getJson<VenueLayout>(`${path}/layout`, signal), session])
   const prices = await getJson<{ seatId: number; price: number }[]>(`${path}/prices`, signal)
   return [layout, prices] as const
 }
@@ -74,9 +81,10 @@ export async function fetchSession(id: string, signal: AbortSignal): Promise<Ses
   // Phải xếp hàng thì thôi tải sơ đồ, để người đang chờ không làm nặng thêm máy chủ.
   const failure = new AbortController()
   const layoutSignal = AbortSignal.any([signal, failure.signal])
+  const asked = getJson<SessionDetail>(path, signal)
   const [session, [layout, prices], availability] = await Promise.all([
-    getJson<SessionDetail>(path, signal),
-    fetchLayoutThenPrices(path, layoutSignal),
+    asked,
+    fetchLayoutThenPrices(path, asked, layoutSignal),
     fetchAvailability(id, signal),
   ]).catch((error: unknown) => {
     failure.abort()

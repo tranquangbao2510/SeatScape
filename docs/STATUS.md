@@ -1,10 +1,38 @@
 # Tiến độ
 
-**Hiện tại:** T0 đến T9 đã đạt nghiệm thu. Sau đó đã thêm sân ngoài trời tự chỉnh, so sánh hai ghế, soát vé bằng QR, nhân viên soát vé, thống kê bán vé, hàng chờ lúc mở bán, tải sơ đồ nhanh, dọn giao diện, phóng to khi ngồi thử, tìm, lọc sự kiện và mã giảm giá.
+**Hiện tại:** T0 đến T9 đã đạt nghiệm thu. Sau đó đã thêm sân ngoài trời tự chỉnh, so sánh hai ghế, soát vé bằng QR, nhân viên soát vé, thống kê bán vé, hàng chờ lúc mở bán, tải sơ đồ nhanh, dọn giao diện, phóng to khi ngồi thử, tìm, lọc sự kiện, mã giảm giá và tạo sự kiện, suất diễn trên web.
 
 **Còn nợ:** các phần từ soát vé trở đi chưa chạy trên Windows và chưa có ChatGPT, Gemini soi chéo. Cả app chưa thử trên điện thoại thật. Chưa khảo sát người xem thật.
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
+
+## Tạo sự kiện và suất diễn trên web, 25/12/2026
+
+Trang quản trị, nút "Sự kiện và suất diễn" (`/admin/events`).
+
+| Yêu cầu | Đã làm |
+|---|---|
+| Tạo, sửa sự kiện | Tên, loại, thời lượng, giới thiệu. Chưa có suất thì khách chưa thấy |
+| Thêm suất | Một lần thêm được nhiều ngày, nhiều giờ, tối đa 60 suất. Một suất không hợp thì không thêm suất nào |
+| Giá theo khu | Mỗi khu một giá, thêm giá riêng cho vài hàng. Sân tự chỉnh thì theo giá của sơ đồ, hoặc đặt riêng cho suất |
+| Không chồng giờ | Backend chặn, nói rõ đang vướng suất nào. Kéo dài thời lượng mà lấn suất sau cũng bị chặn |
+| Không làm hại người đã mua | Đã có người giữ ghế hoặc đặt vé thì không đổi giờ, đổi phòng hay xoá được. Đổi giá thì ghế đang giữ, đã bán vẫn giá cũ |
+| Khách đang mở trang | Đổi giá, giờ hay phòng thì trang chọn ghế tự tải lại sau vài giây và báo |
+| Khởi động lại | File sự kiện mẫu không ghi đè cái đã sửa trên web, không mở lại suất đã dời hay xoá |
+
+Database có `V17__events_managed_on_web.sql`: thêm cột vào `events`, `event_sessions` và bảng `dropped_showtimes`. Không thêm thư viện nào.
+
+Thêm 60 suất nhà hát (hơn 120.000 ghế) mất 2,6 giây trên cloud, trong lúc đó người khác vẫn giữ ghế được.
+
+Test trên cloud (Linux), đã ghép với mọi phần vào main trước đó: 369 test backend, 354 test giao diện, 56 test trên trình duyệt, đều qua. Đã phá thử khoá lúc sửa lịch, cả hai test đua nhau đều báo hỏng.
+
+**Chưa làm:** chưa test trên Windows và điện thoại thật, chưa nhờ ChatGPT và Gemini soi chéo.
+
+**Biết trước:**
+
+- Sự kiện mới dùng chung một hình hàng ghế, vì tranh vẽ riêng gắn với tên năm sự kiện mẫu. Đổi tên sự kiện mẫu thì cũng mất tranh riêng.
+- Chưa xoá được sự kiện, chỉ xoá được suất. Sự kiện không còn suất thì khách không thấy.
+- Chưa huỷ được suất đã có người mua, và chưa có giờ mở bán: suất vừa thêm là bán ngay. Một giờ đã huỷ thì hiện phòng đó không xếp được suất khác đúng giờ đó, khi làm huỷ suất cần xem lại.
 
 ## Dọn nợ kỹ thuật và soi hàng chờ, 25/12/2026
 

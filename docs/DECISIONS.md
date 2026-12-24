@@ -579,3 +579,19 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 **Chỉ nhớ giá, không nhớ ghế nào còn trống.** Tình trạng ghế nằm ở API riêng và hỏi database mỗi lần.
 
 **Sơ đồ và bảng giá dùng chung một chỗ nhớ (`JsonCache`).** Nhiều nhất 200 bản cho mỗi loại, quá thì bỏ hết rồi nhớ lại, để suất đã diễn không nằm mãi trong bộ nhớ.
+
+## 25/12/2026, tạo sự kiện và suất diễn trên web
+
+**Vẫn giữ các file sự kiện mẫu, và nhớ cái gì đã sửa trên web** (`managed_on_web`). File mở suất mới mỗi lần khởi động, nên lúc nào bật app cũng có suất để demo. Bỏ hẳn file thì sau ba tuần app trống trơn. Cái giá: có hai nguồn suất diễn, nên suất mẫu bị dời hay xoá phải ghi vào `dropped_showtimes`, không thì lần sau file lại mở ra.
+
+**Suất trong file mà vướng suất tạo trên web thì bỏ qua suất trong file.** Trước đây cứ chồng giờ là backend dừng. Lịch trong file lặp lại mỗi ngày, nên để vậy thì tạo một suất cho tuần sau là vài hôm nữa app không khởi động được.
+
+**Đã có người giữ ghế hoặc đặt vé thì không đổi giờ, đổi phòng hay xoá.** App chưa gửi được email báo cho người mua. Đơn thanh toán lỗi cũng tính, vì đơn đó còn trỏ tới suất. Cái giá: phải chờ người ta bỏ giữ, hoặc huỷ suất khi có chức năng đó.
+
+**Khoá bảng `event_sessions` lúc sửa lịch, để mỗi lúc chỉ một người sửa.** Database chỉ tự chặn hai suất trùng đúng giờ bắt đầu, còn 10:00 với 10:05 thì không. Thêm suất không khoá ghế nên không cản ai đang giữ ghế. Sửa hay xoá một suất thì có, chừng vài chục mili giây.
+
+**Mỗi suất có số `revision` riêng.** Trang chọn ghế trước đây chỉ biết tải lại khi sơ đồ sân đổi. Nay đổi giá của một suất thì chỉ trang của suất đó tải lại.
+
+**Phòng thêm khu mới mà suất đặt giá riêng chưa có giá cho khu đó thì lấy giá của sân,** không có nữa thì lấy giá cao nhất của suất. Dừng app lại để hỏi thì khách của mọi suất khác cũng không mua được, còn lấy giá thấp thì bán hớ.
+
+**Giờ diễn gõ bằng chữ, như "10:00, 19:30".** Ô giờ có sẵn của trình duyệt chỉ nhận một giờ, và máy đặt tiếng Anh thì hiện AM, PM.

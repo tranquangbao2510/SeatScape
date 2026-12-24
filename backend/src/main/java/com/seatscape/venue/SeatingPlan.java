@@ -21,7 +21,7 @@ public record SeatingPlan(List<Section> sections, Map<String, Long> prices) {
   /** Tên khu còn phải vừa trên sơ đồ và trên vé. */
   static final int MAX_NAME_LENGTH = 24;
 
-  static final long MAX_PRICE = 100_000_000;
+  public static final long MAX_PRICE = 100_000_000;
 
   /** Từ sân khấu tới ghế gần nhất, chừa chỗ cho rào chắn và loa (mét). */
   static final double STAGE_CLEARANCE = 2;

@@ -50,6 +50,9 @@ export function AdminPage() {
     <main className="page wide">
       <h1>Quản trị</h1>
       <p className="plan-actions">
+        <Link to="/admin/events" className="button">
+          Sự kiện và suất diễn
+        </Link>
         <Link to="/admin/stats" className="button">
           Thống kê bán vé
         </Link>

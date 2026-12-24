@@ -16,22 +16,33 @@ File `outdoor-01.json` chỉ dùng cho lần chạy đầu tiên, sau đó sơ �
 
 Mỗi phòng được sinh ra từ một file trong `backend/src/main/resources/venues`: `cinema-01.json` là rạp phim, `concert-01.json` là phòng concert. Riêng `outdoor-01.json` xem mục "Chỉnh sơ đồ sân ngoài trời". Sửa số trong file, ví dụ `"rows": 10` thành `"rows": 14`, tắt rồi bật lại backend, sau đó tải lại trang. Backend tự thêm, bớt ghế trong database cho khớp. Gõ sai tên hoặc giá trị, hay đặt hai khu ghế chồng lên nhau, thì backend dừng và báo lỗi ở file nào, mục nào.
 
-Bỏ bớt ghế thì các suất cũng mất ghế đó. Nếu trong đó có ghế đã bán hoặc đang có người giữ, ở suất chưa diễn xong, thì backend dừng và báo lỗi. Thêm hàng hay đổi tên khu thì sửa cả bảng giá, xem mục "Đổi sự kiện, suất và giá".
+Bỏ bớt ghế thì các suất cũng mất ghế đó. Nếu trong đó có ghế đã bán hoặc đang có người giữ, ở suất chưa diễn xong, thì backend dừng và báo lỗi. Thêm hàng hay đổi tên khu thì sửa cả bảng giá, xem mục "Đổi sự kiện, suất và giá mẫu trong file".
 
 Có hai kiểu khu ghế:
 
 - `"shape": "STRAIGHT"`: các hàng thẳng, mỗi hàng `seatsPerRow` ghế.
 - `"shape": "ARC"`: các hàng cong quanh giữa mép trước sân khấu. `firstRowRadius` là khoảng cách tới hàng đầu, `sweepDegrees` là khán đài ôm bao nhiêu độ, `blocks` là lối đi chia khán đài thành mấy múi. Số ghế mỗi hàng do backend tự tính theo chiều dài hàng.
 
-## Đổi sự kiện, suất và giá
+## Tạo, sửa sự kiện và suất trên web
 
-Mỗi sự kiện là một file trong `backend/src/main/resources/events`. Mỗi lần khởi động, backend mở sẵn các suất sắp tới theo lịch trong file, nên để app chạy nhiều ngày thì khởi động lại để có thêm suất.
+Đăng nhập bằng tài khoản quản trị, vào "Tài khoản", "Trang quản trị", "Sự kiện và suất diễn".
+
+- **Tạo sự kiện:** điền tên, loại, thời lượng, vài câu giới thiệu. Chưa có suất nào thì khách chưa thấy.
+- **Thêm suất:** chọn phòng, từ ngày nào tới ngày nào, vào các thứ nào, những giờ nào. Mỗi lần nhiều nhất 60 suất, trong vòng một năm tới.
+- **Giá vé:** một giá cho mỗi khu, thêm "giá riêng cho vài hàng" nếu cần. Sân Bến Gió thì mặc định theo giá trong sơ đồ sân, bỏ tick để đặt giá riêng cho suất đó.
+- **Sửa, xoá suất:** bấm vào suất. Đã có người giữ ghế hoặc đặt vé thì chỉ đổi được giá, và ghế đang giữ hay đã bán vẫn theo giá cũ.
+
+Sự kiện và suất mẫu cũng sửa được ở đây. Cái gì đã sửa trên web thì file ở mục dưới không ghi đè lên nữa.
+
+## Đổi sự kiện, suất và giá mẫu trong file
+
+Mỗi sự kiện mẫu là một file trong `backend/src/main/resources/events`. Mỗi lần khởi động, backend mở sẵn các suất sắp tới theo lịch trong file, nên để app chạy nhiều ngày thì khởi động lại để có thêm suất.
 
 - `days`: những thứ có suất, ví dụ `["SATURDAY"]`. Bỏ trống là ngày nào cũng có.
 - `times`: giờ Việt Nam. `daysAhead`: mở bán trước tới bao nhiêu ngày.
 - `prices`: giá từng khu, tính bằng đồng. Thêm `rows` để đặt giá riêng cho vài hàng, giá này thắng giá chung của khu. Hàng nào cũng phải có giá.
 
-Đổi giá thì chỉ ghế còn trống của các suất sắp tới đổi theo. Đổi giờ thì suất cũ được thay bằng suất mới, trừ suất đã có người giữ ghế hoặc đặt vé. Hai suất chồng giờ trong cùng một phòng thì backend dừng và báo lỗi. Xoá cả file thì các suất đã mở vẫn còn.
+Đổi giá thì chỉ ghế còn trống của các suất sắp tới đổi theo. Đổi giờ thì suất cũ được thay bằng suất mới, trừ suất đã có người giữ ghế hoặc đặt vé. Hai suất trong file mà chồng giờ trong cùng một phòng thì backend dừng và báo lỗi. Suất trong file mà chồng giờ với suất tạo trên web thì bỏ qua suất trong file. Xoá cả file thì các suất đã mở vẫn còn.
 
 ## Đổi thời gian giữ ghế
 

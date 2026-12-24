@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode, type SubmitEvent } from 'react'
+import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../api'
 import type { CameFrom } from '../cameFrom'
 import { formatWait } from '../format'
+import { FormField } from '../FormField'
 import { usePageTitle } from '../usePageTitle'
 import { logIn, register, useAccount } from './account'
 
@@ -88,7 +89,7 @@ export function AccountForm({ mode }: { mode: 'login' | 'register' }) {
     <main className="page narrow">
       <h1>{title}</h1>
       <form ref={formRef} className="account-form" noValidate onSubmit={submit}>
-        <Field id="email" label="Email" problem={problems.email}>
+        <FormField id="email" label="Email" problem={problems.email}>
           <input
             id="email"
             name="email"
@@ -100,8 +101,8 @@ export function AccountForm({ mode }: { mode: 'login' | 'register' }) {
             aria-describedby={problems.email && 'email-problem'}
             onChange={(event) => setEmail(event.target.value)}
           />
-        </Field>
-        <Field id="password" label="Mật khẩu" problem={problems.password}>
+        </FormField>
+        <FormField id="password" label="Mật khẩu" problem={problems.password}>
           <div className="password-row">
             <input
               id="password"
@@ -120,7 +121,7 @@ export function AccountForm({ mode }: { mode: 'login' | 'register' }) {
               <span className="visually-hidden"> mật khẩu</span>
             </button>
           </div>
-        </Field>
+        </FormField>
         {isNew && !problems.password && (
           <p id="password-rule">Ít nhất {MIN_PASSWORD_LENGTH} ký tự.</p>
         )}
@@ -140,22 +141,6 @@ export function AccountForm({ mode }: { mode: 'login' | 'register' }) {
         </Link>
       </p>
     </main>
-  )
-}
-
-type FieldProps = { id: string; label: string; problem: string | undefined; children: ReactNode }
-
-function Field({ id, label, problem, children }: FieldProps) {
-  return (
-    <div className="form-field">
-      <label htmlFor={id}>{label}</label>
-      {children}
-      {problem && (
-        <p id={`${id}-problem`} className="field-problem">
-          {problem}
-        </p>
-      )}
-    </div>
   )
 }
 

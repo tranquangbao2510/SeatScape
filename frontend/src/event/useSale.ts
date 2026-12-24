@@ -230,8 +230,10 @@ export function useSale(
     session,
     prices,
     onSale: availability.onSale,
-    /** Ban tổ chức đã đổi sơ đồ hoặc giá sau khi trang này tải xong. */
-    isOutdated: availability.layoutRevision > layout.revision,
+    /** Ban tổ chức đã đổi sơ đồ, giá hoặc giờ diễn sau khi trang này tải xong. */
+    isOutdated:
+      availability.layoutRevision > layout.revision ||
+      availability.sessionRevision > session.revision,
     maxSeats: availability.maxSeats,
     /** Ghế không chọn được, và vì sao. */
     taken,

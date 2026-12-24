@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: SeatScape API
-  version: 0.10.0
+  version: 0.11.0
   description: |
     Thời điểm là chuỗi ISO 8601 theo giờ UTC. Tiền là số nguyên đồng Việt Nam.
 
@@ -137,7 +137,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [id, eventId, title, type, venueName, startsAt, onSale]
+                required: [id, eventId, title, type, venueName, startsAt, onSale, revision]
                 properties:
                   id: { type: integer }
                   eventId: { type: integer }
@@ -146,6 +146,7 @@ paths:
                   venueName: { type: string }
                   startsAt: { type: string, format: date-time }
                   onSale: { type: boolean, description: false khi suất đã bắt đầu hoặc bị huỷ }
+                  revision: { type: integer, description: Tăng mỗi lần quản trị sửa suất }
         '404': { description: Không có suất này }
   /api/sessions/{id}/layout:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -428,6 +429,149 @@ paths:
                     heldSeats: { type: integer }
                     soldSeats: { type: integer }
                     revenue: { type: integer }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+  /api/admin/events:
+    get:
+      summary: Mọi sự kiện, kể cả sự kiện chưa có suất
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Sự kiện có suất gần nhất đứng trước
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, title, type, upcomingSessions, nextStartsAt]
+                  properties:
+                    id: { type: integer }
+                    title: { type: string }
+                    type: { $ref: '#/components/schemas/EventType' }
+                    upcomingSessions: { type: integer }
+                    nextStartsAt: { type: [string, 'null'], format: date-time }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+    post:
+      summary: Tạo sự kiện. Chưa có suất nào thì khách chưa thấy
+      security: [{ session: [] }]
+      requestBody: { $ref: '#/components/requestBodies/EventInfo' }
+      responses:
+        '201': { $ref: '#/components/responses/ManagedEvent' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+  /api/admin/events/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      summary: Một sự kiện và các suất sắp diễn, kèm bảng giá
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/ManagedEvent' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+        '404': { description: Không có sự kiện này }
+    put:
+      summary: Sửa sự kiện
+      security: [{ session: [] }]
+      requestBody: { $ref: '#/components/requestBodies/EventInfo' }
+      responses:
+        '200': { $ref: '#/components/responses/ManagedEvent' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+        '404': { description: Không có sự kiện này }
+        '409': { description: 'Thời lượng mới lấn sang suất sau trong cùng phòng, `detail` là câu giải thích' }
+  /api/admin/events/{id}/sessions:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      summary: Thêm suất. Được hết hoặc không suất nào
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [venueCode, startsAt, prices]
+              properties:
+                venueCode: { type: string }
+                startsAt:
+                  type: array
+                  minItems: 1
+                  maxItems: 60
+                  items: { type: string, description: 'Giờ Việt Nam, ví dụ `2027-01-02T19:30`' }
+                prices: { $ref: '#/components/schemas/SessionPrices' }
+      responses:
+        '200': { $ref: '#/components/responses/ManagedEvent' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+        '404': { description: Không có sự kiện này }
+        '409': { description: 'Phòng đang bận, `detail` nói vướng suất nào' }
+  /api/admin/sessions/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      summary: Sửa phòng, giờ và giá của một suất sắp diễn. Giá mới không áp dụng cho ghế đang giữ hay đã bán
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [venueCode, startsAt, prices]
+              properties:
+                venueCode: { type: string }
+                startsAt: { type: string, description: 'Giờ Việt Nam, ví dụ `2027-01-02T19:30`' }
+                prices: { $ref: '#/components/schemas/SessionPrices' }
+      responses:
+        '204': { description: Đã lưu }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+        '404': { description: Không có suất này }
+        '409': { description: 'Phòng đang bận, suất đã diễn, hoặc đổi giờ, đổi phòng khi đã có người giữ ghế hay đặt vé' }
+    delete:
+      summary: Xoá một suất sắp diễn mà chưa ai giữ ghế hay đặt vé
+      security: [{ session: [] }]
+      responses:
+        '204': { description: Đã xoá }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+        '404': { description: Không có suất này }
+        '409': { description: Đã có người giữ ghế hoặc đặt vé, hoặc suất đã diễn }
+  /api/admin/rooms:
+    get:
+      summary: Các phòng, kèm tên khu và hàng để đặt giá
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Theo tên phòng
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [code, name, seatCount, sections, planPrices]
+                  properties:
+                    code: { type: string }
+                    name: { type: string }
+                    seatCount: { type: integer }
+                    sections:
+                      type: array
+                      items:
+                        type: object
+                        required: [code, rows]
+                        properties:
+                          code: { type: string }
+                          rows: { type: array, items: { type: string } }
+                    planPrices:
+                      type: array
+                      description: Giá trong sơ đồ, rỗng nếu không phải sân tự chỉnh
+                      items: { $ref: '#/components/schemas/Price' }
         '401': { description: Chưa đăng nhập }
         '403': { description: Không phải quản trị }
   /api/admin/queues:
@@ -856,6 +1000,19 @@ paths:
         '403': { description: Không phải quản trị }
         '404': { description: Không có sân này, hoặc sân không cho chỉnh }
 components:
+  requestBodies:
+    EventInfo:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [title, type, description, durationMinutes]
+            properties:
+              title: { type: string, maxLength: 120 }
+              type: { $ref: '#/components/schemas/EventType' }
+              description: { type: string, maxLength: 1000 }
+              durationMinutes: { type: integer, minimum: 1, maximum: 600 }
   securitySchemes:
     session: { type: apiKey, in: cookie, name: SESSION }
   parameters:
@@ -932,17 +1089,41 @@ components:
               name: { type: string }
               revision: { type: integer }
               plan: { $ref: '#/components/schemas/SeatingPlan' }
+    ManagedEvent:
+      description: Sự kiện và các suất sắp diễn
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: '#/components/schemas/EventInfo' }
+              - type: object
+                required: [sessions]
+                properties:
+                  sessions:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, venueCode, venueName, startsAt, prices, followsPlan, hasBuyers]
+                      properties:
+                        id: { type: integer }
+                        venueCode: { type: string }
+                        venueName: { type: string }
+                        startsAt: { type: string, format: date-time }
+                        prices: { type: array, items: { $ref: '#/components/schemas/Price' } }
+                        followsPlan: { type: boolean, description: Giá đi theo sơ đồ sân }
+                        hasBuyers: { type: boolean, description: Đã có người giữ ghế hoặc đặt vé }
     Availability:
       description: Ghế không có trong ba danh sách là còn trống
       content:
         application/json:
           schema:
             type: object
-            required: [onSale, maxSeats, layoutRevision, held, sold, myHold, visitMsLeft]
+            required: [onSale, maxSeats, layoutRevision, sessionRevision, held, sold, myHold, visitMsLeft]
             properties:
               onSale: { type: boolean, description: false khi suất đã bắt đầu hoặc bị huỷ }
               maxSeats: { type: integer, description: Mỗi người giữ được mấy ghế }
               layoutRevision: { type: integer, description: Tăng lên khi sơ đồ hay giá theo khu của sân thay đổi }
+              sessionRevision: { type: integer, description: 'Tăng lên khi quản trị đổi giá, giờ hay phòng của suất. Khác `revision` của suất đã tải thì tải lại' }
               held: { type: array, items: { type: integer }, description: Ghế người khác đang giữ }
               sold: { type: array, items: { type: integer } }
               myHold:
@@ -1047,6 +1228,21 @@ components:
         email: { type: string }
         role: { type: string, enum: [USER, STAFF, ADMIN], description: STAFF là nhân viên soát vé }
     EventType: { type: string, enum: [MOVIE, CONCERT] }
+    Price:
+      type: object
+      required: [section, price]
+      properties:
+        section: { type: string }
+        rows:
+          type: array
+          description: Bỏ trống là giá chung của khu, ghi hàng nào thì hàng đó theo giá này
+          items: { type: string }
+        price: { type: integer, minimum: 0, maximum: 100000000 }
+    SessionPrices:
+      description: Hàng nào cũng phải có giá. `null` là theo giá trong sơ đồ, chỉ dùng cho sân tự chỉnh
+      oneOf:
+        - { type: array, items: { $ref: '#/components/schemas/Price' } }
+        - { type: 'null' }
     EventInfo:
       type: object
       required: [id, title, type, description, durationMinutes]

@@ -11,14 +11,14 @@ import { QueuePage } from './QueuePage'
 import { keepKnown, linkNotice, readSeatLink } from './seatLink'
 import { useSale } from './useSale'
 
-const CHANGED = 'Ban tổ chức vừa đổi sơ đồ hoặc giá vé. Hãy xem lại các ghế đang chọn.'
+const CHANGED = 'Ban tổ chức vừa đổi sơ đồ, giá vé hoặc giờ diễn. Hãy xem lại các ghế đang chọn.'
 
 /** Chọn ghế cho một suất diễn. */
 export function SessionPage() {
   const { id } = useParams<'id'>()
   const { search } = useLocation()
   const [visit, retry] = useLoaded(visitSession, id!)
-  /** Suất vừa phải tải lại vì sơ đồ đổi. */
+  /** Suất vừa phải tải lại vì ban tổ chức sửa. */
   const [changedId, setChangedId] = useState<string>()
   /** Suất có hàng chờ mà lượt chọn ghế vừa hết. */
   const [overId, setOverId] = useState<string>()

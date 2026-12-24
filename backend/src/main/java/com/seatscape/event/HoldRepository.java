@@ -67,6 +67,7 @@ public class HoldRepository {
    * hay {@code myHold} là còn trống.
    *
    * @param layoutRevision sơ đồ phòng đang ở bản nào. Khác bản đã tải thì phải tải lại sơ đồ và giá
+   * @param sessionRevision suất đang ở bản nào, cũng để biết khi nào phải tải lại
    * @param maxSeats mỗi người giữ được mấy ghế
    * @param held ghế người khác đang giữ
    * @param myHold {@code null} nếu không giữ ghế nào
@@ -76,6 +77,7 @@ public class HoldRepository {
   public record Availability(
       boolean onSale,
       int layoutRevision,
+      int sessionRevision,
       int maxSeats,
       List<Long> held,
       List<Long> sold,
@@ -397,12 +399,12 @@ public class HoldRepository {
         .update();
   }
 
-  private record Sale(boolean isOn, int layoutRevision, boolean hasQueue) {}
+  private record Sale(boolean isOn, int layoutRevision, int sessionRevision, boolean hasQueue) {}
 
   private Optional<Sale> findSale(long sessionId) {
     return jdbc.sql(
             """
-            SELECT %s AS is_on, v.layout_revision, s.max_inside IS NOT NULL AS has_queue
+            SELECT %s AS is_on, v.layout_revision, s.revision, s.max_inside IS NOT NULL AS has_queue
             FROM event_sessions s JOIN venues v ON v.id = s.venue_id
             WHERE s.id = :id
             """
@@ -411,7 +413,11 @@ public class HoldRepository {
         .query((rs, rowNum) -> {
           boolean isOn = rs.getBoolean("is_on");
           // Ngừng bán thì hết phải xếp hàng, để ai cũng vào xem được là đã ngừng bán.
-          return new Sale(isOn, rs.getInt("layout_revision"), isOn && rs.getBoolean("has_queue"));
+          return new Sale(
+              isOn,
+              rs.getInt("layout_revision"),
+              rs.getInt("revision"),
+              isOn && rs.getBoolean("has_queue"));
         })
         .optional();
   }
@@ -442,6 +448,7 @@ public class HoldRepository {
     return new Availability(
         sale.isOn(),
         sale.layoutRevision(),
+        sale.sessionRevision(),
         maxSeats,
         seats.stream().filter(seat -> !seat.isSold() && !seat.isMine()).map(Seat::id).toList(),
         seats.stream().filter(Seat::isSold).map(Seat::id).toList(),

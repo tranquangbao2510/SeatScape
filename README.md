@@ -46,6 +46,8 @@
 
 ![Camera đang quét, vé hợp lệ và vé đã dùng](docs/anh/soat-ve.jpg)
 
+**Quản trị tự tạo sự kiện, suất diễn và giá vé trên web.** Thêm một lần được nhiều ngày, nhiều giờ. Giá đặt theo khu, hoặc riêng cho vài hàng. Hai suất chồng giờ trong một phòng thì không lưu được.
+
 **Ban tổ chức tự chỉnh sân ngoài trời:** số khu, số hàng, số ghế, lối đi, vị trí và giá, có xem trước. Sơ đồ bỏ mất ghế đang giữ hoặc đã bán thì không lưu được.
 
 | Trang chỉnh sơ đồ | Sân Bến Gió, 952 ghế |
@@ -168,9 +170,9 @@ Khi hiện dòng `Mở được rồi`, mở địa chỉ đi kèm, thường l�
 
 **Không có mạng vẫn bật được,** nếu máy đã bật thành công ít nhất một lần khi có mạng. Lần đầu, và mỗi lần `git pull` có code backend mới, lệnh bật đóng gói lại backend trước. Phần đóng gói có thể phải tải thêm thư viện, nên trước hôm demo hãy pull rồi bật thử một lần lúc còn mạng.
 
-**`reset` xoá hẳn** mọi tài khoản, lượt giữ ghế, đơn, vé và sơ đồ sân ngoài trời đã chỉnh, không lấy lại được. Lệnh này cho xem số lượng sắp xoá rồi mới xoá khi gõ `XOA`. Phòng, sự kiện, suất diễn và tài khoản quản trị trong `.env` được tạo lại. Chỉ database của dự án bị đụng tới, PostgreSQL cài sẵn trên máy thì không.
+**`reset` xoá hẳn** mọi tài khoản, lượt giữ ghế, đơn, vé, sự kiện và suất tạo trên web, sơ đồ sân ngoài trời đã chỉnh, không lấy lại được. Lệnh này cho xem số lượng sắp xoá rồi mới xoá khi gõ `XOA`. Phòng, sự kiện mẫu, suất diễn mẫu và tài khoản quản trị trong `.env` được tạo lại. Chỉ database của dự án bị đụng tới, PostgreSQL cài sẵn trên máy thì không.
 
-Muốn thử cảnh giành ghế thì mở thêm một cửa sổ ẩn danh và đăng nhập bằng tài khoản khác. Muốn vào trang quản trị thì đăng nhập bằng `ADMIN_EMAIL`, vào "Tài khoản", "Trang quản trị". Trang này có soát vé, nhân viên soát vé, hàng chờ, thống kê bán vé và sơ đồ sân.
+Muốn thử cảnh giành ghế thì mở thêm một cửa sổ ẩn danh và đăng nhập bằng tài khoản khác. Muốn vào trang quản trị thì đăng nhập bằng `ADMIN_EMAIL`, vào "Tài khoản", "Trang quản trị". Trang này có sự kiện và suất diễn, soát vé, nhân viên soát vé, hàng chờ, thống kê bán vé và sơ đồ sân.
 
 ### Chạy tay từng phần
 

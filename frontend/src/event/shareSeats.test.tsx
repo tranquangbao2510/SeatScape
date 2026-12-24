@@ -39,6 +39,7 @@ beforeEach(() => {
   availability = {
     onSale: true,
     layoutRevision: 1,
+    sessionRevision: 0,
     maxSeats: 3,
     held: [],
     sold: [],

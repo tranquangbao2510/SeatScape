@@ -103,6 +103,7 @@ const isSameTime = (a: number | null, b: number | null) =>
 const sameAvailability = (a: Availability, b: Availability) =>
   a.onSale === b.onSale &&
   a.layoutRevision === b.layoutRevision &&
+  a.sessionRevision === b.sessionRevision &&
   a.maxSeats === b.maxSeats &&
   isIdentical(a.held, b.held) &&
   isIdentical(a.sold, b.sold) &&

@@ -48,6 +48,7 @@ const SESSION: SessionDetail = {
   venueName: 'Phòng thử',
   startsAt: sessions[0]!.startsAt,
   onSale: true,
+  revision: 0,
 }
 const LAYOUT = cinemaLayout(3)
 const PRICES = LAYOUT.seats.map(({ id, row }) => ({
@@ -57,6 +58,7 @@ const PRICES = LAYOUT.seats.map(({ id, row }) => ({
 const ALL_FREE: Availability = {
   onSale: true,
   layoutRevision: 1,
+  sessionRevision: 0,
   maxSeats: 8,
   held: [],
   sold: [],
@@ -939,6 +941,19 @@ describe('khi thời gian trôi', () => {
     expect(seat('Hàng A, ghế 1')).toHaveAttribute('aria-selected', 'true')
     // Tải lại đúng một lần, không lặp mãi.
     const loads = () => requests.filter(({ path }) => path.endsWith('/layout')).length
+    expect(loads()).toBe(2)
+    await wait(9000)
+    expect(loads()).toBe(2)
+  })
+
+  test('quản trị đổi giá của riêng suất này thì trang tự tải lại giá mới', async () => {
+    openPage('/sessions/1')
+    await screen.findByRole('grid')
+    session = { ...SESSION, revision: 1 }
+    availability = { ...ALL_FREE, sessionRevision: 1 }
+    await wait(4500)
+    expect(await screen.findByText(/^Ban tổ chức vừa đổi/)).toBeVisible()
+    const loads = () => requests.filter(({ path }) => path.endsWith('/prices')).length
     expect(loads()).toBe(2)
     await wait(9000)
     expect(loads()).toBe(2)

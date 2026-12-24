@@ -19,6 +19,9 @@ export function toggleSeat(
 /** Backend dùng mã này cho phòng chỉ có một khu, khi đó không cần nói ghế ở khu nào. */
 const ONLY_SECTION = 'MAIN'
 
+/** Ví dụ "Tầng 1", hoặc "Cả phòng" khi phòng chỉ có một khu. */
+export const sectionName = (section: string) => (section === ONLY_SECTION ? 'Cả phòng' : section)
+
 /** Ví dụ "C7", hoặc "Tầng 1 C7" khi phòng có nhiều khu. */
 export function seatCode({ section, row, number }: SeatLabel): string {
   return section === ONLY_SECTION ? `${row}${number}` : `${section} ${row}${number}`

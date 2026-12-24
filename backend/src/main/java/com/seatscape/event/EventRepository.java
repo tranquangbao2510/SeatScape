@@ -19,6 +19,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
 
 /** Tiền là số nguyên đồng Việt Nam. */
 @Repository
@@ -35,9 +36,11 @@ class EventRepository {
       "(count(*) %1$s || ':' || sum(hashint8extended(price, seat_id)) %1$s)";
 
   private final JdbcClient jdbc;
+  private final JsonMapper json;
 
-  EventRepository(JdbcClient jdbc) {
+  EventRepository(JdbcClient jdbc, JsonMapper json) {
     this.jdbc = jdbc;
+    this.json = json;
   }
 
   /** Một sự kiện vừa đọc từ file. */
@@ -70,6 +73,9 @@ class EventRepository {
       long maxPrice,
       int availableSeats) {}
 
+  /**
+   * @param revision tăng mỗi lần quản trị sửa suất này trên web
+   */
   record SessionDetail(
       long id,
       long eventId,
@@ -77,7 +83,8 @@ class EventRepository {
       EventType type,
       String venueName,
       Instant startsAt,
-      boolean onSale) {}
+      boolean onSale,
+      int revision) {}
 
   record SeatPrice(long seatId, long price) {}
 
@@ -186,7 +193,7 @@ class EventRepository {
     return jdbc.sql(
             """
             SELECT s.id, s.event_id, e.title, e.type, v.name AS venue_name, s.starts_at,
-                   %s AS on_sale
+                   s.revision, %s AS on_sale
             FROM event_sessions s
             JOIN events e ON e.id = s.event_id
             JOIN venues v ON v.id = s.venue_id
@@ -202,7 +209,8 @@ class EventRepository {
                 EventType.valueOf(rs.getString("type")),
                 rs.getString("venue_name"),
                 instant(rs, "starts_at"),
-                rs.getBoolean("on_sale")))
+                rs.getBoolean("on_sale"),
+                rs.getInt("revision")))
         .optional();
   }
 
@@ -300,7 +308,8 @@ class EventRepository {
 
   /**
    * Lưu được hết các sự kiện, hoặc không sự kiện nào. Suất sắp tới không còn trong lịch thì bị bỏ,
-   * trừ khi đã có người giữ ghế hoặc đặt vé.
+   * trừ khi đã có người giữ ghế hoặc đặt vé. Cái gì quản trị đã sửa trên web thì file không đụng
+   * tới.
    */
   @Transactional
   void saveAll(List<NamedEvent> events, Instant now) {
@@ -314,9 +323,11 @@ class EventRepository {
         throw new IllegalStateException(event.code() + ".json: " + e.getMessage(), e);
       }
     }
+    followRooms();
     requireNoOverlap(now);
   }
 
+  /** Chỉ xét các suất do file sinh ra. Suất quản trị sửa trên web thì đã xét lúc lưu. */
   private void requireNoOverlap(Instant now) {
     jdbc.sql(
             """
@@ -324,7 +335,7 @@ class EventRepository {
               SELECT s.id, s.venue_id, e.title, s.starts_at,
                      s.starts_at + e.duration_minutes * interval '1 minute' AS ends_at
               FROM event_sessions s JOIN events e ON e.id = s.event_id
-              WHERE s.status = 'ON_SALE' AND s.starts_at > :now)
+              WHERE s.status = 'ON_SALE' AND s.starts_at > :now AND NOT s.managed_on_web)
             SELECT format('%s lúc %s và %s lúc %s bị chồng giờ trong cùng một phòng',
                           a.title, to_char(a.starts_at AT TIME ZONE :zone, 'HH24:MI DD/MM/YYYY'),
                           b.title, to_char(b.starts_at AT TIME ZONE :zone, 'HH24:MI DD/MM/YYYY'))
@@ -346,23 +357,26 @@ class EventRepository {
 
   private void save(NamedEvent event, Instant now) {
     EventFile content = event.content();
+    jdbc.sql(
+            """
+            INSERT INTO events (code, title, type, description, duration_minutes)
+            VALUES (:code, :title, :type, :description, :duration)
+            ON CONFLICT (code) DO UPDATE
+            SET title = excluded.title,
+                type = excluded.type,
+                description = excluded.description,
+                duration_minutes = excluded.duration_minutes
+            WHERE NOT events.managed_on_web
+            """)
+        .param("code", event.code())
+        .param("title", content.title())
+        .param("type", content.type().name())
+        .param("description", content.description())
+        .param("duration", content.durationMinutes())
+        .update();
     long eventId =
-        jdbc.sql(
-                """
-                INSERT INTO events (code, title, type, description, duration_minutes)
-                VALUES (:code, :title, :type, :description, :duration)
-                ON CONFLICT (code) DO UPDATE
-                SET title = excluded.title,
-                    type = excluded.type,
-                    description = excluded.description,
-                    duration_minutes = excluded.duration_minutes
-                RETURNING id
-                """)
+        jdbc.sql("SELECT id FROM events WHERE code = :code")
             .param("code", event.code())
-            .param("title", content.title())
-            .param("type", content.type().name())
-            .param("description", content.description())
-            .param("duration", content.durationMinutes())
             .query(Long.class)
             .single();
     dropUnscheduled(eventId, content.schedules(), now);
@@ -385,7 +399,7 @@ class EventRepository {
                 """
                 SELECT s.id
                 FROM event_sessions s JOIN venues v ON v.id = s.venue_id
-                WHERE s.event_id = :eventId AND s.starts_at > :now
+                WHERE s.event_id = :eventId AND s.starts_at > :now AND NOT s.managed_on_web
                   AND (v.code, s.starts_at) NOT IN (
                     SELECT * FROM unnest(:venues::text[], :starts::text[]::timestamptz[]))
                   AND NOT EXISTS (SELECT FROM orders WHERE session_id = s.id)
@@ -417,34 +431,104 @@ class EventRepository {
     }
     List<RowPrice> prices =
         RowPrices.resolve(findRows(venueId), planPrices.isEmpty() ? schedule.prices() : planPrices);
-    for (Instant startsAt : schedule.startsAfter(now)) {
+    for (Instant startsAt : dropTaken(eventId, venueId, schedule.startsAfter(now))) {
       savePrices(findOrCreateSession(eventId, venueId, startsAt), venueId, prices);
     }
   }
 
   /**
+   * Bỏ ra những giờ mà quản trị đã dời hoặc xoá suất, và những giờ phòng đã có suất quản trị sửa
+   * trên web. Lịch trong file lặp lại mỗi ngày, nên chuyện đụng giờ là bình thường, không phải lỗi.
+   */
+  private List<Instant> dropTaken(long eventId, long venueId, List<Instant> starts) {
+    return jdbc.sql(
+            """
+            SELECT start
+            FROM events mine, unnest(:starts::text[]::timestamptz[]) AS start
+            WHERE mine.id = :eventId
+              AND NOT EXISTS (
+                SELECT FROM dropped_showtimes
+                WHERE event_id = :eventId AND venue_id = :venueId AND starts_at = start)
+              AND NOT EXISTS (
+                SELECT FROM event_sessions s JOIN events e ON e.id = s.event_id
+                WHERE s.venue_id = :venueId AND s.managed_on_web AND %s)
+            ORDER BY start
+            """
+                .formatted(overlaps("mine.duration_minutes")))
+        .param("eventId", eventId)
+        .param("venueId", venueId)
+        .param("starts", texts(starts))
+        .query((rs, rowNum) -> instant(rs, "start"))
+        .list();
+  }
+
+  /**
+   * Suất {@code s} của sự kiện {@code e} có chiếm phòng lúc một suất khác bắt đầu từ {@code start}
+   * không. Kết thúc đúng lúc suất kia bắt đầu thì không tính. Trùng hẳn giờ bắt đầu thì suất đã huỷ
+   * cũng tính, vì database chỉ cho mỗi phòng một suất ở một giờ.
+   *
+   * @param minutes câu SQL cho ra thời lượng của suất kia
+   */
+  static String overlaps(String minutes) {
+    return """
+    (s.starts_at = start
+     OR (s.status = 'ON_SALE'
+         AND s.starts_at < start + %s * interval '1 minute'
+         AND s.starts_at + e.duration_minutes * interval '1 minute' > start))
+    """
+        .formatted(minutes);
+  }
+
+  static String[] texts(List<Instant> times) {
+    return times.stream().map(Instant::toString).toArray(String[]::new);
+  }
+
+  /**
    * Sơ đồ sân vừa đổi: thêm ghế mới vào các suất sắp diễn, và tính lại giá những ghế còn trống.
-   * Phải khoá bảng {@code session_seats} trước.
+   * Suất có giá đặt riêng thì giữ giá đó. Phải khoá bảng {@code session_seats} trước.
    */
   @Transactional(propagation = Propagation.MANDATORY)
   void followPlan(String venueCode) {
-    long venueId = findVenueId(venueCode).orElseThrow();
-    List<RowPrice> prices = RowPrices.resolve(findRows(venueId), findPlanPrices(venueId));
-    jdbc.sql("SELECT id FROM event_sessions s WHERE venue_id = :venueId AND " + ON_SALE)
-        .param("venueId", venueId)
-        .query(Long.class)
-        .list()
-        .forEach(sessionId -> savePrices(sessionId, venueId, prices));
+    follow(findVenueId(venueCode).orElseThrow(), "true");
   }
 
-  private Optional<Long> findVenueId(String code) {
+  /**
+   * File phòng có thể vừa thêm ghế. Suất sửa trên web không có trong lịch nào để thêm ghế cho nó.
+   */
+  private void followRooms() {
+    jdbc.sql("SELECT DISTINCT venue_id FROM event_sessions s WHERE managed_on_web AND " + ON_SALE)
+        .query(Long.class)
+        .list()
+        .forEach(venueId -> follow(venueId, "managed_on_web"));
+  }
+
+  private void follow(long venueId, String condition) {
+    record Session(long id, List<Price> prices) {}
+    List<SeatRow> rows = findRows(venueId);
+    List<Price> planPrices = findPlanPrices(venueId);
+    jdbc.sql(
+            "SELECT id, prices FROM event_sessions s WHERE venue_id = :venueId AND %s AND %s"
+                .formatted(condition, ON_SALE))
+        .param("venueId", venueId)
+        .query((rs, rowNum) -> new Session(rs.getLong("id"), readPrices(rs.getString("prices"))))
+        .list()
+        .forEach(session ->
+            savePrices(
+                session.id(), venueId, RowPrices.follow(rows, session.prices(), planPrices)));
+  }
+
+  private List<Price> readPrices(String prices) {
+    return prices == null ? List.of() : List.of(json.readValue(prices, Price[].class));
+  }
+
+  Optional<Long> findVenueId(String code) {
     return jdbc.sql("SELECT id FROM venues WHERE code = :code")
         .param("code", code)
         .query(Long.class)
         .optional();
   }
 
-  private List<SeatRow> findRows(long venueId) {
+  List<SeatRow> findRows(long venueId) {
     return jdbc.sql(
             "SELECT DISTINCT section, row_label FROM seats WHERE venue_id = :venueId AND is_active")
         .param("venueId", venueId)
@@ -453,7 +537,7 @@ class EventRepository {
   }
 
   /** Rỗng nếu phòng không cho ban tổ chức tự chỉnh. */
-  private List<Price> findPlanPrices(long venueId) {
+  List<Price> findPlanPrices(long venueId) {
     return jdbc.sql(
             """
             SELECT section, price::bigint
@@ -500,7 +584,7 @@ class EventRepository {
    * Thêm ghế còn thiếu và cập nhật giá niêm yết. Ghế đang có người giữ hoặc đã bán thì vẫn theo giá
    * đã chốt với người đó.
    */
-  private void savePrices(long sessionId, long venueId, List<RowPrice> prices) {
+  void savePrices(long sessionId, long venueId, List<RowPrice> prices) {
     String priceOfSeats =
         """
         unnest(:sections::text[], :rows::text[], :prices::bigint[])
@@ -536,7 +620,7 @@ class EventRepository {
     }
   }
 
-  private static Instant instant(ResultSet rs, String column) throws SQLException {
+  static Instant instant(ResultSet rs, String column) throws SQLException {
     return rs.getObject(column, OffsetDateTime.class).toInstant();
   }
 }

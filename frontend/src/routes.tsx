@@ -4,8 +4,12 @@ import { AccountPage } from './account/AccountPage'
 import { RequireAccount } from './account/RequireAccount'
 import { AdminPage } from './admin/AdminPage'
 import { DiscountsPage } from './admin/DiscountsPage'
+import { EventEditPage } from './admin/EventEditPage'
+import { EventsPage } from './admin/EventsPage'
+import { NewEventPage } from './admin/NewEventPage'
 import { PlanPage } from './admin/PlanPage'
 import { QueuesPage } from './admin/QueuesPage'
+import { SessionEditPage } from './admin/SessionEditPage'
 import { StaffPage } from './admin/StaffPage'
 import { StatsPage } from './admin/StatsPage'
 import { CheckInListPage } from './checkIn/CheckInListPage'
@@ -61,6 +65,39 @@ export const routes: RouteObject[] = [
         element: (
           <RequireAccount role="ADMIN">
             <AdminPage />
+          </RequireAccount>
+        ),
+      },
+      {
+        path: '/admin/events',
+        element: (
+          <RequireAccount role="ADMIN">
+            <EventsPage />
+          </RequireAccount>
+        ),
+      },
+      {
+        path: '/admin/events/new',
+        element: (
+          <RequireAccount role="ADMIN">
+            <NewEventPage />
+          </RequireAccount>
+        ),
+      },
+      {
+        path: '/admin/events/:id',
+        element: (
+          <RequireAccount role="ADMIN">
+            <EventEditPage />
+          </RequireAccount>
+        ),
+      },
+      // `sessionId` là "new" thì tạo suất mới.
+      {
+        path: '/admin/events/:id/sessions/:sessionId',
+        element: (
+          <RequireAccount role="ADMIN">
+            <SessionEditPage />
           </RequireAccount>
         ),
       },

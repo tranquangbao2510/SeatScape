@@ -319,8 +319,8 @@ async function confirmReset(count) {
 Sắp xoá sạch database ${env.DB_NAME} của dự án, không lấy lại được:
   - ${count.users} tài khoản, tính cả tài khoản quản trị
   - ${count.orders} lượt giữ ghế hoặc đơn mua, ${count.tickets} vé
-  - sơ đồ sân ngoài trời đã chỉnh trong trang quản trị
-Phòng, sự kiện, suất diễn và tài khoản quản trị trong .env được tạo lại khi bật app.
+  - sơ đồ sân, sự kiện, suất diễn và giá vé đã tạo hoặc sửa trong trang quản trị
+Phòng, sự kiện mẫu, suất diễn mẫu và tài khoản quản trị trong .env được tạo lại khi bật app.
 PostgreSQL cài sẵn và database khác trên máy không bị đụng tới.
 `)
   const prompt = createInterface({ input: process.stdin, output: process.stdout })

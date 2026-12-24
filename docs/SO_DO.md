@@ -90,10 +90,13 @@ erDiagram
     text code UK
     text title
     text type
+    boolean managed_on_web "file không ghi đè"
   }
   event_sessions {
     timestamptz starts_at
     text status
+    boolean managed_on_web "file không ghi đè"
+    jsonb prices "giá đặt trên web"
     int max_inside "trống là không có hàng chờ"
   }
   queue_entries {
@@ -146,7 +149,7 @@ erDiagram
   }
 ```
 
-Sơ đồ chỉ ghi các cột chính, và bỏ hai bảng `spring_session` giữ phiên đăng nhập. Mỗi suất có sẵn một dòng `session_seats` cho từng ghế, nên lúc giành ghế luôn có dòng để khoá.
+Sơ đồ chỉ ghi các cột chính, và bỏ hai bảng `spring_session` giữ phiên đăng nhập, bảng `dropped_showtimes` nhớ các suất mẫu đã dời hoặc xoá. Mỗi suất có sẵn một dòng `session_seats` cho từng ghế, nên lúc giành ghế luôn có dòng để khoá.
 
 Hai ràng buộc chặn bán trùng ngay trong database:
 

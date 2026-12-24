@@ -13,6 +13,8 @@ export type Availability = {
   onSale: boolean
   /** Sơ đồ phòng đang ở bản nào. Mới hơn bản đã tải thì phải tải lại. */
   layoutRevision: number
+  /** Suất đang ở bản nào, tăng khi quản trị đổi giá, giờ hay phòng. Khác bản đã tải thì tải lại. */
+  sessionRevision: number
   /** Mỗi người giữ được mấy ghế. */
   maxSeats: number
   /** Ghế người khác đang giữ. */

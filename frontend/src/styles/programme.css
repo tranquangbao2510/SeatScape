@@ -1,0 +1,149 @@
+/* Trang quản trị tạo, sửa sự kiện và suất diễn */
+
+.event-editor {
+  max-width: 44rem;
+}
+
+.programme-form {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.programme-form :is(select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius);
+}
+
+.programme-form textarea {
+  resize: vertical;
+}
+
+.programme-form textarea[aria-invalid='true'] {
+  border-color: var(--bad);
+}
+
+.programme-form :is(select, textarea):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.programme-form :is(input, select):disabled {
+  color: var(--muted);
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.programme-form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.programme-form legend {
+  padding: 0;
+}
+
+.form-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+
+.weekdays legend {
+  margin-bottom: 0.35rem;
+}
+
+.weekdays label,
+.check-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.programme-form input[type='checkbox'] {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  min-height: 0;
+  margin: 0;
+}
+
+.programme-form :is(.price-fields, .price-section) > * + * {
+  margin-top: 1rem;
+}
+
+.price-fields legend {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.price-rows {
+  display: grid;
+  grid-template-columns: 5.5rem 5.5rem minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: start;
+}
+
+/* Ngang hàng với ô nhập, chứ không ngang với tên ô ở trên. */
+.price-rows > button {
+  margin-top: 1.85rem;
+}
+
+.session-row strong {
+  flex: none;
+  width: 3.5rem;
+}
+
+.session-row span:last-of-type {
+  margin-left: auto;
+}
+
+@media (max-width: 480px) {
+  .price-rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .price-rows > :nth-child(3) {
+    grid-column: 1;
+  }
+
+  /* Tên phòng nằm trên giá, để mũi tên vẫn ở cuối dòng. */
+  .link-rows .session-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 0 1rem;
+    padding-block: 0.5rem;
+  }
+
+  .session-row span {
+    grid-column: 2;
+  }
+
+  .session-row span:empty {
+    display: none;
+  }
+
+  .session-row span:last-of-type {
+    margin-left: 0;
+  }
+
+  .session-row::after {
+    grid-row: 1 / span 2;
+    grid-column: 3;
+  }
+}
