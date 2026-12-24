@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { useAccount } from '../account/account'
+import { ApiError } from '../api'
 import { formatMoney, formatTime, formatWhen } from '../format'
 import { LoadFailed } from '../LoadFailed'
 import { Loading } from '../Loading'
@@ -7,7 +9,15 @@ import { useLoaded } from '../useLoaded'
 import { usePageTitle } from '../usePageTitle'
 import { DailyRevenue } from './DailyRevenue'
 import { SalesTable } from './SalesTable'
-import { byEvent, byFill, fetchStats, formatFill, sumSales, type SalesStats } from './stats'
+import {
+  byEvent,
+  byFill,
+  downloadStats,
+  fetchStats,
+  formatFill,
+  sumSales,
+  type SalesStats,
+} from './stats'
 
 const loadStats = async (query: string, signal: AbortSignal) => ({
   query,
@@ -20,6 +30,8 @@ export function StatsPage() {
   const [params, setParams] = useSearchParams()
   const query = params.toString()
   const [data, reload] = useLoaded(loadStats, query)
+  const { setAccount } = useAccount()
+  const [download, setDownload] = useState<'idle' | 'running' | 'failed'>('idle')
   usePageTitle('Thống kê bán vé')
 
   // Đổi bộ lọc thì số cũ vẫn đứng đó, mờ đi, cho tới khi có số mới. Trang không giật.
@@ -41,6 +53,17 @@ export function StatsPage() {
       else next.delete(name)
       return next
     })
+
+  async function saveExcel() {
+    setDownload('running')
+    try {
+      await downloadStats(query)
+      setDownload('idle')
+    } catch (error) {
+      setDownload('failed')
+      if (error instanceof ApiError && error.status === 401) setAccount(null)
+    }
+  }
 
   return (
     <main className="page">
@@ -71,8 +94,12 @@ export function StatsPage() {
         <button type="button" onClick={reload} disabled={isLoading}>
           Cập nhật
         </button>
+        <button type="button" onClick={() => void saveExcel()} disabled={download === 'running'}>
+          {download === 'running' ? 'Đang tạo file…' : 'Tải Excel'}
+        </button>
         <span role="status">Số liệu lúc {formatTime(loadedAt)}</span>
       </div>
+      {download === 'failed' && <p role="alert">Chưa tải được file Excel. Hãy thử lại.</p>}
       <div className={isLoading ? 'stats is-stale' : 'stats'} aria-busy={isLoading}>
         <Results stats={stats} isOneEvent={new URLSearchParams(shown.query).has('eventId')} />
       </div>

@@ -20,6 +20,7 @@
     <spotless.version>3.12.0</spotless.version>
     <embedded-postgres.version>2.2.3</embedded-postgres.version>
     <embedded-postgres-binaries.version>17.12.0</embedded-postgres-binaries.version>
+    <fastexcel.version>0.20.4</fastexcel.version>
     <google-java-format.version>2.0.0</google-java-format.version>
   </properties>
 
@@ -70,6 +71,12 @@
       <artifactId>postgresql</artifactId>
       <scope>runtime</scope>
     </dependency>
+    <!-- Ghi file .xlsx. Nhẹ hơn Apache POI nhiều, chỉ kéo theo một thư viện nhỏ. -->
+    <dependency>
+      <groupId>org.dhatim</groupId>
+      <artifactId>fastexcel</artifactId>
+      <version>${fastexcel.version}</version>
+    </dependency>
 
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -79,6 +86,12 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-security-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.dhatim</groupId>
+      <artifactId>fastexcel-reader</artifactId>
+      <version>${fastexcel.version}</version>
       <scope>test</scope>
     </dependency>
     <!-- PostgreSQL thật, tải qua Maven và tự bật tắt theo test, không cần Docker. -->

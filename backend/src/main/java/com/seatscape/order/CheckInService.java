@@ -35,14 +35,15 @@ class CheckInService {
   record CheckIn(Result result, ScannedTicket ticket, Attendance attendance) {}
 
   /**
+   * @param staffId người đang soát vé
    * @return rỗng nếu không có suất này
    */
   @Transactional
-  public Optional<CheckIn> checkIn(long sessionId, String code) {
+  public Optional<CheckIn> checkIn(long sessionId, String code, long staffId) {
     Optional<UUID> token = parse(code);
     // Ghi trước rồi mới xem vé. Xem trước rồi mới ghi thì hai cửa quét cùng lúc đều thấy là chưa
     // dùng.
-    boolean isAdmitted = token.isPresent() && tickets.markUsed(sessionId, token.get());
+    boolean isAdmitted = token.isPresent() && tickets.markUsed(sessionId, token.get(), staffId);
     ScannedTicket ticket = token.flatMap(tickets::findByToken).orElse(null);
     Result result = isAdmitted ? Result.ADMITTED : whyRefused(sessionId, ticket);
     return tickets

@@ -157,3 +157,69 @@
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+
+/* Trả vé quét nhầm */
+
+.return-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.35rem 0.5rem;
+}
+
+.return-search label {
+  grid-column: 1 / -1;
+}
+
+.return-search input,
+.return-list input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius);
+}
+
+.return-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.return-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.return-list li p {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.return-list strong {
+  color: var(--text);
+}
+
+.return-list li p + p {
+  margin-top: 0.35rem;
+}
+
+.return-list form {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.return-list label {
+  flex: 1 0 100%;
+}

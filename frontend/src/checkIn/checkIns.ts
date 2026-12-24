@@ -14,6 +14,8 @@ export type ScannedTicket = {
   seat: OrderedSeat
   /** `null` nếu vé chưa dùng, ví dụ vé của suất khác. */
   usedAt: string | null
+  /** Lần gần nhất quản trị trả vé này về chưa dùng vì quét nhầm, `null` nếu chưa bao giờ. */
+  returnedAt: string | null
 }
 
 export type Attendance = {

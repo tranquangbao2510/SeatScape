@@ -11,6 +11,7 @@ import com.seatscape.event.HoldRepository.Hold;
 import com.seatscape.order.OrderRepository.Ticket;
 import com.seatscape.order.OrderService.Purchase;
 import com.seatscape.order.OrderService.SimulatedPayment;
+import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
@@ -243,6 +244,123 @@ class CheckInApiIntegrationTest {
     for (String bad : List.of("{}", "{\"code\": null}", "")) {
       assertThat(post(admin, session, bad)).as(bad).hasStatus(400);
     }
+  }
+
+  @Test
+  void aMistakenScanIsGivenBackOnceAndLeavesATrace() {
+    LoggedInUser staff = createUser("binh@example.com", "STAFF");
+    Ticket ticket = buy(session, 1).getFirst();
+    String code = ticket.qrToken().toString();
+    scanAs(staff, session, code);
+    String usedAt = usedAtOf(ticket);
+
+    var answer = giveBack(admin, session, ticket.id(), usedAt, " Quét nhầm người ");
+
+    assertThat(answer).hasStatusOk();
+    var body = assertThat(answer).bodyJson();
+    body.extractingPath("$.admitted").asArray().isEmpty();
+    body.extractingPath("$.returned").asArray().hasSize(1);
+    body.extractingPath("$.returned[0].admission.ticketId").isEqualTo((int) ticket.id());
+    body.extractingPath("$.returned[0].admission.usedAt").isEqualTo(usedAt);
+    body.extractingPath("$.returned[0].admission.usedBy").isEqualTo("binh@example.com");
+    body.extractingPath("$.returned[0].returnedBy").isEqualTo("admin@example.com");
+    body.extractingPath("$.returned[0].reason").isEqualTo("Quét nhầm người");
+    assertThat(usedAt(ticket)).isNull();
+    assertThat(attendance(session)).isEqualTo("{\"tickets\":1,\"admitted\":0}");
+
+    // Bấm hai lần thì lần sau không làm gì.
+    assertThat(giveBack(admin, session, ticket.id(), usedAt, "Lần hai")).hasStatus(409);
+
+    // Vé dùng lại được, và người ở cửa biết là nó từng được trả.
+    var again = scan(session, code);
+    assertThat(again).bodyJson().extractingPath("$.result").isEqualTo("ADMITTED");
+    assertThat(again).bodyJson().extractingPath("$.ticket.returnedAt").asString().endsWith("Z");
+    assertThat(resultOf(session, code)).isEqualTo("ALREADY_USED");
+  }
+
+  /** Trong lúc quản trị đang xem, vé đã được trả rồi khách thật vào: không được xoá lần vào đó. */
+  @Test
+  void anOldScanCannotCancelANewerOne() {
+    Ticket ticket = buy(session, 1).getFirst();
+    scan(session, ticket.qrToken().toString());
+    String old = usedAtOf(ticket);
+    jdbc.sql("UPDATE tickets SET used_at = used_at + interval '1 minute' WHERE id = :id")
+        .param("id", ticket.id())
+        .update();
+
+    assertThat(giveBack(admin, session, ticket.id(), old, "Nhầm")).hasStatus(409);
+    assertThat(usedAt(ticket)).isNotNull();
+  }
+
+  @Test
+  void onlyUsedTicketsOfThisRunningSessionCanBeGivenBack() {
+    List<Ticket> tickets = buy(session, 2);
+    Ticket used = tickets.getFirst();
+    scan(session, used.qrToken().toString());
+    String usedAt = usedAtOf(used);
+
+    assertThat(giveBack(admin, session, tickets.getLast().id(), usedAt, "Nhầm")).hasStatus(409);
+    assertThat(giveBack(admin, otherSession, used.id(), usedAt, "Nhầm")).hasStatus(409);
+    assertThat(giveBack(admin, 0, used.id(), usedAt, "Nhầm")).hasStatus(404);
+    for (String reason : List.of("", "  ", "x".repeat(201), "a\\u0000b")) {
+      assertThat(giveBack(admin, session, used.id(), usedAt, reason)).as(reason).hasStatus(400);
+    }
+    jdbc.sql("UPDATE event_sessions SET status = 'CANCELLED' WHERE id = :id")
+        .param("id", session)
+        .update();
+    assertThat(giveBack(admin, session, used.id(), usedAt, "Nhầm")).hasStatus(409);
+
+    assertThat(usedAt(used)).isNotNull();
+    assertThat(jdbc.sql("SELECT count(*) FROM ticket_returns").query(Integer.class).single())
+        .isZero();
+  }
+
+  /** Nhân viên tự trả được vé thì một vé cho cả nhóm vào. */
+  @Test
+  void onlyAdminsCanGiveTicketsBack() {
+    LoggedInUser staff = createUser("binh@example.com", "STAFF");
+    Ticket ticket = buy(session, 1).getFirst();
+    scanAs(staff, session, ticket.qrToken().toString());
+
+    for (LoggedInUser person : List.of(staff, an)) {
+      assertThat(giveBack(person, session, ticket.id(), usedAtOf(ticket), "Nhầm")).hasStatus(403);
+      assertThat(mvc.get().uri(returnsPath(session)).with(user(person))).hasStatus(403);
+    }
+    assertThat(usedAt(ticket)).isNotNull();
+    assertThat(mvc.get().uri(returnsPath(session)).with(user(admin)))
+        .hasStatusOk()
+        .bodyJson()
+        .extractingPath("$.admitted[0].usedBy")
+        .isEqualTo("binh@example.com");
+  }
+
+  private MvcTestResult giveBack(
+      LoggedInUser user, long sessionId, long ticketId, String usedAt, String reason) {
+    return mvc.post()
+        .uri(returnsPath(sessionId))
+        .with(user(user))
+        .with(csrf())
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(
+            """
+            {"ticketId": %d, "usedAt": "%s", "reason": "%s"}
+            """
+                .formatted(ticketId, usedAt, reason))
+        .exchange();
+  }
+
+  /** Giờ vào, viết đúng như API trả về. */
+  private String usedAtOf(Ticket ticket) {
+    return jdbc.sql("SELECT used_at FROM tickets WHERE id = :id")
+        .param("id", ticket.id())
+        .query(OffsetDateTime.class)
+        .single()
+        .toInstant()
+        .toString();
+  }
+
+  private static String returnsPath(long sessionId) {
+    return "/api/admin/sessions/" + sessionId + "/returns";
   }
 
   private List<Ticket> buy(long sessionId, int count) {

@@ -25,6 +25,12 @@ export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T>
   return (await response.json()) as T
 }
 
+export async function getBlob(path: string, signal?: AbortSignal): Promise<Blob> {
+  const response = await fetch(path, { signal })
+  if (!response.ok) throw await toError(path, response)
+  return response.blob()
+}
+
 async function toError(path: string, response: Response) {
   const body: unknown = await response.json().catch(() => null)
   return new ApiError(

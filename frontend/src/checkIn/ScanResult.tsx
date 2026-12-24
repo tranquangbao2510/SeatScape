@@ -9,7 +9,14 @@ const placeOf = ({ title, venueName, startsAt }: ScannedTicket) =>
   `${title}, ${formatWhen(startsAt)}, ${venueName}`
 
 function verdictOf({ result, ticket }: CheckIn): Verdict {
-  if (result === 'ADMITTED') return { title: 'Vé hợp lệ, cho vào' }
+  if (result === 'ADMITTED') {
+    // Có người đang ở trong bằng chính vé này thì lần trả đó là sai, nên người ở cửa cần biết.
+    const returnedAt = ticket!.returnedAt
+    const detail = returnedAt
+      ? `Vé này từng quét nhầm, được trả lại lúc ${formatExactWhen(returnedAt)}.`
+      : undefined
+    return { title: 'Vé hợp lệ, cho vào', detail }
+  }
   if (result === 'ALREADY_USED') {
     return { title: 'Vé đã dùng', detail: `Đã vào lúc ${formatExactWhen(ticket!.usedAt!)}.` }
   }

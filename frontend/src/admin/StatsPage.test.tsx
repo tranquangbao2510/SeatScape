@@ -115,6 +115,33 @@ test('bấm chỗ nào trên dòng của sự kiện cũng được, không ph�
   await waitFor(() => expect(router.state.location.search).toBe('?eventId=2'))
 })
 
+test('tải Excel đúng phần đang lọc, hỏng thì nói và bấm lại được', async () => {
+  const saved: string[] = []
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    saved.push(this.download)
+  })
+  vi.stubGlobal(
+    'URL',
+    Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} }),
+  )
+  openPage('/admin/stats?when=PAST')
+  const button = await screen.findByRole('button', { name: 'Tải Excel' })
+
+  answer = () => new Response(null, { status: 500 })
+  fireEvent.click(button)
+  expect(await screen.findByRole('alert')).toHaveTextContent('Chưa tải được file Excel')
+  expect(saved).toEqual([])
+
+  answer = () => new Response('file')
+  fireEvent.click(button)
+  await waitFor(() => expect(saved).toHaveLength(1))
+  expect(saved[0]).toMatch(/^seatscape-thong-ke-\d{4}-\d{2}-\d{2}\.xlsx$/)
+  expect(asked.at(-1)).toBe('/api/admin/stats/export?when=PAST')
+  await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+})
+
 test('chưa bán được gì, và không có suất nào', async () => {
   answer = (url) =>
     Response.json(

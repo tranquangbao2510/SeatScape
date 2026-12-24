@@ -1,4 +1,4 @@
-import { getJson } from '../api'
+import { getBlob, getJson } from '../api'
 
 /** Bán được `sold` trong `seats` ghế, thu `revenue` đồng. */
 export type Sales = { seats: number; sold: number; revenue: number }
@@ -25,9 +25,23 @@ export type SalesStats = {
   days: DaySales[]
 }
 
+// Kiểu Thuỵ Điển viết ngày dạng 2026-12-24, xếp theo tên file là đúng thứ tự.
+const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' })
+
 /** `query` là phần sau dấu hỏi của địa chỉ, ví dụ "eventId=3&when=UPCOMING". */
 export const fetchStats = (query: string, signal: AbortSignal) =>
   getJson<SalesStats>(`/api/admin/stats?${query}`, signal)
+
+/** Tải đúng các con số đó về máy, thành file Excel. */
+export async function downloadStats(query: string): Promise<void> {
+  const url = URL.createObjectURL(await getBlob(`/api/admin/stats/export?${query}`))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `seatscape-thong-ke-${today.format(new Date())}.xlsx`
+  link.click()
+  // Bỏ ngay thì có trình duyệt chưa kịp đọc file.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
 
 export const sumSales = (parts: Sales[]): Sales =>
   parts.reduce(

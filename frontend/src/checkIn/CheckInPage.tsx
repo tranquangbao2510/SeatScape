@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { useAccount } from '../account/account'
 import { ApiError } from '../api'
 import { BackLink } from '../BackLink'
+import type { CameFrom } from '../cameFrom'
 import { formatWhen } from '../format'
 import { LoadFailed } from '../LoadFailed'
 import { Loading } from '../Loading'
@@ -23,7 +24,7 @@ type Scan =
 export function CheckInPage() {
   const { id } = useParams<'id'>()
   const [door, retry] = useLoaded(fetchDoor, id!)
-  const { setAccount, refreshAccount } = useAccount()
+  const { account, setAccount, refreshAccount } = useAccount()
   const [scan, setScan] = useState<Scan>({ kind: 'ready' })
   const [latest, setLatest] = useState<Attendance | null>(null)
   const isChecking = useRef(false)
@@ -110,6 +111,19 @@ export function CheckInPage() {
       </div>
       <h2>Cách khác</h2>
       <CodeForm isChecking={scan.kind === 'checking'} onCode={(code) => void check(code)} />
+      <h2>Quét nhầm?</h2>
+      {account?.role === 'ADMIN' ? (
+        <p>
+          <Link
+            to={`/admin/check-in/${id}/returns`}
+            state={{ from: `/admin/check-in/${id}`, isPrevious: true } satisfies CameFrom}
+          >
+            Trả vé về chưa dùng
+          </Link>
+        </p>
+      ) : (
+        <p>Báo số vé cho quản trị để trả vé về chưa dùng.</p>
+      )}
     </main>
   )
 }

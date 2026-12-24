@@ -32,12 +32,14 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 class CheckInConcurrencyTest {
 
   @Autowired CheckInService checkIns;
+  @Autowired TicketReturnRepository returns;
   @Autowired HoldRepository holds;
   @Autowired OrderService orders;
   @Autowired JdbcClient jdbc;
   @Autowired UserDetailsService accounts;
 
   private long session;
+  private long user;
   private String code;
 
   @BeforeEach
@@ -50,7 +52,7 @@ class CheckInConcurrencyTest {
             .single();
     jdbc.sql("INSERT INTO users (email, password_hash) VALUES ('soat-ve@example.com', 'x')")
         .update();
-    long user = ((LoggedInUser) accounts.loadUserByUsername("soat-ve@example.com")).getId();
+    user = ((LoggedInUser) accounts.loadUserByUsername("soat-ve@example.com")).getId();
     var hold = holds.hold(session, user, Set.of(seat)).orElseThrow().myHold();
     var purchase =
         new Purchase(session, hold.seatIds(), hold.total(), "k", SimulatedPayment.SUCCESS);
@@ -59,6 +61,7 @@ class CheckInConcurrencyTest {
 
   @AfterEach
   void cleanUp() {
+    jdbc.sql("DELETE FROM ticket_returns").update();
     jdbc.sql("DELETE FROM tickets").update();
     jdbc.sql(
             """
@@ -72,7 +75,7 @@ class CheckInConcurrencyTest {
   @Test
   void the200ScansOfOneTicketLetExactlyOnePersonIn() throws Exception {
     List<CheckIn> answers =
-        race(Collections.nCopies(200, () -> checkIns.checkIn(session, code).orElseThrow()));
+        race(Collections.nCopies(200, () -> checkIns.checkIn(session, code, user).orElseThrow()));
 
     assertThat(answers).extracting(CheckIn::result).containsOnlyOnce(Result.ADMITTED);
     assertThat(answers)
@@ -83,5 +86,21 @@ class CheckInConcurrencyTest {
           assertThat(answer.ticket().usedAt()).isNotNull();
           assertThat(answer.attendance().admitted()).isEqualTo(1);
         });
+  }
+
+  /** Trả được hai lần là nhật ký có hai dòng cho một lần quét nhầm. */
+  @Test
+  void the50ReturnsOfOneScanGiveTheTicketBackOnce() throws Exception {
+    var ticket = checkIns.checkIn(session, code, user).orElseThrow().ticket();
+
+    List<Boolean> answers =
+        race(
+            Collections.nCopies(
+                50, () -> returns.giveBack(session, ticket.id(), ticket.usedAt(), "Nhầm", user)));
+
+    assertThat(answers).containsOnlyOnce(true);
+    assertThat(returns.findLog(session).orElseThrow().returned()).hasSize(1);
+    assertThat(checkIns.checkIn(session, code, user).orElseThrow().result())
+        .isEqualTo(Result.ADMITTED);
   }
 }

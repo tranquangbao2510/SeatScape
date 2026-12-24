@@ -548,11 +548,49 @@ paths:
                       startsAt: { type: string, format: date-time }
                       seat: { $ref: '#/components/schemas/OrderedSeat' }
                       usedAt: { type: [string, 'null'], format: date-time }
+                      returnedAt: { type: [string, 'null'], format: date-time, description: Lần gần nhất vé được trả về vì quét nhầm }
                   attendance: { $ref: '#/components/schemas/Attendance' }
         '400': { $ref: '#/components/responses/Problem' }
         '401': { description: Chưa đăng nhập }
         '403': { description: Không phải quản trị hay nhân viên }
         '404': { description: Không có suất này }
+  /api/admin/sessions/{id}/returns:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      summary: Các vé đã vào cửa, và nhật ký trả vé quét nhầm
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Cả hai danh sách đều có cái mới nhất đứng trước
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/DoorLog' } }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+        '404': { description: Không có suất này }
+    post:
+      summary: Trả một vé quét nhầm về chưa dùng, và ghi vào nhật ký
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ticketId, usedAt, reason]
+              properties:
+                ticketId: { type: integer }
+                usedAt: { type: string, format: date-time, description: Giờ của lần quét nhầm, chép đúng từ `admitted` }
+                reason: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: Đã trả. Kèm danh sách mới
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/DoorLog' } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+        '404': { description: Không có suất này }
+        '409': { description: 'Vé không còn ở lần quét đó, ví dụ đã được trả rồi, hoặc suất đã huỷ' }
   /api/admin/staff:
     get:
       summary: Các nhân viên soát vé
@@ -701,6 +739,26 @@ paths:
                         date: { type: string, format: date }
                         sold: { type: integer }
                         revenue: { type: integer }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+        '404': { description: Không có sự kiện này }
+  /api/admin/stats/export:
+    get:
+      summary: Các con số của `/api/admin/stats`, thành file Excel
+      security: [{ session: [] }]
+      parameters:
+        - { name: eventId, in: query, schema: { type: integer }, description: Bỏ trống là mọi sự kiện }
+        - name: when
+          in: query
+          schema: { type: string, enum: [UPCOMING, PAST] }
+          description: Suất sắp diễn hoặc đã diễn. Bỏ trống là cả hai
+      responses:
+        '200':
+          description: File .xlsx, giờ trong file là giờ Việt Nam
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
         '400': { $ref: '#/components/responses/Problem' }
         '401': { description: Chưa đăng nhập }
         '403': { description: Không phải quản trị }
@@ -928,6 +986,31 @@ components:
             type: array
             items: { $ref: '#/components/schemas/Order' }
   schemas:
+    Admission:
+      type: object
+      description: Một vé đã được quét cho vào
+      required: [ticketId, seat, usedAt, usedBy]
+      properties:
+        ticketId: { type: integer }
+        seat: { $ref: '#/components/schemas/OrderedSeat' }
+        usedAt: { type: string, format: date-time }
+        usedBy: { type: [string, 'null'], description: Email người quét. Null nếu vé được quét từ trước khi app ghi lại }
+    DoorLog:
+      type: object
+      required: [admitted, returned]
+      properties:
+        admitted:
+          type: array
+          items: { $ref: '#/components/schemas/Admission' }
+        returned:
+          type: array
+          items:
+            type: object
+            properties:
+              admission: { $ref: '#/components/schemas/Admission' }
+              returnedAt: { type: string, format: date-time }
+              returnedBy: { type: string, description: Email quản trị đã trả }
+              reason: { type: string }
     Attendance:
       type: object
       required: [tickets, admitted]

@@ -557,3 +557,17 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 **Chỉ ngừng mã được, không sửa và không xoá.** Đơn cũ phải còn chỉ được tới đúng mã đã dùng. Tạo nhầm thì ngừng rồi tạo mã tên khác.
 
 **Nhập mã không có thật quá 20 lần trong 10 phút thì phải chờ,** để không ai dò ra mã bằng cách thử hàng loạt. Mã có thật thì không tính vào số lần này.
+
+## 25/12/2026, tải Excel và trả vé quét nhầm
+
+**Chỉ quản trị trả được vé.** Vé trả rồi thì cho được một người nữa vào. Nhân viên mà tự trả được thì quét một vé, trả lại, rồi cho người khác vào bằng ảnh chụp của chính vé đó, và số người đã vào vẫn trông đúng. Cái giá: quét nhầm thì nhân viên phải báo số vé cho quản trị.
+
+**Trả vé và ghi nhật ký nằm trong cùng một câu lệnh** (`TicketReturnRepository.giveBack`), nên không có lần trả nào mà không để lại dấu. App không có chỗ nào sửa hay xoá nhật ký. Lý do là bắt buộc. Muốn biết ai hay quét nhầm thì phải biết ai đã quét, nên từ nay mỗi lần quét ghi luôn tài khoản đang soát.
+
+**Phải gửi kèm giờ của lần quét nhầm.** Lúc quản trị đang xem thì vé có thể đã được trả rồi khách thật đi vào. Chỉ gửi số vé thì lần vào thật đó bị xoá mất.
+
+**Vé từng được trả mà quét lại thì vẫn cho vào, nhưng màn hình có ghi giờ trả.** Người ở cửa thấy vậy thì hỏi khách thêm một câu được.
+
+**File Excel do backend làm, lấy đúng các con số của trang thống kê** (`SalesStatsRepository.find`), không có câu tính riêng. Sau này đổi cách tính doanh thu thì file tự đúng theo. Không dùng CSV vì Excel hay đọc sai dấu tiếng Việt và ngày tháng, và tên sự kiện bắt đầu bằng dấu "=" bị chạy như công thức.
+
+**Dùng thư viện [fastexcel](https://github.com/dhatim/fastexcel) 0.20.4, không dùng Apache POI.** App chỉ cần ghi vài bảng, POI thì kéo theo nhiều thư viện. Bộ đóng gói của fastexcel làm ra file mà LibreOffice không mở được ([opczip 10](https://github.com/rzymek/opczip/issues/10)), nên file được đóng gói lại bằng bộ nén có sẵn của Java.

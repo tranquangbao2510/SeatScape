@@ -42,7 +42,7 @@
 
 **Mã giảm giá.** Quản trị tạo mã giảm theo phần trăm hoặc số tiền, đặt hạn dùng và số lượt. Người mua nhập lúc thanh toán, mỗi người dùng mỗi mã một lần. Nhiều người dùng cùng lúc cũng không vượt số lượt.
 
-**Soát vé ở cửa bằng camera.** Quản trị hoặc nhân viên chọn suất rồi quét mã QR, app báo cho vào, vé đã dùng, vé của suất khác hay vé giả. Hai cửa cùng quét một vé thì chỉ một cửa được báo cho vào. Không có camera thì chụp ảnh mã, gõ mã, hoặc dùng máy quét cầm tay. Quản trị cấp quyền cho nhân viên ở "Trang quản trị", "Nhân viên soát vé": họ chỉ soát được vé, không thấy doanh thu và đơn hàng.
+**Soát vé ở cửa bằng camera.** Quản trị hoặc nhân viên chọn suất rồi quét mã QR, app báo cho vào, vé đã dùng, vé của suất khác hay vé giả. Hai cửa cùng quét một vé thì chỉ một cửa được báo cho vào. Không có camera thì chụp ảnh mã, gõ mã, hoặc dùng máy quét cầm tay. Quản trị cấp quyền cho nhân viên ở "Trang quản trị", "Nhân viên soát vé": họ chỉ soát được vé, không thấy doanh thu và đơn hàng. Quét nhầm thì quản trị trả vé về chưa dùng, có ghi lại ai trả và vì sao.
 
 ![Camera đang quét, vé hợp lệ và vé đã dùng](docs/anh/soat-ve.jpg)
 
@@ -52,7 +52,7 @@
 |---|---|
 | ![Trang chỉnh sơ đồ sân ngoài trời](docs/anh/quan-tri.jpg) | ![Sân ngoài trời trong cảnh 3D](docs/anh/ngoai-troi.jpg) |
 
-**Quản trị xem thống kê bán vé:** doanh thu, tỉ lệ lấp đầy, khu nào bán chạy và tiền thu từng ngày, lọc được theo sự kiện và suất sắp diễn hay đã diễn.
+**Quản trị xem thống kê bán vé:** doanh thu, tỉ lệ lấp đầy, khu nào bán chạy và tiền thu từng ngày, lọc được theo sự kiện và suất sắp diễn hay đã diễn, tải được ra file Excel.
 
 ![Trang thống kê bán vé với số liệu giả để chụp ảnh](docs/anh/thong-ke.jpg)
 

@@ -10,10 +10,16 @@ import com.seatscape.stats.SalesStatsRepository.SalesStats;
 import com.seatscape.stats.SalesStatsRepository.SectionSales;
 import com.seatscape.stats.SalesStatsRepository.SessionSales;
 import com.seatscape.stats.SalesStatsRepository.When;
+import java.io.ByteArrayInputStream;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import org.dhatim.fastexcel.reader.Cell;
+import org.dhatim.fastexcel.reader.CellType;
+import org.dhatim.fastexcel.reader.ReadableWorkbook;
+import org.dhatim.fastexcel.reader.Row;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -204,6 +210,79 @@ class SalesStatsApiIntegrationTest {
 
     assertThat(mvc.get().uri(path + "?eventId=0").with(user(admin))).hasStatus(404);
     assertThat(mvc.get().uri(path + "?eventId=abc").with(user(admin))).hasStatus(400);
+    assertThat(mvc.get().uri(path + "?when=SOON").with(user(admin))).hasStatus(400);
+  }
+
+  @Test
+  void theExcelFileHoldsTheSameNumbersAsThePage() throws Exception {
+    LoggedInUser admin = createUser("admin@example.com", "ADMIN");
+    long session = sessionsOf(concert).getFirst();
+    long revenue = sell(session, "Sàn", 3);
+    // Giờ Việt Nam là 0:30 ngày hôm sau.
+    jdbc.sql("UPDATE event_sessions SET starts_at = '2030-01-01T17:30:00Z' WHERE id = :id")
+        .param("id", session)
+        .update();
+    // Tên trông như công thức vẫn phải là chữ.
+    jdbc.sql("UPDATE events SET title = '=1+1' WHERE id = :id").param("id", concert).update();
+    SalesStats page = find(concert, When.UPCOMING);
+
+    var response =
+        mvc.get()
+            .uri("/api/admin/stats/export?when=UPCOMING&eventId=" + concert)
+            .with(user(admin))
+            .exchange();
+
+    assertThat(response).hasStatusOk();
+    assertThat(response.getResponse().getHeader("Content-Disposition"))
+        .matches("attachment; filename=\"seatscape-thong-ke-\\d{4}-\\d{2}-\\d{2}\\.xlsx\"");
+    byte[] file = response.getResponse().getContentAsByteArray();
+    // Phiên bản ZIP cần để đọc: 20 là ZIP thường, 45 là ZIP64, thứ mà LibreOffice không mở được.
+    assertThat(file[4]).isEqualTo((byte) 20);
+    try (var workbook = new ReadableWorkbook(new ByteArrayInputStream(file))) {
+      var overview = workbook.findSheet("Tổng quan").orElseThrow().read();
+      assertThat(valueOf(overview, "Sự kiện").getValue()).isEqualTo("=1+1");
+      assertThat(valueOf(overview, "Sự kiện").getType()).isEqualTo(CellType.STRING);
+      assertThat(valueOf(overview, "Suất diễn").getValue()).isEqualTo("Sắp diễn");
+      assertThat(valueOf(overview, "Doanh thu").asNumber().longValue()).isEqualTo(revenue);
+
+      var sessions = workbook.findSheet("Từng suất").orElseThrow().read();
+      assertThat(sessions).hasSize(page.sessions().size() + 1);
+      var sold = sessions.stream().filter(row -> "3".equals(row.getCell(4).getRawValue())).toList();
+      assertThat(sold).hasSize(1);
+      assertThat(sold.getFirst().getCellAsDate(2)).hasValue(LocalDateTime.of(2030, 1, 2, 0, 30));
+      assertThat(sold.getFirst().getCellAsNumber(6).orElseThrow().longValue()).isEqualTo(revenue);
+
+      var sections = workbook.findSheet("Từng khu").orElseThrow().read();
+      assertThat(sections.stream().skip(1).map(row -> row.getCellText(1)))
+          .containsExactlyElementsOf(page.sections().stream().map(SectionSales::section).toList());
+
+      var days = workbook.findSheet("Theo ngày mua").orElseThrow().read();
+      assertThat(days).hasSize(31);
+      assertThat(days.getLast().getCellAsDate(0).orElseThrow().toLocalDate())
+          .isEqualTo(page.days().getLast().date());
+      assertThat(days.getLast().getCellAsNumber(1).orElseThrow().intValue()).isEqualTo(3);
+    }
+  }
+
+  /** Ô bên phải cái tên này. */
+  private static Cell valueOf(List<Row> rows, String name) {
+    return rows.stream()
+        .filter(row -> name.equals(row.getCellText(0)))
+        .findFirst()
+        .orElseThrow()
+        .getCell(1);
+  }
+
+  @Test
+  void onlyAdminsCanDownloadTheExcelFile() {
+    String path = "/api/admin/stats/export";
+    assertThat(mvc.get().uri(path)).hasStatus(401);
+    for (String role : List.of("USER", "STAFF")) {
+      var person = createUser(role.toLowerCase() + "@example.com", role);
+      assertThat(mvc.get().uri(path).with(user(person))).hasStatus(403);
+    }
+    LoggedInUser admin = createUser("admin@example.com", "ADMIN");
+    assertThat(mvc.get().uri(path + "?eventId=0").with(user(admin))).hasStatus(404);
     assertThat(mvc.get().uri(path + "?when=SOON").with(user(admin))).hasStatus(400);
   }
 

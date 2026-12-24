@@ -10,6 +10,7 @@ import { StaffPage } from './admin/StaffPage'
 import { StatsPage } from './admin/StatsPage'
 import { CheckInListPage } from './checkIn/CheckInListPage'
 import { CheckInPage } from './checkIn/CheckInPage'
+import { ReturnsPage } from './checkIn/ReturnsPage'
 import { EventListPage } from './event/EventListPage'
 import { EventPage } from './event/EventPage'
 import { SessionPage } from './event/SessionPage'
@@ -116,6 +117,14 @@ export const routes: RouteObject[] = [
         element: (
           <RequireAccount role="STAFF">
             <CheckInPage />
+          </RequireAccount>
+        ),
+      },
+      {
+        path: '/admin/check-in/:id/returns',
+        element: (
+          <RequireAccount role="ADMIN">
+            <ReturnsPage />
           </RequireAccount>
         ),
       },

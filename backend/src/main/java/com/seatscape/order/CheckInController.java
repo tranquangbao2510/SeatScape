@@ -1,5 +1,6 @@
 package com.seatscape.order;
 
+import com.seatscape.account.LoggedInUser;
 import com.seatscape.order.CheckInRepository.Attendance;
 import com.seatscape.order.CheckInRepository.SessionAtDoor;
 import com.seatscape.order.CheckInService.CheckIn;
@@ -7,6 +8,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -44,7 +46,10 @@ class CheckInController {
 
   /** Không cho vào cũng trả 200: vé đã được kiểm tra xong, kết quả nằm ở {@code result}. */
   @PostMapping("/{id}/check-ins")
-  ResponseEntity<CheckIn> checkIn(@PathVariable long id, @Valid @RequestBody ScannedCode scanned) {
-    return ResponseEntity.of(service.checkIn(id, scanned.code()));
+  ResponseEntity<CheckIn> checkIn(
+      @PathVariable long id,
+      @Valid @RequestBody ScannedCode scanned,
+      @AuthenticationPrincipal LoggedInUser staff) {
+    return ResponseEntity.of(service.checkIn(id, scanned.code(), staff.getId()));
   }
 }

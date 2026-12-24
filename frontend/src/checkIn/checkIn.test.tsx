@@ -21,6 +21,7 @@ const TICKET: ScannedTicket = {
   startsAt: '2026-12-26T12:30:00Z',
   seat: { section: 'MAIN', row: 'C', number: 7 },
   usedAt: '2026-12-26T12:02:11Z',
+  returnedAt: null,
 }
 const ADMITTED: CheckIn = {
   result: 'ADMITTED',
@@ -108,6 +109,14 @@ test.each<[Partial<CheckIn>, string, RegExp]>([
   expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument()
   expect(screen.getByText('Không cho vào.')).toBeInTheDocument()
   expect(screen.getByText(detail)).toBeInTheDocument()
+})
+
+test('vé từng được trả lại thì vẫn cho vào, nhưng người ở cửa được báo', async () => {
+  answer = { ...ADMITTED, ticket: { ...TICKET, returnedAt: '2026-12-26T12:01:00Z' } }
+  openPage('/admin/check-in/1')
+  await typeCode('ma-ve')
+  expect(await screen.findByRole('heading', { name: 'Vé hợp lệ, cho vào' })).toBeInTheDocument()
+  expect(screen.getByText(/từng quét nhầm, được trả lại lúc 19:01:00/)).toBeInTheDocument()
 })
 
 test('vé vừa quét còn trước camera thì không bị quét lại, đưa ra rồi đưa vào mới tính', async () => {
@@ -235,7 +244,12 @@ test('nhân viên soát được vé, không mở được trang quản trị n�
   await typeCode('ma-ve')
   await screen.findByRole('heading', { name: 'Vé hợp lệ, cho vào' })
 
-  for (const path of ['/admin', '/admin/stats', '/admin/staff', '/admin/venues/san']) {
+  // Không trả được vé thì phải biết nhờ ai.
+  expect(screen.getByText(/^Báo số vé cho quản trị/)).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /Trả vé/ })).not.toBeInTheDocument()
+
+  const closed = ['/admin', '/admin/stats', '/admin/staff', '/admin/venues/san']
+  for (const path of [...closed, '/admin/check-in/1/returns']) {
     await act(() => router.navigate(path))
     expect(screen.getByText('Tài khoản này không xem được trang này')).toBeInTheDocument()
   }

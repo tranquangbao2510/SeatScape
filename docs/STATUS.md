@@ -6,6 +6,25 @@
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
 
+## Tải Excel và trả vé quét nhầm, 25/12/2026
+
+| Yêu cầu | Đã làm |
+|---|---|
+| Tải thống kê ra Excel | Nút "Tải Excel" ở trang thống kê, theo đúng bộ lọc đang chọn. File có bốn trang: tổng quan, từng suất, từng khu, theo ngày mua. Tiền, ngày và phần trăm là số thật nên cộng, lọc được ngay |
+| Trả vé quét nhầm | Trang soát vé, mục "Quét nhầm?" (`/admin/check-in/{id}/returns`). Tìm theo số vé hoặc ghế, phải ghi lý do |
+| Không để lợi dụng cho người vào lậu | Chỉ quản trị trả được, nhân viên bị backend từ chối (403). Lần nào cũng ghi lại ai đã quét, ai đã trả, lúc nào, vì sao. Vé từng được trả mà quét lại thì màn hình ở cửa có ghi |
+
+Database có thêm bảng `ticket_returns` và cột `tickets.used_by` (`V16__ticket_returns.sql`). Backend có thêm thư viện `fastexcel`, Maven tự tải khi chạy.
+
+Test trên cloud (Linux), đã ghép với phần mã giảm giá: 332 test backend, 325 test giao diện, đều qua, trong đó 50 lượt cùng trả một vé thì đúng một lượt trả được. Trên trình duyệt: 50 test qua trước khi ghép các phần khác, ghép xong chạy lại 14 test về mua vé, soát vé, nhân viên, thống kê, mã giảm giá, hàng chờ và gửi link. Có một test giành ghế rớt khi hai nhóm test chạy song song trên cùng database, chạy riêng hai lần thì đều qua.
+
+**Chưa làm:** chưa chạy trên Windows, chưa mở file bằng Excel thật (mới mở bằng LibreOffice), chưa nhờ ChatGPT và Gemini soi chéo.
+
+**Biết trước:**
+
+- Vé quét trước bản này thì không biết ai đã quét.
+- Trang theo ngày mua chỉ có 30 ngày gần nhất, giống biểu đồ trên web.
+
 ## Mã giảm giá, 25/12/2026
 
 Trang quản trị, nút "Mã giảm giá" (`/admin/discounts`). Người mua nhập mã ở trang thanh toán.
@@ -220,7 +239,7 @@ Test sau khi gộp với phần thống kê: 277 test backend, 243 test giao di�
 
 **Biết trước:**
 - App mặc định chỉ mở được trên máy đang chạy nó, và trình duyệt chỉ cho trang `https` dùng camera. Muốn cầm điện thoại đi soát vé thì phải chờ đưa lên mạng (T10). Bây giờ dùng webcam của máy tính.
-- Quét nhầm thì chưa có nút trả vé về chưa dùng.
+- Quét nhầm thì quản trị trả vé về chưa dùng được, xem mục "Tải Excel và trả vé quét nhầm".
 - Số người đã vào chỉ cập nhật khi chính máy đó quét. Nhiều cửa thì tải lại trang để thấy tổng mới nhất.
 
 ## Tải sơ đồ nhà hát nhanh hơn, 24/12/2026

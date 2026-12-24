@@ -58,6 +58,7 @@ erDiagram
   orders ||--o{ tickets : "gồm"
   discount_codes |o--o{ orders : "giảm cho"
   session_seats ||--o{ tickets : "xuất vé"
+  tickets ||--o{ ticket_returns : "quét nhầm, trả lại"
 
   venues {
     text code UK
@@ -126,6 +127,13 @@ erDiagram
     bigint price "khi chưa giảm"
     bigint discount "phần được giảm"
     timestamptz used_at "lúc vào cửa"
+    bigint used_by FK "ai soát"
+  }
+  ticket_returns {
+    timestamptz used_at "lần quét nhầm"
+    bigint used_by FK "ai quét"
+    bigint returned_by FK "quản trị nào trả"
+    text reason
   }
   discount_codes {
     text code UK

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { devices, expect, test, type Page } from '@playwright/test'
 import { loadEnv } from 'vite'
 
@@ -23,6 +24,13 @@ test('quản trị xem thống kê, lọc theo sự kiện, bấm lùi là bỏ 
   await expect(page.getByRole('heading', { name: 'Từng suất diễn' })).toBeVisible()
   await expect(page.getByRole('combobox', { name: 'Sự kiện' })).toHaveValue(/\d+/)
   await expect(sections.getByRole('rowheader')).toHaveCount(3)
+
+  const downloading = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Tải Excel' }).click()
+  const file = await downloading
+  expect(file.suggestedFilename()).toMatch(/^seatscape-thong-ke-.*\.xlsx$/)
+  // File .xlsx là một file zip, luôn mở đầu bằng hai chữ này. Nội dung thì đã có test ở backend.
+  expect((await readFile(await file.path())).subarray(0, 2).toString()).toBe('PK')
 
   await page.goBack()
   await expect(page.getByRole('heading', { name: 'Từng sự kiện' })).toBeVisible()

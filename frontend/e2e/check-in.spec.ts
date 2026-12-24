@@ -112,6 +112,23 @@ test('soát vé: camera cho vào một lần, ảnh chụp lại của vé đó 
   await expect(buyer.getByText(/^Đã dùng lúc/)).toBeVisible()
   const code = await buyer.locator('.ticket-token').textContent()
 
+  // Trả lại thì chính vé đó vào được lần nữa, và người ở cửa thấy nó từng được trả.
+  await page.getByRole('link', { name: 'Trả vé về chưa dùng' }).click()
+  await page.getByRole('button', { name: `Trả vé số ${ticket.id}`, exact: true }).click()
+  await page.getByLabel('Vì sao trả?').fill('Quét nhầm người')
+  await page.getByRole('button', { name: 'Trả về chưa dùng' }).click()
+  await expect(page.getByRole('status')).toContainText(`Đã trả vé số ${ticket.id}`)
+  // Database dùng lại thì nhật ký còn dòng của những lần chạy trước.
+  const trace = page.getByRole('listitem').filter({ hasText: `Vé số ${ticket.id},` })
+  await expect(trace).toContainText('Lý do: Quét nhầm người')
+  await buyer.reload()
+  await expect(buyer.getByText(/^Đã dùng lúc/)).toHaveCount(0)
+  await page.getByRole('link', { name: 'Soát vé', exact: true }).click()
+  await page.getByLabel('Mã vé').fill(code!)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { name: 'Vé hợp lệ, cho vào' })).toBeVisible()
+  await expect(page.getByText(/^Vé này từng quét nhầm/)).toBeVisible()
+
   await page.getByRole('link', { name: 'Chọn suất khác' }).click()
   await page.locator(`.session-list a:not([href="/admin/check-in/${sessionId}"])`).first().click()
   // Gõ như máy quét cầm tay: hết mã thì Enter.
