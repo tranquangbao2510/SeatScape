@@ -34,7 +34,7 @@
 |---|---|
 | ![Hộp tư vấn với ba lựa chọn](docs/anh/tu-van.jpg) | ![Thông báo ghế vừa có người khác lấy](docs/anh/mat-ghe.jpg) |
 
-**Hàng chờ lúc mở bán.** Quản trị bật cho từng suất và chọn cho bao nhiêu người vào chọn ghế cùng lúc. Người tới sau thấy còn mấy người trước mình, tới lượt là tự vào. Chưa tới lượt thì backend không cho giữ ghế.
+**Hàng chờ lúc mở bán.** Quản trị bật cho từng suất và chọn cho bao nhiêu người vào chọn ghế cùng lúc. Người tới sau thấy còn mấy người trước mình, tới lượt là tự vào. Chưa tới lượt thì backend không cho giữ ghế. Mặc định tắt, bật thế nào xem [ở đây](docs/TUY_CHINH.md#bật-hàng-chờ-lúc-mở-bán).
 
 **Soát vé ở cửa bằng camera.** Quản trị hoặc nhân viên chọn suất rồi quét mã QR, app báo cho vào, vé đã dùng, vé của suất khác hay vé giả. Hai cửa cùng quét một vé thì chỉ một cửa được báo cho vào. Không có camera thì chụp ảnh mã, gõ mã, hoặc dùng máy quét cầm tay. Quản trị cấp quyền cho nhân viên ở "Trang quản trị", "Nhân viên soát vé": họ chỉ soát được vé, không thấy doanh thu và đơn hàng.
 
@@ -88,14 +88,21 @@ Backend sinh ghế từ một file cấu hình, chấm điểm rồi lưu vào d
 |---|---|---|
 | 200 người cùng lúc giành một ghế | Đúng 1 người được, 199 người nhận 409 | Test qua API, PostgreSQL thật |
 | Một yêu cầu trả tiền gửi 200 lần cùng lúc | 1 đơn | Như trên |
-| Tới 400 người mua vé cùng lúc qua HTTP | 0 vé trùng trên 12.994 vé, 0 yêu cầu lỗi. Với 400 người, 95% có vé trong khoảng 7 giây | Máy cloud 4 nhân, không qua mạng thật. [Chi tiết](docs/danh-gia-tai.md) |
+| 200 lượt cùng quét một vé ở cửa | Đúng 1 lượt được vào, 199 lượt nhận "đã dùng" | Như trên |
+| Tới 400 người mua vé cùng lúc qua HTTP | 0 vé trùng trên 12.994 vé, 0 yêu cầu lỗi | Máy cloud 4 nhân, không qua mạng thật. [Chi tiết](docs/danh-gia-tai.md) |
+| 400 người cùng vào mua, 95% có vé trong bao lâu | 3,6 đến 4,2 giây, trước khi nhớ sẵn sơ đồ là 5,2 đến 5,7 giây | Như trên, mỗi bản đo hai lượt |
+| Hàng chờ, 400 người, cho 50 người vào cùng lúc | Không lúc nào quá 50 người ở trong, hơn 900 lần giữ ghế khi chưa tới lượt đều bị chặn. Từ lúc được vào tới lúc có vé: 95% trong 1,1 đến 1,3 giây. Đổi lại cả 400 người mua xong sau khoảng 22 giây thay vì 4 đến 5 giây | Như trên |
+| Dữ liệu sơ đồ nhà hát phải tải | Lần đầu 56 KB, trước đây 677 KB. Tải lại trang 0,3 KB | Chromium trên máy cloud |
 | Độ mượt cảnh 3D, ba phòng, tới 2.059 ghế | 58 đến 60 FPS, màn hình 60 Hz nên 60 là mức trần | Laptop Ryzen 5 3450U, đồ hoạ tích hợp, 1920 x 1080 |
 | AI hiểu câu tiếng Việt | Đo hai lần: 58 rồi 59 trên 60 câu đúng hết mọi trường | `gemini-3.5-flash-lite`. Câu do ChatGPT và Gemini viết. [Chi tiết](docs/danh-gia-ai.md) |
 | Điểm ghế app gợi ý so với chọn ngẫu nhiên cùng giá | Hơn 6,7 đến 11,7 điểm trên 100 | 300 phòng giả lập, nhóm ngồi liền. [Chi tiết](docs/danh-gia-goi-y.md) |
-| Test tự động | 257 test backend, 204 test giao diện, 36 test trên trình duyệt đều qua | Chạy trên Windows 11 ngày 24/12/2026 |
+| Test tự động, bản mới nhất | 307 test backend, 267 test giao diện, 48 test trên trình duyệt. Một test trên trình duyệt rớt lúc máy bận, chạy lại thì qua | Máy cloud (Linux), 25/12/2026. Bản mới nhất chưa chạy trên Windows, xem ngay dưới |
 
 **Đọc các số này cần nhớ:**
 
+- **Các phần thêm tối 24/12/2026 mới thử trên máy cloud,** chưa chạy trên Windows: soát vé, nhân viên soát vé, thống kê, hàng chờ, tải sơ đồ nhanh và lần dọn giao diện. Lần chạy đủ trên Windows 11 gần nhất là bản ngay trước đó (có so sánh hai ghế): 259 test backend, 218 test giao diện, 39 test trên trình duyệt, đều qua.
+- Soát vé mới thử bằng camera giả lập, chưa thử webcam, điện thoại và máy quét cầm tay thật.
+- So sánh hai ghế đo được 28 đến 33 FPS lúc máy đang bận chạy chương trình khác, cùng lúc đó ngồi thử một ghế được 28 đến 30. Chưa đo lại lúc máy rảnh.
 - App chọn ghế theo chính công thức điểm của nó nên có lợi sẵn khi so điểm. Trọng số do dự án tự chọn, chưa khảo sát người xem thật.
 - Cảm ứng và khổ điện thoại mới thử trên trình duyệt giả lập, chưa thử trên điện thoại thật.
 - Góc nhìn là mô phỏng từ kích thước phòng, không xét khán giả đứng dậy, loa hay cột che.
@@ -132,7 +139,6 @@ Sửa các dòng này rồi lưu:
 
 - `PG_BIN`: thư mục `bin` của PostgreSQL 17 trên máy, dùng dấu `/`, ví dụ `C:/Program Files/PostgreSQL/17/bin`.
 - `DB_PASSWORD`: một mật khẩu mới, chỉ gồm chữ và số. Đây là mật khẩu riêng của dự án, không phải mật khẩu PostgreSQL có sẵn.
-
 - `ADMIN_EMAIL`, `ADMIN_PASSWORD`: nếu muốn vào trang quản trị thì tự đặt một email và mật khẩu từ 8 ký tự. Bỏ trống thì không có tài khoản quản trị nào.
 
 **2. Cài thư viện giao diện.** Đứng ở `D:\seatscape\frontend`:
@@ -158,7 +164,7 @@ Khi hiện dòng `Mở được rồi`, mở địa chỉ đi kèm, thường l�
 
 **`reset` xoá hẳn** mọi tài khoản, lượt giữ ghế, đơn, vé và sơ đồ sân ngoài trời đã chỉnh, không lấy lại được. Lệnh này cho xem số lượng sắp xoá rồi mới xoá khi gõ `XOA`. Phòng, sự kiện, suất diễn và tài khoản quản trị trong `.env` được tạo lại. Chỉ database của dự án bị đụng tới, PostgreSQL cài sẵn trên máy thì không.
 
-Muốn thử cảnh giành ghế thì mở thêm một cửa sổ ẩn danh và đăng nhập bằng tài khoản khác. Muốn vào trang quản trị thì đăng nhập bằng `ADMIN_EMAIL`, vào "Tài khoản", "Trang quản trị".
+Muốn thử cảnh giành ghế thì mở thêm một cửa sổ ẩn danh và đăng nhập bằng tài khoản khác. Muốn vào trang quản trị thì đăng nhập bằng `ADMIN_EMAIL`, vào "Tài khoản", "Trang quản trị". Trang này có soát vé, nhân viên soát vé, hàng chờ, thống kê bán vé và sơ đồ sân.
 
 ### Chạy tay từng phần
 

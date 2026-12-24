@@ -1,8 +1,16 @@
 # Tiến độ
 
-**Task hiện tại:** nâng cấp giao diện: ghế 3D, sân ngoài trời, trang chỉnh sơ đồ, phần giới hạn số lần gọi, phần sửa lỗi mua vé, phần mua vé thử như khách lạ, phần đo gợi ý ghế, giao diện mới của cả app và sáu chỗ sửa theo tài liệu gốc đã xong, đã kiểm tra trên máy Windows. So sánh hai ghế đã xong, cũng đã kiểm tra trên Windows. Soát vé bằng QR đã xong, chưa thử trên Windows và camera thật. Còn thử trên điện thoại thật. T0 đến T9 đã đạt nghiệm thu.
+**Hiện tại:** T0 đến T9 đã đạt nghiệm thu. Sau đó đã thêm sân ngoài trời tự chỉnh, so sánh hai ghế, soát vé bằng QR, nhân viên soát vé, thống kê bán vé, hàng chờ lúc mở bán, tải sơ đồ nhanh và dọn giao diện.
+
+**Còn nợ:** các phần từ soát vé trở đi chưa chạy trên Windows và chưa có ChatGPT, Gemini soi chéo. Cả app chưa thử trên điện thoại thật. Chưa khảo sát người xem thật.
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
+
+## Cập nhật hồ sơ theo app mới, 25/12/2026
+
+README có số đo mới (soát vé, tải sơ đồ, hàng chờ), tách rõ phần nào đã chạy trên Windows, phần nào mới chạy trên cloud. Chụp lại bốn ảnh đã cũ: ngồi thử, sơ đồ theo giá, tư vấn ghế, điện thoại. Không đổi code.
+
+Chạy lại trên cloud (Linux) ở bản a3435a2: 307 test backend, 267 test giao diện, 48 test trên trình duyệt. Lần chạy đủ, ba nhóm song song, có 47 test qua và một test rớt: "đang giữ ghế ở ba suất thì dòng nhắc không che mất phần cuối trang". Chạy riêng test đó ba lần thì đều qua. Test cuộn trang một lần ngay khi thấy dòng nhắc, nên nhiều khả năng máy đang bận thì nó cuộn trước lúc danh sách suất hiện đủ. Chưa sửa test này.
 
 ## Hàng chờ lúc mở bán, 24/12/2026
 
@@ -84,7 +92,7 @@ Soi cả app theo mười mẹo trong một clip về giao diện, sửa chỗ n
 
 Test trên cloud (Linux): 244 test giao diện, 44 test trên trình duyệt, đều qua. Không đổi backend và database.
 
-**Chưa làm:** chưa chạy trên Windows và điện thoại thật, chưa nhờ ChatGPT và Gemini soi chéo. Vài ảnh trong README (tư vấn ghế, điện thoại) chụp trước lần dọn này nên khác vài chữ.
+**Chưa làm:** chưa chạy trên Windows và điện thoại thật, chưa nhờ ChatGPT và Gemini soi chéo.
 
 ## Thống kê bán vé, 24/12/2026
 
@@ -123,7 +131,6 @@ Test sau khi gộp với phần thống kê: 277 test backend, 243 test giao di�
 
 **Biết trước:**
 - App mặc định chỉ mở được trên máy đang chạy nó, và trình duyệt chỉ cho trang `https` dùng camera. Muốn cầm điện thoại đi soát vé thì phải chờ đưa lên mạng (T10). Bây giờ dùng webcam của máy tính.
-- Chưa có vai trò nhân viên soát vé riêng, phải dùng tài khoản quản trị.
 - Quét nhầm thì chưa có nút trả vé về chưa dùng.
 - Số người đã vào chỉ cập nhật khi chính máy đó quét. Nhiều cửa thì tải lại trang để thấy tổng mới nhất.
 
