@@ -185,6 +185,25 @@
   content: '›' / '';
 }
 
+.staff-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.staff-list li {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.staff-list button {
+  flex: none;
+}
+
 /* Bấm chỗ nào trên dòng cũng được. */
 .sales-table tr:has(a) {
   cursor: pointer;

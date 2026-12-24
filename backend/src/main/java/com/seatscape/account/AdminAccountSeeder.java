@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Tạo tài khoản quản trị từ {@code ADMIN_EMAIL} và {@code ADMIN_PASSWORD} trong {@code .env}. Đây
- * là cách duy nhất để có quyền quản trị, không có API nào nâng quyền.
+ * là cách duy nhất để có quyền quản trị, không có API nào nâng ai lên quản trị.
  *
  * <p>Mỗi lần khởi động đều đặt lại mật khẩu. Nhờ vậy ai đó có đăng ký trước bằng email này thì cũng
  * không vào được tài khoản quản trị.

@@ -34,7 +34,7 @@
 |---|---|
 | ![Hộp tư vấn với ba lựa chọn](docs/anh/tu-van.jpg) | ![Thông báo ghế vừa có người khác lấy](docs/anh/mat-ghe.jpg) |
 
-**Soát vé ở cửa bằng camera.** Quản trị chọn suất rồi quét mã QR, app báo cho vào, vé đã dùng, vé của suất khác hay vé giả. Hai cửa cùng quét một vé thì chỉ một cửa được báo cho vào. Không có camera thì chụp ảnh mã, gõ mã, hoặc dùng máy quét cầm tay.
+**Soát vé ở cửa bằng camera.** Quản trị hoặc nhân viên chọn suất rồi quét mã QR, app báo cho vào, vé đã dùng, vé của suất khác hay vé giả. Hai cửa cùng quét một vé thì chỉ một cửa được báo cho vào. Không có camera thì chụp ảnh mã, gõ mã, hoặc dùng máy quét cầm tay. Quản trị cấp quyền cho nhân viên ở "Trang quản trị", "Nhân viên soát vé": họ chỉ soát được vé, không thấy doanh thu và đơn hàng.
 
 ![Camera đang quét, vé hợp lệ và vé đã dùng](docs/anh/soat-ve.jpg)
 

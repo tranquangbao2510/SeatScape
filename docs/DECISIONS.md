@@ -446,7 +446,7 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 
 **Mất mạng thì báo là chưa rõ, không báo hợp lệ hay giả.** Backend có thể đã ghi rồi mà câu trả lời không về tới. Quét lại sẽ ra "đã dùng" kèm giờ tới từng giây, nhân viên so giờ là biết. Cái giá: một lần như vậy phải nhìn đồng hồ.
 
-**Chỉ tài khoản quản trị soát được vé.** Nhiều máy đăng nhập chung tài khoản này cùng lúc vẫn đúng. Cái giá: người đứng cửa thấy luôn doanh thu và đơn hàng. Muốn tách thì thêm vai trò "nhân viên" và trang cấp quyền.
+**Quản trị và nhân viên soát vé đều soát được.** Nhiều máy đăng nhập chung một tài khoản cùng lúc vẫn đúng. Xem mục "nhân viên soát vé".
 
 **Đọc mã QR bằng thư viện [qr](https://github.com/paulmillr/qr) 0.7.2,** ngay trong trình duyệt, không gửi hình đi đâu. Trình duyệt có sẵn `BarcodeDetector` nhưng [không phải máy nào cũng có](https://caniuse.com/mdn-api_barcodedetector), nên dùng một cách đọc cho mọi máy. Thư viện không kéo theo thư viện nào khác, giấy phép MIT hoặc Apache 2.0.
 
@@ -475,3 +475,17 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 **Bấm được cả dòng trong bảng thống kê bằng một hàm nhỏ, không phủ link lên dòng.** Cách phủ link cần `position: relative` trên `<tr>`, thứ mà Safari từng làm sai ([WebKit 240961](https://bugs.webkit.org/show_bug.cgi?id=240961)). Link ở tên sự kiện vẫn còn cho bàn phím và mở tab mới.
 
 **Tổng tiền nằm ngay trên nút thanh toán, và chỉ ghi một lần.** Trước đó nó nằm ở cuối danh sách ghế và lặp lại trong nút. Trên điện thoại hai chỗ cách nhau gần nửa màn hình.
+
+## 24/12/2026, nhân viên soát vé
+
+**Thêm vai trò `STAFF`, không làm bảng phân quyền chi tiết.** App chỉ cần tách đúng một việc là soát vé. Mỗi người có một vai trò, nên nhân viên vẫn mua vé cho mình được như người mua.
+
+**Mặc định là cấm.** Trong `SecurityConfig`, cả `/api/admin/**` chỉ dành cho quản trị, riêng hai đường soát vé mở thêm cho nhân viên. API quản trị thêm sau này tự động bị chặn, và có test đi qua mọi API quản trị để canh.
+
+**Trang chọn suất có API riêng, `/api/admin/sessions/at-door`.** Trước đó nó dùng chung API với trang quản trị, câu trả lời có cả doanh thu. Giấu ở giao diện thì mở công cụ của trình duyệt vẫn thấy. Nhân viên vẫn biết số vé đã bán của từng suất, vì cần để biết còn bao nhiêu người chưa vào.
+
+**Nhân viên tự tạo tài khoản, quản trị nhập email để cấp quyền.** Quản trị không phải đặt rồi gửi mật khẩu cho ai. Email chưa có tài khoản thì từ chối, không giữ quyền chờ sẵn, vì app không xác minh email: người lạ đăng ký trước bằng email đó là thành nhân viên. Cũng vì vậy, quản trị chỉ nên cấp sau khi nhân viên báo đã tạo xong.
+
+**Cấp hay gỡ quyền đều đăng xuất người đó.** Vai trò được chép vào phiên lúc đăng nhập, giống cách đang làm với quản trị. Cái giá: vừa được cấp quyền thì phải đăng nhập lại. Còn một khe rất hẹp: ai đang đăng nhập đúng vào khoảnh khắc bị gỡ (chưa tới một giây) thì phiên mới có thể vẫn mang quyền cũ.
+
+**Không cấp được quyền quản trị ở trang này.** Quản trị vẫn chỉ lấy từ `.env`.

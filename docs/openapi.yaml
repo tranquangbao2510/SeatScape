@@ -362,6 +362,28 @@ paths:
                     revenue: { type: integer }
         '401': { description: Chưa đăng nhập }
         '403': { description: Không phải quản trị }
+  /api/admin/sessions/at-door:
+    get:
+      summary: Các suất còn người vào, cho trang soát vé. Quản trị và nhân viên gọi được
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Theo giờ diễn. Không có suất đã huỷ, suất bắt đầu hơn 12 giờ trước, và doanh thu
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, title, venueName, startsAt, soldSeats]
+                  properties:
+                    id: { type: integer }
+                    title: { type: string }
+                    venueName: { type: string }
+                    startsAt: { type: string, format: date-time }
+                    soldSeats: { type: integer }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị hay nhân viên }
   /api/admin/sessions/{id}/check-ins:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     get:
@@ -373,7 +395,7 @@ paths:
           content:
             application/json: { schema: { $ref: '#/components/schemas/Attendance' } }
         '401': { description: Chưa đăng nhập }
-        '403': { description: Không phải quản trị }
+        '403': { description: Không phải quản trị hay nhân viên }
         '404': { description: Không có suất này }
     post:
       summary: Soát một vé ở cửa
@@ -420,8 +442,45 @@ paths:
                   attendance: { $ref: '#/components/schemas/Attendance' }
         '400': { $ref: '#/components/responses/Problem' }
         '401': { description: Chưa đăng nhập }
-        '403': { description: Không phải quản trị }
+        '403': { description: Không phải quản trị hay nhân viên }
         '404': { description: Không có suất này }
+  /api/admin/staff:
+    get:
+      summary: Các nhân viên soát vé
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Staff' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+    post:
+      summary: Cho một tài khoản đã có được soát vé
+      description: Người này bị đăng xuất, đăng nhập lại là có quyền. Đã có quyền sẵn thì không có gì đổi.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+      responses:
+        '200': { $ref: '#/components/responses/Staff' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+        '404': { description: Chưa có tài khoản nào dùng email này }
+        '409': { description: Đây là tài khoản quản trị }
+  /api/admin/staff/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    delete:
+      summary: Gỡ quyền soát vé và đăng xuất người này ngay
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Staff' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
   /api/admin/orders:
     get:
       summary: 200 đơn mới nhất của mọi người
@@ -592,6 +651,18 @@ components:
     Id: { name: id, in: path, required: true, schema: { type: integer } }
     VenueCode: { name: code, in: path, required: true, schema: { type: string } }
   responses:
+    Staff:
+      description: Danh sách nhân viên soát vé, theo email
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              type: object
+              required: [id, email]
+              properties:
+                id: { type: integer }
+                email: { type: string }
     Problem:
       description: Dữ liệu gửi lên không hợp lệ
       content:
@@ -698,7 +769,7 @@ components:
       required: [email, role]
       properties:
         email: { type: string }
-        role: { type: string, enum: [USER, ADMIN] }
+        role: { type: string, enum: [USER, STAFF, ADMIN], description: STAFF là nhân viên soát vé }
     EventType: { type: string, enum: [MOVIE, CONCERT] }
     EventInfo:
       type: object

@@ -49,12 +49,15 @@ export function AdminPage() {
   return (
     <main className="page wide">
       <h1>Quản trị</h1>
-      <p>
+      <p className="plan-actions">
         <Link to="/admin/stats" className="button">
           Thống kê bán vé
-        </Link>{' '}
+        </Link>
         <Link to="/admin/check-in" className="button">
           Soát vé ở cửa
+        </Link>
+        <Link to="/admin/staff" className="button">
+          Nhân viên soát vé
         </Link>
       </p>
 

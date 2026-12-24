@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.seatscape.order.OrderRepository.OrderedSeat;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -87,6 +88,34 @@ class CheckInRepository {
               rs.getBoolean("is_cancelled"));
         })
         .optional();
+  }
+
+  /**
+   * @param soldSeats số vé đã bán, tính cả vé đã vào
+   */
+  record SessionAtDoor(long id, String title, String venueName, Instant startsAt, int soldSeats) {}
+
+  /** Các suất còn người vào, theo giờ diễn. Bắt đầu hơn 12 giờ trước thì coi như đã xong. */
+  List<SessionAtDoor> findSessionsAtDoor() {
+    return jdbc.sql(
+            """
+            SELECT s.id, e.title, v.name AS venue_name, s.starts_at,
+                   (SELECT count(*) FROM tickets t
+                    WHERE t.session_id = s.id AND t.status = 'VALID') AS sold_seats
+            FROM event_sessions s
+            JOIN events e ON e.id = s.event_id
+            JOIN venues v ON v.id = s.venue_id
+            WHERE s.status <> 'CANCELLED' AND s.starts_at > now() - interval '12 hours'
+            ORDER BY s.starts_at, s.id
+            """)
+        .query((rs, rowNum) ->
+            new SessionAtDoor(
+                rs.getLong("id"),
+                rs.getString("title"),
+                rs.getString("venue_name"),
+                rs.getObject("starts_at", OffsetDateTime.class).toInstant(),
+                rs.getInt("sold_seats")))
+        .list();
   }
 
   /** Rỗng nếu không có suất này. */

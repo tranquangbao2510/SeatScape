@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 import { getJson, post } from '../api'
 
-export type Account = { email: string; role: 'USER' | 'ADMIN' }
+export type Account = { email: string; role: 'USER' | 'STAFF' | 'ADMIN' }
 
 /** Có hạn chờ, vì trang chọn ghế dừng cập nhật tình trạng ghế cho tới khi có câu trả lời. */
 export const fetchAccount = async () =>

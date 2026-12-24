@@ -17,6 +17,7 @@ Hai chỗ này có test. Hai mức giới hạn nằm trong `backend/src/main/re
 |---|---|
 | Xem đơn và vé của người khác | Nhận 404, giống hệt đơn không tồn tại. Chưa đăng nhập thì nhận 401 |
 | Trang quản trị | Khách nhận 401, người dùng thường nhận 403, ở cả sáu API. Viết đường dẫn lắt léo (`//`, `..`, `%2F`, `;`, chữ hoa) cũng không lọt |
+| Nhân viên soát vé | Test tự đi qua mọi API quản trị đang có: nhân viên chỉ gọi được phần soát vé, còn lại nhận 403. Gỡ quyền thì phiên đang mở nhận 401 ngay |
 | Tự nâng quyền | Gửi kèm `role: ADMIN` lúc đăng ký thì vẫn là người dùng thường |
 | Sửa giá, mua ghế người khác đang giữ | Nhận 409, không có đơn nào được tạo |
 | Mã QR | Chỉ chủ đơn thấy. Danh sách đơn của quản trị không có mã này |

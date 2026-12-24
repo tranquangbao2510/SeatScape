@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.function.Predicate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -75,8 +76,57 @@ class AccountRepository implements UserDetailsService {
           .update();
       changed.add(email);
     }
+    logOut(changed);
+  }
+
+  /**
+   * Cho người mua này soát vé, và bắt đăng nhập lại để phiên có vai trò mới. Quản trị hay nhân viên
+   * sẵn rồi thì để yên.
+   *
+   * @return vai trò sau khi làm, rỗng nếu không có tài khoản này
+   */
+  @Transactional
+  Optional<Role> grantStaff(String email) {
+    logOut(
+        jdbc.sql(
+                """
+                UPDATE users SET role = 'STAFF' WHERE email = :email AND role = 'USER'
+                RETURNING email
+                """)
+            .param("email", normalize(email))
+            .query(String.class)
+            .list());
+    return jdbc.sql("SELECT role FROM users WHERE email = :email")
+        .param("email", normalize(email))
+        .query(Role.class)
+        .optional();
+  }
+
+  /** Nhân viên thành người mua thường và bị đăng xuất ngay. Không phải nhân viên thì để yên. */
+  @Transactional
+  void revokeStaff(long id) {
+    logOut(
+        jdbc.sql(
+                """
+                UPDATE users SET role = 'USER' WHERE id = :id AND role = 'STAFF'
+                RETURNING email
+                """)
+            .param("id", id)
+            .query(String.class)
+            .list());
+  }
+
+  record StaffMember(long id, String email) {}
+
+  List<StaffMember> findStaff() {
+    return jdbc.sql("SELECT id, email FROM users WHERE role = 'STAFF' ORDER BY email")
+        .query(StaffMember.class)
+        .list();
+  }
+
+  private void logOut(List<String> emails) {
     jdbc.sql("DELETE FROM spring_session WHERE principal_name = ANY(:emails)")
-        .param("emails", changed.toArray(String[]::new))
+        .param("emails", emails.toArray(String[]::new))
         .update();
   }
 

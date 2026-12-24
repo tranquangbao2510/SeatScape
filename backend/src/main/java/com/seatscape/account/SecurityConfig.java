@@ -39,6 +39,10 @@ class SecurityConfig {
                 // Trang báo lỗi của Spring. Yêu cầu gốc đã được kiểm tra quyền rồi.
                 .dispatcherTypeMatchers(DispatcherType.ERROR)
                 .permitAll()
+                // Phải đứng trước dòng /api/admin/** ở dưới, vì dòng nào khớp trước thì dùng dòng
+                // đó.
+                .requestMatchers("/api/admin/sessions/at-door", "/api/admin/sessions/*/check-ins")
+                .hasAnyRole(Role.ADMIN.name(), Role.STAFF.name())
                 .requestMatchers("/api/admin/**")
                 .hasRole(Role.ADMIN.name())
                 .requestMatchers(

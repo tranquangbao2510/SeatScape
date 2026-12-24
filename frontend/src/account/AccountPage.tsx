@@ -37,6 +37,7 @@ export function AccountPage() {
       <div className="account-bar">
         <p>{account?.email}</p>
         {account?.role === 'ADMIN' && <Link to="/admin">Trang quản trị</Link>}
+        {account?.role === 'STAFF' && <Link to="/admin/check-in">Soát vé</Link>}
         <button type="button" disabled={isLeaving} onClick={leave}>
           Đăng xuất
         </button>

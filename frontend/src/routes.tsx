@@ -4,6 +4,7 @@ import { AccountPage } from './account/AccountPage'
 import { RequireAccount } from './account/RequireAccount'
 import { AdminPage } from './admin/AdminPage'
 import { PlanPage } from './admin/PlanPage'
+import { StaffPage } from './admin/StaffPage'
 import { StatsPage } from './admin/StatsPage'
 import { CheckInListPage } from './checkIn/CheckInListPage'
 import { CheckInPage } from './checkIn/CheckInPage'
@@ -77,9 +78,17 @@ export const routes: RouteObject[] = [
         ),
       },
       {
-        path: '/admin/check-in',
+        path: '/admin/staff',
         element: (
           <RequireAccount role="ADMIN">
+            <StaffPage />
+          </RequireAccount>
+        ),
+      },
+      {
+        path: '/admin/check-in',
+        element: (
+          <RequireAccount role="STAFF">
             <CheckInListPage />
           </RequireAccount>
         ),
@@ -87,7 +96,7 @@ export const routes: RouteObject[] = [
       {
         path: '/admin/check-in/:id',
         element: (
-          <RequireAccount role="ADMIN">
+          <RequireAccount role="STAFF">
             <CheckInPage />
           </RequireAccount>
         ),

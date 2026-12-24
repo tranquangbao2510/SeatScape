@@ -50,7 +50,7 @@ beforeEach(() => {
   document.cookie = 'XSRF-TOKEN=ma-csrf'
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
     if (path === '/api/auth/me') return Response.json({ user: account })
-    if (path === '/api/admin/sessions') return Response.json(sessions)
+    if (path === '/api/admin/sessions/at-door') return Response.json(sessions)
     if (path === '/api/sessions/1') return Response.json({ ...TICKET, id: 1, startsAt })
     if (path !== '/api/admin/sessions/1/check-ins') return new Response(null, { status: 404 })
     if (init?.method !== 'POST') return Response.json({ tickets: 5, admitted: 2 })
@@ -198,21 +198,40 @@ test('phiên hết hạn giữa chừng thì đưa tới trang đăng nhập', a
   expect(router.state.location.state).toEqual({ from: '/admin/check-in/1' })
 })
 
-test('chọn suất: bỏ suất đã xong và suất bị huỷ, suất còn lâu thì nhắc trước khi quét', async () => {
-  const show = { venueName: 'Phòng thử', status: 'ON_SALE' as const, soldSeats: 4 }
+test('chọn suất, suất còn lâu mới diễn thì nhắc trước khi quét', async () => {
+  const show = { venueName: 'Phòng thử', soldSeats: 4 }
   sessions = [
-    { ...show, id: 3, title: 'Đã xong', startsAt: hoursFromNow(-30) },
     { ...show, id: 4, title: 'Đang diễn', startsAt: hoursFromNow(-1) },
-    { ...show, id: 5, title: 'Bị huỷ', startsAt: hoursFromNow(5), status: 'CANCELLED' },
     { ...show, id: 1, title: 'Tuần sau', startsAt: hoursFromNow(150) },
   ]
-  startsAt = sessions[3]!.startsAt
+  startsAt = sessions[1]!.startsAt
   openPage('/admin/check-in')
   expect(await screen.findByRole('link', { name: /Đang diễn/ })).toBeInTheDocument()
-  expect(screen.queryByRole('link', { name: /Đã xong|Bị huỷ/ })).not.toBeInTheDocument()
 
   fireEvent.click(screen.getByRole('link', { name: /Tuần sau/ }))
   expect(await screen.findByText(/Suất này còn lâu mới diễn/)).toBeInTheDocument()
+})
+
+test('nhân viên soát được vé, không mở được trang quản trị nào khác', async () => {
+  account = { email: 'binh@example.com', role: 'STAFF' }
+  const router = openPage('/admin/check-in/1')
+  await typeCode('ma-ve')
+  await screen.findByRole('heading', { name: 'Vé hợp lệ, cho vào' })
+
+  for (const path of ['/admin', '/admin/stats', '/admin/staff', '/admin/venues/san']) {
+    await act(() => router.navigate(path))
+    expect(screen.getByText('Tài khoản này không xem được trang này')).toBeInTheDocument()
+  }
+})
+
+test('bị gỡ quyền giữa chừng thì nói không vào được, không nói là mất kết nối', async () => {
+  account = { email: 'binh@example.com', role: 'STAFF' }
+  openPage('/admin/check-in/1')
+  await screen.findByLabelText('Mã vé')
+  account = { email: 'binh@example.com', role: 'USER' }
+  answer = 403
+  await typeCode('ma-ve')
+  expect(await screen.findByText('Tài khoản này không xem được trang này')).toBeInTheDocument()
 })
 
 test('người mua không mở được trang soát vé', async () => {

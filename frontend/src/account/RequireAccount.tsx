@@ -4,7 +4,11 @@ import { Loading } from '../Loading'
 import { NoPermission } from '../NoPermission'
 import { useAccount, type Account } from './account'
 
-type Props = { role?: Account['role']; children: ReactNode }
+type Props = {
+  /** Vai trò được vào trang này. Quản trị thì trang nào cũng vào được. */
+  role?: Account['role']
+  children: ReactNode
+}
 
 /**
  * Chưa đăng nhập thì đưa tới trang đăng nhập rồi quay lại. Chỉ để dẫn đường cho người dùng: chặn thật
@@ -16,6 +20,6 @@ export function RequireAccount({ role, children }: Props) {
 
   if (account === undefined) return <Loading />
   if (account === null) return <Navigate to="/login" state={{ from: pathname }} replace />
-  if (role && account.role !== role) return <NoPermission />
+  if (role && account.role !== role && account.role !== 'ADMIN') return <NoPermission />
   return children
 }

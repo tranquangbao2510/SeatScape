@@ -34,26 +34,17 @@ export type SessionAtDoor = {
   title: string
   venueName: string
   startsAt: string
-  status: 'ON_SALE' | 'CANCELLED'
   soldSeats: number
 }
 
 const HOUR_MS = 3_600_000
 
-/** Suất bắt đầu hơn chừng này trước đây thì chắc đã xong. */
-const LONGEST_SHOW_MS = 12 * HOUR_MS
-
 /** Còn lâu hơn chừng này mới diễn thì dễ là đang quét thử. */
 const EARLY_MS = 12 * HOUR_MS
 
 /** Các suất còn người vào, suất gần nhất lên trước. */
-export async function fetchSessionsAtDoor(_: null, signal: AbortSignal) {
-  const sessions = await getJson<SessionAtDoor[]>('/api/admin/sessions', signal)
-  const earliest = Date.now() - LONGEST_SHOW_MS
-  return sessions.filter(
-    ({ startsAt, status }) => status !== 'CANCELLED' && Date.parse(startsAt) > earliest,
-  )
-}
+export const fetchSessionsAtDoor = (_: null, signal: AbortSignal) =>
+  getJson<SessionAtDoor[]>('/api/admin/sessions/at-door', signal)
 
 const pathOf = (sessionId: string) =>
   `/api/admin/sessions/${encodeURIComponent(sessionId)}/check-ins`

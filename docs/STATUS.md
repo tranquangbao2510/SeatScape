@@ -4,6 +4,22 @@
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
 
+## Nhân viên soát vé, 24/12/2026
+
+Trang quản trị, nút "Nhân viên soát vé" (`/admin/staff`).
+
+| Yêu cầu | Đã làm |
+|---|---|
+| Nhân viên chỉ soát được vé | Vào "Tài khoản", "Soát vé". Doanh thu, đơn, thống kê, sơ đồ sân và trang cấp quyền đều bị backend từ chối (403) |
+| Cấp quyền | Nhân viên tự tạo tài khoản, quản trị nhập email đó. Nhân viên đăng nhập lại là soát được |
+| Gỡ quyền | Bấm "Gỡ quyền", người đó bị đăng xuất ngay |
+
+Database có thêm vai trò `STAFF` (`V13__staff_role.sql`). Không thêm thư viện nào.
+
+Test trên cloud (Linux): 286 test backend, 254 test giao diện, 45 test trên trình duyệt, đều qua.
+
+**Chưa làm:** chưa test trên Windows và điện thoại thật, chưa nhờ ChatGPT và Gemini soi chéo.
+
 ## Dọn giao diện, 24/12/2026
 
 Soi cả app theo mười mẹo trong một clip về giao diện, sửa chỗ nào còn vướng.
@@ -50,7 +66,7 @@ Trang quản trị, bấm "Soát vé ở cửa", chọn suất rồi đưa mã Q
 | Một vé chỉ vào được một lần | Test cho 200 lượt cùng quét một vé cùng lúc trên PostgreSQL thật: đúng 1 lượt được vào, 199 lượt nhận "đã dùng" |
 | Không có camera vẫn soát được | Chụp hoặc chọn ảnh mã QR, gõ dòng chữ dưới mã QR, hoặc máy quét cầm tay |
 | Người mua biết vé đã dùng | Trang vé ghi "Đã dùng lúc ..." |
-| Chỉ quản trị soát được | Khách nhận 401, người mua nhận 403 |
+| Chỉ quản trị và nhân viên soát được | Khách nhận 401, người mua nhận 403 |
 
 Database có thêm cột `tickets.used_at` (`V12__ticket_check_in.sql`). Giao diện có thêm thư viện `qr`, nên lấy code về phải chạy `npm.cmd ci` trong `frontend`.
 

@@ -23,7 +23,7 @@ type Scan =
 export function CheckInPage() {
   const { id } = useParams<'id'>()
   const [door, retry] = useLoaded(fetchDoor, id!)
-  const { setAccount } = useAccount()
+  const { setAccount, refreshAccount } = useAccount()
   const [scan, setScan] = useState<Scan>({ kind: 'ready' })
   const [latest, setLatest] = useState<Attendance | null>(null)
   const isChecking = useRef(false)
@@ -50,6 +50,8 @@ export function CheckInPage() {
       setScan({ kind: 'failed' })
       // Quên người cũ thì RequireAccount đưa tới trang đăng nhập, xong lại về đây.
       if (error instanceof ApiError && error.status === 401) setAccount(null)
+      // Vừa bị gỡ quyền, rồi đăng nhập lại ở tab khác. Hỏi lại thì RequireAccount báo không vào được.
+      if (error instanceof ApiError && error.status === 403) refreshAccount().catch(() => {})
     } finally {
       isChecking.current = false
     }

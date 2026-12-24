@@ -166,7 +166,51 @@ class CheckInApiIntegrationTest {
   }
 
   @Test
-  void onlyAdminsCheckTickets() {
+  void staffCheckTicketsButNeverSeeMoney() {
+    LoggedInUser staff = createUser("binh@example.com", "STAFF");
+    String code = buy(session, 1).getFirst().qrToken().toString();
+
+    var sessions = mvc.get().uri("/api/admin/sessions/at-door").with(user(staff)).exchange();
+    var attendance = mvc.get().uri(path(session)).with(user(staff)).exchange();
+    var scanned = scanAs(staff, session, code);
+
+    assertThat(scanned).bodyJson().extractingPath("$.result").isEqualTo("ADMITTED");
+    for (var answer : List.of(sessions, attendance, scanned)) {
+      assertThat(answer).hasStatusOk();
+      assertThat(new String(answer.getResponse().getContentAsByteArray()))
+          .doesNotContain("revenue", "price", "total", "an@example.com", code);
+    }
+  }
+
+  @Test
+  void theDoorListsSessionsThatPeopleCanStillEnter() {
+    buy(session, 2);
+    jdbc.sql("UPDATE event_sessions SET starts_at = now() - interval '11 hours' WHERE id = :id")
+        .param("id", session)
+        .update();
+    assertThat(sessionsAtDoor())
+        .startsWith("[{\"id\":" + session + ",")
+        .contains("\"soldSeats\":2}");
+
+    jdbc.sql("UPDATE event_sessions SET starts_at = now() - interval '13 hours' WHERE id = :id")
+        .param("id", session)
+        .update();
+    jdbc.sql("UPDATE event_sessions SET status = 'CANCELLED' WHERE id = :id")
+        .param("id", otherSession)
+        .update();
+    assertThat(sessionsAtDoor())
+        .doesNotContain("\"id\":" + session + ",", "\"id\":" + otherSession + ",")
+        .contains("\"soldSeats\":0}");
+  }
+
+  private String sessionsAtDoor() {
+    var answer = mvc.get().uri("/api/admin/sessions/at-door").with(user(admin)).exchange();
+    assertThat(answer).hasStatusOk();
+    return new String(answer.getResponse().getContentAsByteArray());
+  }
+
+  @Test
+  void buyersAndStrangersCannotCheckTickets() {
     Ticket ticket = buy(session, 1).getFirst();
     String code = ticket.qrToken().toString();
 
