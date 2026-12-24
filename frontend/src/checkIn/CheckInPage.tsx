@@ -28,6 +28,8 @@ export function CheckInPage() {
   const [latest, setLatest] = useState<Attendance | null>(null)
   const isChecking = useRef(false)
   const cameraRef = useRef<HTMLDivElement>(null)
+  /** Ô nhập mã, nếu con trỏ đang ở đó lúc quét. */
+  const typedInRef = useRef<HTMLInputElement>(null)
   usePageTitle(door.kind === 'loaded' ? `Soát vé ${door.value.session.title}` : 'Soát vé')
 
   if (door.kind === 'loading') return <Loading />
@@ -41,6 +43,9 @@ export function CheckInPage() {
     // Camera và ô nhập mã có thể cùng báo một lúc.
     if (isChecking.current) return
     isChecking.current = true
+    const focused = document.activeElement
+    typedInRef.current =
+      focused instanceof HTMLInputElement && focused.type === 'text' ? focused : null
     setScan({ kind: 'checking' })
     try {
       const answer = await checkIn(id!, code)
@@ -59,8 +64,10 @@ export function CheckInPage() {
 
   function scanNext() {
     setScan({ kind: 'ready' })
-    // Nút vừa bấm sắp biến mất, không đưa đi thì người dùng bàn phím bị ném về đầu trang.
-    cameraRef.current?.focus()
+    // Nút vừa bấm sắp biến mất, không đưa đi thì người dùng bàn phím bị ném về đầu trang. Máy quét cầm
+    // tay thì gõ vào chỗ con trỏ đang đứng, nên phải về đúng ô nhập mã.
+    const next = typedInRef.current ?? cameraRef.current
+    next?.focus()
   }
 
   return (

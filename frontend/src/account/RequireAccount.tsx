@@ -16,10 +16,10 @@ type Props = {
  */
 export function RequireAccount({ role, children }: Props) {
   const { account } = useAccount()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
 
   if (account === undefined) return <Loading />
-  if (account === null) return <Navigate to="/login" state={{ from: pathname }} replace />
+  if (account === null) return <Navigate to="/login" state={{ from: pathname + search }} replace />
   if (role && account.role !== role && account.role !== 'ADMIN') return <NoPermission />
   return children
 }

@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type SubmitEvent } from 'react'
+import { useRef, useState, type ChangeEvent, type SubmitEvent } from 'react'
 import { readQrFromPhoto } from './readQr'
 
 type Props = { isChecking: boolean; onCode: (code: string) => void }
@@ -7,10 +7,21 @@ type Props = { isChecking: boolean; onCode: (code: string) => void }
 export function CodeForm({ isChecking, onCode }: Props) {
   const [code, setCode] = useState('')
   const [photo, setPhoto] = useState<'none' | 'reading' | 'unreadable'>('none')
+  const [isGarbled, setIsGarbled] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
 
   function submit(event: SubmitEvent) {
     event.preventDefault()
-    if (isChecking || code.trim() === '') return
+    if (code.trim() === '') return
+    // Bộ gõ tiếng Việt đổi "dd" thành "đ", "aa" thành "â". Gửi đi thì vé thật bị báo là vé giả.
+    const hasAccents = /[^\x20-\x7e]/.test(code.trim())
+    setIsGarbled(hasAccents)
+    if (isChecking || hasAccents) {
+      // Chưa gửi được thì để nguyên mã đó, nhưng bôi đen để máy quét cầm tay không gõ nối vào sau nó.
+      inputRef.current!.select()
+      return
+    }
+    setPhoto('none')
     onCode(code)
     // Trống sẵn để máy quét cầm tay gõ vé tiếp theo vào.
     setCode('')
@@ -33,6 +44,7 @@ export function CodeForm({ isChecking, onCode }: Props) {
         <label htmlFor="ticket-code">Mã vé</label>
         <div>
           <input
+            ref={inputRef}
             id="ticket-code"
             value={code}
             onChange={(event) => setCode(event.target.value)}
@@ -45,6 +57,9 @@ export function CodeForm({ isChecking, onCode }: Props) {
             Kiểm tra
           </button>
         </div>
+        {isGarbled && (
+          <p role="alert">Mã vé không có chữ có dấu. Hãy tắt bộ gõ tiếng Việt rồi nhập lại.</p>
+        )}
         <p id="ticket-code-hint">
           Là dòng chữ dưới mã QR. Máy quét cầm tay cũng quét thẳng vào ô này được.
         </p>

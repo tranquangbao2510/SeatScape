@@ -226,8 +226,16 @@ textarea:focus-visible,
   background: var(--mine);
 }
 
-body:has(.hold-reminder) {
-  padding-bottom: 4rem;
+/* Chiều cao thật do HoldReminder đo. In ra giấy thì không có dòng nhắc nên không chừa. */
+@media screen {
+  body {
+    padding-bottom: var(--reminder-height, 0);
+  }
+
+  /* Bấm Tab tới nút nào thì nút đó không nằm khuất sau dòng nhắc. */
+  html {
+    scroll-padding-bottom: var(--reminder-height, 0);
+  }
 }
 
 .hold-reminder p {

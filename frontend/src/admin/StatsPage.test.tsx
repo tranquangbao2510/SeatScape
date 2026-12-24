@@ -144,3 +144,17 @@ test('không tải được thì có nút tải lại', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Tải lại' }))
   expect(await screen.findByRole('heading', { name: 'Khu bán chạy' })).toBeVisible()
 })
+
+test('chưa đăng nhập mà mở link có bộ lọc thì đăng nhập xong vẫn còn bộ lọc', async () => {
+  vi.stubGlobal('fetch', async () => Response.json({ user: null }))
+  const router = openPage('/admin/stats?eventId=2&when=PAST')
+  await screen.findByRole('heading', { name: 'Đăng nhập' })
+  expect(router.state.location.state).toEqual({ from: '/admin/stats?eventId=2&when=PAST' })
+})
+
+test('vé 0 đồng vẫn là vé đã bán, không nói là không bán được vé nào', async () => {
+  answer = () =>
+    Response.json({ ...STATS, days: [...days.slice(0, 29), { ...days[29]!, sold: 12 }] })
+  openPage('/admin/stats')
+  expect(await screen.findByText('Chỉ có 12 vé miễn phí trong 30 ngày gần nhất.')).toBeVisible()
+})

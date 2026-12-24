@@ -4,6 +4,27 @@
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
 
+## Soi lỗi các phần mới, 24/12/2026
+
+Đọc lại code và chạy thử bốn phần vừa vào main: soát vé, tải sơ đồ nhanh, thống kê, dọn giao diện. Tìm được chín lỗi, đều có test tái hiện trước khi sửa.
+
+| Phần | Lỗi | Nay |
+|---|---|---|
+| Soát vé | Hai vé cùng nằm trong hình (trang vé xếp hai mã cạnh nhau) thì vé vừa cho vào bị quét lại, báo đỏ "Vé đã dùng" | Mỗi vé quét một lần cho tới khi trong hình không còn mã nào |
+| Soát vé | Máy quét cầm tay bắn vé sau lúc vé trước chưa kiểm tra xong thì hai mã dính vào nhau, vé thật thành "Vé giả" | Ô nhập bôi đen sẵn mã chưa gửi, bắn vé khác là thay hẳn |
+| Soát vé | Bấm "Quét vé tiếp" xong thì con trỏ rời ô nhập, máy quét cầm tay gõ vào chỗ trống | Đang dùng ô nhập thì con trỏ về lại ô đó |
+| Soát vé | Bộ gõ tiếng Việt đổi "dd" thành "đ" thì vé thật bị báo là vé giả | Nhắc tắt bộ gõ, không gửi mã hỏng đi |
+| Tải sơ đồ | Một yêu cầu có đầu mục `Accept-Encoding` dài 7 KB làm máy chủ bận gần 1 giây, không cần đăng nhập | Khoảng 0,01 giây |
+| Thống kê | Chưa đăng nhập mà mở link có bộ lọc thì đăng nhập xong mất bộ lọc | Còn nguyên |
+| Thống kê | Trên điện thoại chạm vào cột của biểu đồ thì số tắt ngay. Chỉ có vé 0 đồng thì ghi là không bán được vé nào | Số ở lại để đọc. Ghi là có mấy vé miễn phí |
+| Dọn giao diện | Đang giữ ghế ở từ hai suất thì dòng nhắc che mất cuối trang, cuộn cũng không tới | Chừa chỗ đúng bằng chiều cao của dòng nhắc |
+
+Cũng đã thử mà không thấy lỗi: 20 luồng đọc sơ đồ liên tục (915 lượt) trong lúc ban tổ chức lưu 26 lần, không lượt nào nhận bản cũ; tổng vé và tiền ở ba phần của trang thống kê khớp nhau; bảy trang ở bề ngang 320 và 390 không bị tràn; in vé lúc đang có dòng nhắc vẫn gọn một trang.
+
+Test trên cloud (Linux), sau khi ghép với phần nhân viên soát vé: 287 test backend, 260 test giao diện, 47 test trên trình duyệt, đều qua. Không đổi database, không thêm thư viện.
+
+**Chưa làm:** chưa chạy trên Windows, camera thật, máy quét cầm tay thật và bộ gõ thật (mới thử bằng cách giả lập). Chưa nhờ ChatGPT và Gemini soi chéo.
+
 ## Nhân viên soát vé, 24/12/2026
 
 Trang quản trị, nút "Nhân viên soát vé" (`/admin/staff`).

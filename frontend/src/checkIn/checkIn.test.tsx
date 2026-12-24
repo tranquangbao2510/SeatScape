@@ -133,6 +133,23 @@ test('vé vừa quét còn trước camera thì không bị quét lại, đưa r
   await waitFor(() => expect(scanned).toEqual(['ve-1', 've-1']))
 })
 
+test('hai vé cùng nằm trong hình thì mỗi vé quét một lần, không quay lại báo vé đầu đã dùng', async () => {
+  workingCamera()
+  openPage('/admin/check-in/1')
+  const next = () => screen.findByRole('button', { name: 'Quét vé tiếp' })
+  inView = 've-1'
+  fireEvent.click(await next())
+  inView = 've-2'
+  await waitFor(() => expect(scanned).toEqual(['ve-1', 've-2']))
+  fireEvent.click(await next())
+  // Mỗi khung hình chỉ đọc ra một mã, lúc thì vé này, lúc thì vé kia.
+  inView = 've-1'
+  await screen.findByText(/^Vé này vừa quét rồi/)
+  inView = 've-2'
+  await wait(300)
+  expect(scanned).toEqual(['ve-1', 've-2'])
+})
+
 test('vé kế tiếp thì quét được ngay', async () => {
   workingCamera()
   openPage('/admin/check-in/1')
@@ -238,4 +255,46 @@ test('người mua không mở được trang soát vé', async () => {
   account = { email: 'an@example.com', role: 'USER' }
   openPage('/admin/check-in/1')
   expect(await screen.findByText('Tài khoản này không xem được trang này')).toBeInTheDocument()
+})
+
+test('máy quét cầm tay bắn vé sau khi vé trước chưa xong: mã đó còn nguyên và không dính vào mã kế tiếp', async () => {
+  let reply = () => {}
+  const fetchNow = fetch
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    const response = await fetchNow(path, init)
+    if (init?.method === 'POST') await new Promise<void>((resolve) => (reply = resolve))
+    return response
+  })
+  openPage('/admin/check-in/1')
+  await typeCode('ma-1')
+  await typeCode('ma-2')
+  const input = screen.getByLabelText<HTMLInputElement>('Mã vé')
+  expect(scanned).toEqual(['ma-1'])
+  expect(input).toHaveValue('ma-2')
+  // Đang bôi đen cả ô, nên máy quét gõ gì tiếp là thay hẳn mã cũ.
+  expect([input.selectionStart, input.selectionEnd]).toEqual([0, 4])
+
+  await act(async () => reply())
+  fireEvent.click(screen.getByRole('button', { name: 'Kiểm tra' }))
+  expect(scanned).toEqual(['ma-1', 'ma-2'])
+  await act(async () => reply())
+})
+
+test('bấm quét vé tiếp thì con trỏ về lại ô nhập, để máy quét cầm tay gõ tiếp được', async () => {
+  openPage('/admin/check-in/1')
+  ;(await screen.findByLabelText('Mã vé')).focus()
+  await typeCode('ma-1')
+  fireEvent.click(await screen.findByRole('button', { name: 'Quét vé tiếp' }))
+  expect(screen.getByLabelText('Mã vé')).toHaveFocus()
+})
+
+test('bộ gõ tiếng Việt làm hỏng mã thì nhắc tắt đi, không kết luận là vé giả', async () => {
+  openPage('/admin/check-in/1')
+  await typeCode('fâ8b4543-đ82a')
+  expect(screen.getByText(/Hãy tắt bộ gõ tiếng Việt/)).toBeInTheDocument()
+  expect(scanned).toEqual([])
+
+  await typeCode('faa8b4543-dd82a')
+  await screen.findByRole('heading', { name: 'Vé hợp lệ, cho vào' })
+  expect(screen.queryByText(/Hãy tắt bộ gõ tiếng Việt/)).not.toBeInTheDocument()
 })

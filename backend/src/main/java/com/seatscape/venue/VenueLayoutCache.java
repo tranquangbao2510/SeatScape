@@ -27,9 +27,12 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 public class VenueLayoutCache {
 
-  /** Có chữ gzip, và không kèm {@code q=0}, tức là "đừng gửi gzip". */
+  /**
+   * Có chữ gzip, và không kèm {@code q=0}, tức là "đừng gửi gzip". Chỗ nào khớp được theo nhiều
+   * cách thì chuỗi dài sẽ làm máy thử lại rất nhiều lần, mà chuỗi này ai cũng gửi được.
+   */
   private static final Pattern ACCEPTS_GZIP =
-      Pattern.compile("(^|,)\\s*gzip\\s*(;\\s*q=(1|0\\.\\d*[1-9])[\\d.]*\\s*)?(,|$)");
+      Pattern.compile("(^|,)\\s*gzip\\s*(;\\s*q=(?!0(\\.0*)?\\s*(,|$))[\\d.]++\\s*)?(,|$)");
 
   private final VenueRepository venues;
   private final JsonMapper json;

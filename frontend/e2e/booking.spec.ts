@@ -188,3 +188,31 @@ test('mua vé: bị từ chối thì thử lại được, xong thì có mã QR,
   await an.context().close()
   await binh.context().close()
 })
+
+test('đang giữ ghế ở ba suất thì dòng nhắc không che mất phần cuối trang', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  // Chỉ thử phần bày trang, nên giả câu trả lời của backend cho khỏi giữ ghế thật.
+  await page.route('**/api/auth/me', (route) =>
+    route.fulfill({ json: { user: { email: 'an@example.com', role: 'USER' } } }),
+  )
+  await page.route('**/api/sessions/*/availability', (route) =>
+    route.fulfill({ json: { myHold: { seatIds: [1], total: 1, msLeft: 500_000 } } }),
+  )
+  await page.addInitScript(() => {
+    const until = Date.now() + 500_000
+    const held = [1, 2, 3].map((id) => ({ id, title: 'Trạm Cuối Trên Mây', until }))
+    localStorage.setItem('seatscape.held', JSON.stringify(held))
+  })
+  await page.goto('/events/4')
+  const reminder = page.getByRole('complementary', { name: 'Ghế đang giữ' })
+  await expect(reminder.getByRole('link')).toHaveCount(3)
+
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+  const last = page.locator('.session-list a').last()
+  await expect
+    .poll(async () => {
+      const [bar, link] = [await reminder.boundingBox(), await last.boundingBox()]
+      return link!.y + link!.height - bar!.y
+    })
+    .toBeLessThanOrEqual(0)
+})

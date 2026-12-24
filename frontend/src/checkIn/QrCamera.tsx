@@ -44,7 +44,11 @@ const close = (stream: MediaStream) => stream.getTracks().forEach((track) => tra
 /** Hình từ camera, tự đọc mã QR nào lọt vào hình. */
 export function QrCamera({ isPaused, onCode }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
-  const lastRef = useRef({ code: '', seenAt: 0 })
+  /**
+   * Các mã đã quét từ lần gần nhất không có mã nào trong hình. Nhớ hết chứ không chỉ mã sau cùng: hai vé
+   * cùng nằm trong hình thì mỗi lần đọc ra một vé, vé đầu sẽ bị quét lại và báo nhầm là đã dùng.
+   */
+  const scannedRef = useRef({ codes: new Set<string>(), seenAt: 0 })
   const [status, setStatus] = useState<Status>('starting')
   const [attempt, setAttempt] = useState(0)
   const [isSameTicket, setIsSameTicket] = useState(false)
@@ -75,27 +79,24 @@ export function QrCamera({ isPaused, onCode }: Props) {
   const report = useEffectEvent(onCode)
   useEffect(() => {
     if (status !== 'on' || isPaused) return
-    const last = lastRef.current
+    const scanned = scannedRef.current
     // Bấm quét tiếp mà vé vừa rồi còn trước camera thì không quét lại nó, kẻo báo nhầm là vé đã dùng.
-    last.seenAt = performance.now()
+    scanned.seenAt = performance.now()
     let timer = setTimeout(look, LOOK_EVERY_MS)
 
     function look() {
       const code = readQrFromVideo(videoRef.current!)
       const now = performance.now()
-      const isStillThere = now - last.seenAt < GONE_AFTER_MS
-      if (code !== null && (code !== last.code || !isStillThere)) {
-        lastRef.current = { code, seenAt: now }
+      if (now - scanned.seenAt >= GONE_AFTER_MS) scanned.codes.clear()
+      if (code !== null) scanned.seenAt = now
+      if (code !== null && !scanned.codes.has(code)) {
+        scanned.codes.add(code)
         setIsSameTicket(false)
         report(code)
         return
       }
-      if (code !== null) {
-        last.seenAt = now
-        setIsSameTicket(true)
-      } else if (!isStillThere) {
-        setIsSameTicket(false)
-      }
+      if (code !== null) setIsSameTicket(true)
+      else if (scanned.codes.size === 0) setIsSameTicket(false)
       timer = setTimeout(look, LOOK_EVERY_MS)
     }
     return () => clearTimeout(timer)

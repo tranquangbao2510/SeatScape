@@ -9,7 +9,16 @@ const DAYS_PER_LABEL = 7
 export function DailyRevenue({ days }: { days: DaySales[] }) {
   const [pointed, setPointed] = useState<string | null>(null)
   const best = days.reduce((a, b) => (b.revenue > a.revenue ? b : a))
-  if (best.revenue === 0) return <p>Không bán được vé nào trong {days.length} ngày gần nhất.</p>
+  if (best.revenue === 0) {
+    const free = days.reduce((total, { sold }) => total + sold, 0)
+    return (
+      <p>
+        {free > 0
+          ? `Chỉ có ${free.toLocaleString('vi-VN')} vé miễn phí trong ${days.length} ngày gần nhất.`
+          : `Không bán được vé nào trong ${days.length} ngày gần nhất.`}
+      </p>
+    )
+  }
 
   const top = axisTop(best.revenue)
   const shown = days.find(({ date }) => date === pointed)
@@ -26,7 +35,13 @@ export function DailyRevenue({ days }: { days: DaySales[] }) {
             <span key={value}>{formatShortMoney(value)}</span>
           ))}
         </div>
-        <div className="day-bars" onPointerLeave={() => setPointed(null)}>
+        <div
+          className="day-bars"
+          // Nhấc ngón tay lên cũng là rời khỏi biểu đồ, lúc đó phải để số lại cho người ta đọc.
+          onPointerLeave={({ pointerType }) => {
+            if (pointerType !== 'touch') setPointed(null)
+          }}
+        >
           {days.map((day, i) => (
             <div
               key={day.date}

@@ -7,6 +7,22 @@ import { fetchAvailability } from './holds'
 
 type Reminder = HeldSession & { seatCount: number; endsAt: number }
 
+/**
+ * Chừa chỗ ở cuối trang đúng bằng chiều cao của dòng nhắc, không thì phần cuối trang bị che mà cuộn cũng
+ * không tới. Chiều cao đổi theo số suất đang giữ và bề ngang màn hình.
+ */
+function reserveSpace(bar: HTMLElement) {
+  const { style } = document.documentElement
+  const observer = new ResizeObserver(() =>
+    style.setProperty('--reminder-height', `${bar.offsetHeight}px`),
+  )
+  observer.observe(bar)
+  return () => {
+    observer.disconnect()
+    style.removeProperty('--reminder-height')
+  }
+}
+
 /** Đang giữ ghế mà đi sang trang khác thì nhắc còn mấy phút, và đưa đường quay lại. */
 export function HoldReminder() {
   const { pathname } = useLocation()
@@ -53,7 +69,7 @@ export function HoldReminder() {
 
   if (isHidden || reminders.length === 0) return null
   return (
-    <aside className="hold-reminder" aria-label="Ghế đang giữ">
+    <aside ref={reserveSpace} className="hold-reminder" aria-label="Ghế đang giữ">
       {reminders.map(({ id, title, seatCount, endsAt }) => (
         <p key={id}>
           <span>

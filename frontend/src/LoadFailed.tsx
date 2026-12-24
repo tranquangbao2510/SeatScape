@@ -9,7 +9,7 @@ type Props = { what: string; error: unknown; onRetry: () => void }
 
 /** Báo không tải được `what`, ví dụ "khán phòng", kèm việc người dùng làm được tiếp theo. */
 export function LoadFailed({ what, error, onRetry }: Props) {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const { setAccount } = useAccount()
   const status = error instanceof ApiError ? error.status : null
 
@@ -30,7 +30,7 @@ export function LoadFailed({ what, error, onRetry }: Props) {
     return (
       <main className="notice">
         <h1>Phiên đăng nhập đã hết</h1>
-        <Link to="/login" state={{ from: pathname }}>
+        <Link to="/login" state={{ from: pathname + search }}>
           Đăng nhập lại
         </Link>
       </main>

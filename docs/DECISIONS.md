@@ -442,7 +442,7 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 
 **Phải chọn suất trước khi quét.** Có vậy app mới biết vé nào là của suất khác, và không đốt nhầm vé của suất đó. Cái giá: nhân viên phải chọn lại khi đổi suất.
 
-**Quét xong thì dừng, bấm "Quét vé tiếp" mới đọc vé sau.** Tự đọc tiếp thì nhanh hơn, nhưng màu xanh của người trước còn trên màn hình lúc người sau đưa vé, dễ cho vào nhầm. Vé vừa quét còn nằm trước camera thì bị bỏ qua cho tới khi rời hình một giây, để không tự báo "đã dùng" cho chính nó.
+**Quét xong thì dừng, bấm "Quét vé tiếp" mới đọc vé sau.** Tự đọc tiếp thì nhanh hơn, nhưng màu xanh của người trước còn trên màn hình lúc người sau đưa vé, dễ cho vào nhầm. Các vé vừa quét còn nằm trước camera thì bị bỏ qua cho tới khi trong hình không còn mã nào suốt một giây, để không tự báo "đã dùng" cho chính nó. Nhớ mọi vé vừa quét chứ không chỉ vé sau cùng, vì hai vé hay nằm cạnh nhau trên một màn hình.
 
 **Mất mạng thì báo là chưa rõ, không báo hợp lệ hay giả.** Backend có thể đã ghi rồi mà câu trả lời không về tới. Quét lại sẽ ra "đã dùng" kèm giờ tới từng giây, nhân viên so giờ là biết. Cái giá: một lần như vậy phải nhìn đồng hồ.
 

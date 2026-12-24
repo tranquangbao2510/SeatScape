@@ -2,12 +2,14 @@ package com.seatscape.venue;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeout;
 
 import com.seatscape.TestDatabase;
 import com.seatscape.venue.VenueRepository.Seat;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
 import java.util.zip.GZIPInputStream;
 import org.junit.jupiter.api.Test;
@@ -136,7 +138,8 @@ class VenueLayoutApiIntegrationTest {
   void sendsTheCompressedLayoutOnlyToThoseWhoAskForIt() throws Exception {
     byte[] plain = layout(null).getContentAsByteArray();
 
-    for (String asks : List.of("gzip", "gzip, deflate, br, zstd", "br;q=1, gzip;q=0.8")) {
+    for (String asks :
+        List.of("gzip", "gzip, deflate, br, zstd", "br;q=1, gzip;q=0.8", "gzip; q=1.000")) {
       MockHttpServletResponse response = layout(asks);
       assertThat(response.getHeader("Content-Encoding")).isEqualTo("gzip");
       byte[] compressed = response.getContentAsByteArray();
@@ -149,6 +152,13 @@ class VenueLayoutApiIntegrationTest {
       assertThat(response.getHeader("Content-Encoding")).isNull();
       assertThat(response.getContentAsByteArray()).isEqualTo(plain);
     }
+  }
+
+  /** Đầu mục này do người gọi tự viết. Đọc nó mà mất cả giây thì vài người là chiếm hết máy. */
+  @Test
+  void aVeryLongAcceptEncodingIsReadQuickly() {
+    layout(null);
+    assertTimeout(Duration.ofSeconds(2), () -> layout("gzip;q=0." + "1".repeat(20_000) + "x"));
   }
 
   @Test
