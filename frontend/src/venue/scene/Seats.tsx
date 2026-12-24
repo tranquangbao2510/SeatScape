@@ -82,11 +82,19 @@ export function Seats(props: Props) {
       const travel = Math.hypot(event.clientX - press.x, event.clientY - press.y)
       if (travel > MAX_CLICK_TRAVEL) pressRef.current = null
     }
+    // Chạm thêm ngón thứ hai là để phóng to hay dời phòng, không phải bấm ghế.
+    const forgetIfPinching = (event: PointerEvent) => {
+      if (!event.isPrimary) pressRef.current = null
+    }
     canvas.addEventListener('pointermove', forgetIfDragged)
-    return () => canvas.removeEventListener('pointermove', forgetIfDragged)
+    canvas.addEventListener('pointerdown', forgetIfPinching)
+    return () => {
+      canvas.removeEventListener('pointermove', forgetIfDragged)
+      canvas.removeEventListener('pointerdown', forgetIfPinching)
+    }
   }, [canvas])
 
-  const seatAt = (event: ThreeEvent<MouseEvent>) => {
+  const seatAt = (event: ThreeEvent<PointerEvent>) => {
     // Tia từ con trỏ xuyên qua nhiều ghế. Chỉ ghế gần mắt nhất được nhận.
     event.stopPropagation()
     const field = fields.find((it) => it.hitMesh === event.object)
@@ -100,9 +108,12 @@ export function Seats(props: Props) {
     onPointerOut: () => onHover(null),
     onPointerDown: (event: ThreeEvent<PointerEvent>) => {
       const seat = seatAt(event)
-      pressRef.current = seat ? { seat, x: event.clientX, y: event.clientY } : null
+      const { button, isPrimary, clientX: x, clientY: y } = event.nativeEvent
+      pressRef.current = seat && button === 0 && isPrimary ? { seat, x, y } : null
     },
-    onClick: (event: ThreeEvent<MouseEvent>) => {
+    // Không dùng onClick: toạ độ của click bị trình duyệt làm tròn. Windows phóng màn hình 125% thì
+    // con trỏ hay nằm ở toạ độ lẻ, bấm sát mép ghế sẽ thành bấm ra ngoài ghế.
+    onPointerUp: (event: ThreeEvent<PointerEvent>) => {
       const seat = seatAt(event)
       // Camera có thể đang bay, nên ghế lúc nhấn và lúc thả phải là một.
       if (seat && seat === pressRef.current?.seat) onToggle(seat)

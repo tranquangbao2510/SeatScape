@@ -98,7 +98,7 @@ export function Room({ layout, room }: { layout: VenueLayout; room: RoomSize }) 
   const lastTier = tiers.at(-1)
   const wallToWall: Range = [-room.halfWidth, room.halfWidth]
   return (
-    <group onPointerMove={block} onPointerDown={block} onClick={block}>
+    <group onPointerMove={block} onPointerDown={block} onPointerUp={block}>
       {layout.outdoor ? (
         <Field room={room} />
       ) : (

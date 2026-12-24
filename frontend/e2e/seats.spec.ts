@@ -56,6 +56,30 @@ test('bấm để chọn, bấm lại để bỏ, kéo chuột trên ghế thì 
   await expect(chosen).toHaveCount(4)
 })
 
+test('bấm sát mép ghế ở toạ độ lẻ như màn hình phóng 125% vẫn ăn', async ({ page }) => {
+  const layout = await openVenue(page)
+  const status = page.getByRole('status')
+  const isOnSeat = async (seat: Seat, x: number, y: number) => {
+    await page.mouse.move(x, y)
+    // Tên ghế đổi trễ vài khung hình so với con trỏ.
+    await page.waitForTimeout(150)
+    return (await status.textContent())?.startsWith(`Hàng ${seat.row}, ghế ${seat.number}:`)
+  }
+  // Tìm mép trái nào mà toạ độ chẵn còn ở ngoài ghế, thêm 0,4 thì đã vào trong ghế.
+  for (const seat of layout.seats.filter(({ row }) => row === 'E')) {
+    const { x: middle, y } = pixelOf(seat, layout)
+    let outside = Math.floor(middle)
+    while (await isOnSeat(seat, outside, y)) outside--
+    if (!(await isOnSeat(seat, outside + 0.4, y))) continue
+
+    await page.mouse.down()
+    await page.mouse.up()
+    await expect(page.getByText(`Xem từ ${seatCode(seat)}`, { exact: true })).toBeVisible()
+    return
+  }
+  throw new Error('Không tìm được mép ghế nào nằm giữa hai toạ độ chẵn')
+})
+
 test('ngồi ở ghế khác nhau thấy khác nhau, nhìn quanh được, Esc và nút đều quay lại', async ({
   page,
 }) => {
