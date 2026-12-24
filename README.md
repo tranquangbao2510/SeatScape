@@ -6,7 +6,7 @@
 
 Đây là dự án học tập. Sự kiện, nơi diễn đều tự đặt ra, thanh toán là mô phỏng, chưa đưa lên mạng.
 
-**Xem thêm:** [sơ đồ hệ thống](docs/SO_DO.md) · [quyết định kỹ thuật](docs/DECISIONS.md) · [tiến độ và việc còn nợ](docs/STATUS.md) · [API](docs/openapi.yaml) · [tuỳ chỉnh phòng, giá, AI](docs/TUY_CHINH.md)
+**Xem thêm:** [sơ đồ hệ thống](docs/SO_DO.md) · [quyết định kỹ thuật](docs/DECISIONS.md) · [tiến độ và việc còn nợ](docs/STATUS.md) · [API](docs/openapi.yaml) · [tuỳ chỉnh phòng, giá, AI](docs/TUY_CHINH.md) · [bảo mật](docs/BAO_MAT.md)
 
 ## Làm được gì
 
@@ -61,10 +61,11 @@ Backend sinh ghế từ một file cấu hình, chấm điểm rồi lưu vào d
 
 | Thư mục | Nội dung |
 |---|---|
-| `frontend/` | Giao diện, test trên trình duyệt, chương trình đo FPS |
+| `frontend/` | Giao diện, test trên trình duyệt, chương trình đo FPS và đo tải |
 | `backend/` | API, migration database, cấu hình phòng, sự kiện và công thức điểm |
 | `models/` | Script Blender dựng ghế |
 | `scripts/` | Bật, tắt app trên máy, trả dữ liệu về ban đầu |
+| `khao-sat/` | Khảo sát người dùng soạn sẵn, chưa hỏi ai |
 | `docs/` | Sơ đồ, quyết định kỹ thuật, tiến độ, kết quả đo |
 
 ## Kết quả đo
@@ -73,10 +74,11 @@ Backend sinh ghế từ một file cấu hình, chấm điểm rồi lưu vào d
 |---|---|---|
 | 200 người cùng lúc giành một ghế | Đúng 1 người được, 199 người nhận 409 | Test qua API, PostgreSQL thật |
 | Một yêu cầu trả tiền gửi 200 lần cùng lúc | 1 đơn | Như trên |
+| Tới 400 người mua vé cùng lúc qua HTTP | 0 vé trùng trên 12.994 vé, 0 yêu cầu lỗi. Với 400 người, 95% có vé trong khoảng 7 giây | Máy cloud 4 nhân, không qua mạng thật. [Chi tiết](docs/danh-gia-tai.md) |
 | Độ mượt cảnh 3D, 2.059 ghế | 60 FPS, chạm trần của màn hình 60 Hz | Laptop Ryzen 5 3450U, đồ hoạ tích hợp, 1920 x 1080, đo với **mẫu ghế cũ** |
 | AI hiểu câu tiếng Việt | Đo hai lần: 58 rồi 59 trên 60 câu đúng hết mọi trường | `gemini-3.5-flash-lite`. Câu do ChatGPT và Gemini viết. [Chi tiết](docs/danh-gia-ai.md) |
 | Điểm ghế app gợi ý so với chọn ngẫu nhiên cùng giá | Hơn 6,7 đến 11,7 điểm trên 100 | 300 phòng giả lập, nhóm ngồi liền. [Chi tiết](docs/danh-gia-goi-y.md) |
-| Test tự động | 251 test backend, 201 test giao diện, 32 test trên trình duyệt đều qua | Chạy trên Linux ngày 24/12/2026 |
+| Test tự động | 255 test backend, 202 test giao diện, 32 test trên trình duyệt đều qua | Chạy trên Linux ngày 24/12/2026 |
 
 **Đọc các số này cần nhớ:**
 
