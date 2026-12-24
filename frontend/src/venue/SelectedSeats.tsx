@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { seatCode, seatName } from './seatSelection'
 import type { Seat } from './venueLayout'
 
@@ -10,10 +11,20 @@ type Props = {
 }
 
 export function SelectedSeats({ seats, viewedSeatId, onView, onRemove }: Props) {
+  const listRef = useRef<HTMLUListElement>(null)
+  const countRef = useRef(seats.length)
+  // Màn hình hẹp thì dải này phải cuộn ngang, ghế vừa chọn nằm khuất ở cuối.
+  useEffect(() => {
+    const isOneMore = seats.length === countRef.current + 1
+    countRef.current = seats.length
+    const list = listRef.current
+    if (list && isOneMore) list.scrollLeft = list.scrollWidth
+  }, [seats.length])
+
   if (seats.length === 0) return null
 
   return (
-    <ul className="selected-seats" aria-label="Ghế đang chọn">
+    <ul ref={listRef} className="selected-seats" aria-label="Ghế đang chọn">
       {seats.map((seat) => {
         const name = seatName(seat)
         return (

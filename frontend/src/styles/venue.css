@@ -125,14 +125,30 @@ body:has(.venue) .brand {
 
 /* Hai cách xem là một cặp, nên nằm chung một khung. */
 .view-switch {
-  display: flex;
+  position: relative;
+  display: grid;
   flex: none;
+  /* Hai nửa bằng nhau thì miếng trắng chỉ cần dời ngang, không phải đổi cỡ. */
+  grid-template-columns: 1fr 1fr;
   background: var(--raised);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
 }
 
+.view-switch::before {
+  position: absolute;
+  inset: 0 50% 0 0;
+  background: var(--text);
+  border-radius: calc(var(--radius) - 1px);
+  content: '';
+}
+
+.view-switch:has(button:last-child[aria-pressed='true'])::before {
+  translate: 100%;
+}
+
 .view-switch button {
+  position: relative;
   min-height: calc(2.75rem - 2px);
   background: none;
   border-color: transparent;
@@ -145,6 +161,10 @@ body:has(.venue) .brand {
 
 :is(.venue-tools, .plan-actions) button[aria-pressed='true']:hover {
   background: #fff;
+}
+
+.venue-tools .view-switch button[aria-pressed='true'] {
+  background: none;
 }
 
 .venue-map {

@@ -78,7 +78,7 @@ Backend sinh ghế từ một file cấu hình, chấm điểm rồi lưu vào d
 | Độ mượt cảnh 3D, 2.059 ghế | 60 FPS, chạm trần của màn hình 60 Hz | Laptop Ryzen 5 3450U, đồ hoạ tích hợp, 1920 x 1080, đo với **mẫu ghế cũ** |
 | AI hiểu câu tiếng Việt | Đo hai lần: 58 rồi 59 trên 60 câu đúng hết mọi trường | `gemini-3.5-flash-lite`. Câu do ChatGPT và Gemini viết. [Chi tiết](docs/danh-gia-ai.md) |
 | Điểm ghế app gợi ý so với chọn ngẫu nhiên cùng giá | Hơn 6,7 đến 11,7 điểm trên 100 | 300 phòng giả lập, nhóm ngồi liền. [Chi tiết](docs/danh-gia-goi-y.md) |
-| Test tự động | 255 test backend, 202 test giao diện, 32 test trên trình duyệt đều qua | Chạy trên Linux ngày 24/12/2026 |
+| Test tự động | 255 test backend, 202 test giao diện, 35 test trên trình duyệt đều qua | Chạy trên Linux ngày 24/12/2026 |
 
 **Đọc các số này cần nhớ:**
 

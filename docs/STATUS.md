@@ -4,6 +4,27 @@
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
 
+## Chuyển động của giao diện, 24/12/2026
+
+Trước đó chỉ có camera 3D là chuyển động mượt, còn lại đều đổi ngay lập tức.
+
+| Chỗ | Bây giờ |
+|---|---|
+| Nút, link, ô nhập | Màu chuyển dần, nhấn vào thì nút lún nhẹ |
+| Nút gạt Phòng 3D / Sơ đồ 2D | Miếng trắng trượt qua lại, hai cách xem mờ dần vào nhau |
+| Nút + và − của sơ đồ, chạm để phóng to | Sơ đồ lướt tới cỡ mới, bấm dồn vẫn dừng đúng chỗ |
+| Chọn ghế | Dấu tick và nhãn ghế nảy nhẹ. Trên điện thoại, dải ghế tự trượt tới ghế vừa chọn |
+| Hộp tư vấn, bảng điểm, thông báo, dòng nhắc giữ ghế | Hiện ra và mở ra từ từ. Hộp tư vấn đóng cũng từ từ |
+| Chuyển trang, danh sách sự kiện, vé, ảnh ở trang chủ | Hiện dần, các thẻ vào lần lượt |
+
+Máy bật "giảm chuyển động" thì không có chuyển động nào. Không thêm thư viện, không đổi backend và database.
+
+Test: 202 test giao diện, 35 test trên trình duyệt (thêm 3), chạy qua trên máy cloud (Linux). Đo nhịp khung hình của sơ đồ 2D ở phòng concert, trước và sau: số khung chậm bằng nhau.
+
+**Chưa làm:** chưa xem trên điện thoại thật và máy Windows. Máy cloud không có card đồ hoạ nên số đo ở trên chỉ để so trước với sau.
+
+**Biết trước:** thông báo và nhãn ghế bị bỏ thì vẫn mất ngay. Trên điện thoại, bảng điểm mở ra từ từ nhưng gập lại ngay. Trình duyệt chưa hỗ trợ thì phần gập mở ra ngay và hộp tư vấn đóng ngay, vẫn dùng được bình thường.
+
 ## Bật app bằng một lệnh, 24/12/2026
 
 `node scripts/app.mjs start` bật database, backend, giao diện và báo khi mở được app. `stop` tắt những gì lệnh đó đã bật, `reset` trả dữ liệu về ban đầu. Cách dùng ở [README](../README.md#chạy-hằng-ngày). Đây là cách chạy demo khi mạng lỗi mà T10 yêu cầu.

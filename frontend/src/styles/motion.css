@@ -1,0 +1,278 @@
+/*
+ * Mọi chuyển động của giao diện nằm ở file này. Máy đang bật "giảm chuyển động" thì bỏ hết, mọi thứ đổi
+ * ngay như không có file này. Chuyển động của camera 3D nằm ở venue/scene/CameraRig.tsx.
+ *
+ * Chỉ đổi opacity, dời và phóng, để cảnh 3D phía sau không phải vẽ lại. Ngoại lệ: phần gập và dòng nhắc
+ * đang giữ ghế đổi cả chiều cao, để nội dung bên dưới trượt theo chứ không nhảy.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    /* Cho phép chiều cao chạy từ 0 tới vừa đủ. Trình duyệt chưa có thì phần gập mở ra ngay. */
+    interpolate-size: allow-keywords;
+  }
+
+  /* Nút và link */
+
+  button,
+  .button,
+  .site-nav a,
+  .session-list a,
+  .order-list a {
+    transition:
+      color var(--quick) ease,
+      background-color var(--quick) ease,
+      border-color var(--quick) ease,
+      opacity var(--quick) ease,
+      scale var(--quick) var(--ease-out);
+  }
+
+  :is(button, .button):active:not(:disabled, [aria-disabled='true']) {
+    scale: 0.96;
+  }
+
+  :is(.session-list, .order-list) a:active {
+    scale: 0.98;
+  }
+
+  :is(.account-form, .advisor, .zone-field) :is(input, textarea, select) {
+    transition: border-color var(--quick) ease;
+  }
+
+  .view-switch::before {
+    transition: translate var(--normal) var(--ease-move);
+  }
+
+  .view-switch button {
+    transition-duration: var(--normal);
+  }
+
+  /* Trang */
+
+  .page,
+  .event-hero {
+    animation: rise var(--slow) var(--ease-out) backwards;
+  }
+
+  .hero,
+  .notice,
+  .venue {
+    animation: fade var(--slow) ease backwards;
+  }
+
+  /* Thường tải xong trước lúc này, khi đó dòng "Đang tải" không kịp chớp lên. */
+  .notice:not(:has(h1)) {
+    animation-delay: 200ms;
+  }
+
+  .event-card,
+  .ticket-list li,
+  .advice li {
+    animation: rise var(--slow) var(--ease-out) backwards;
+  }
+
+  :is(.event-list, .ticket-list, .advice ol) > :nth-child(2) {
+    animation-delay: 50ms;
+  }
+
+  :is(.event-list, .ticket-list, .advice ol) > :nth-child(3) {
+    animation-delay: 100ms;
+  }
+
+  :is(.event-list, .ticket-list, .advice ol) > :nth-child(n + 4) {
+    animation-delay: 150ms;
+  }
+
+  .event-card .poster {
+    transition: scale var(--normal) var(--ease-out);
+  }
+
+  .event-card:active .poster {
+    scale: 0.98;
+  }
+
+  /* Chạm bằng ngón tay thì trạng thái rê chuột bị kẹt lại, nên chỉ dành cho chuột. */
+  @media (hover: hover) and (pointer: fine) {
+    .event-card:hover:not(:active) .poster {
+      scale: 1.025;
+    }
+  }
+
+  /* Ảnh cũ mờ dần ở trên, để lộ ảnh mới đã nằm sẵn bên dưới. */
+  .hero img[hidden] {
+    position: absolute;
+    z-index: 1;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity 400ms ease,
+      visibility 400ms;
+  }
+
+  .hero-text {
+    z-index: 2;
+  }
+
+  /* Trang chọn ghế */
+
+  .venue-scene {
+    transition:
+      opacity var(--normal) ease,
+      visibility var(--normal);
+  }
+
+  .is-map .venue-scene {
+    opacity: 0;
+  }
+
+  .venue-map,
+  .venue-side > .seat-legend,
+  .dock-seats > * {
+    animation: fade var(--normal) ease backwards;
+  }
+
+  .seat-score {
+    animation: rise var(--normal) var(--ease-out) backwards;
+  }
+
+  .selected-seats {
+    scroll-behavior: smooth;
+  }
+
+  .selected-seats li {
+    animation: pop var(--normal) var(--ease-out) backwards;
+  }
+
+  .venue-footer .is-refusal {
+    animation: nudge 300ms ease;
+  }
+
+  .sale-notice-box,
+  .plan-leaving {
+    animation: rise var(--normal) var(--ease-out) backwards;
+  }
+
+  .countdown {
+    transition: color var(--slow) ease;
+  }
+
+  /* Chỉ ghế đang chọn hay đang trỏ tới. Đổi màu cả phòng mà ghế nào cũng chuyển dần thì máy yếu bị khựng. */
+  .map-seat:is([aria-selected='true'], :hover) rect {
+    transition:
+      fill var(--quick) ease,
+      stroke var(--quick) ease;
+  }
+
+  .map-seat[aria-selected='true'] path {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: pop var(--normal) var(--ease-out) backwards;
+  }
+
+  /* Hộp tư vấn */
+
+  .advisor {
+    /* Tìm xong thì hộp tự cuộn tới kết quả. */
+    scroll-behavior: smooth;
+    transition:
+      opacity var(--normal) var(--ease-out),
+      translate var(--normal) var(--ease-out),
+      scale var(--normal) var(--ease-out),
+      overlay var(--normal) allow-discrete,
+      display var(--normal) allow-discrete;
+  }
+
+  .advisor::backdrop {
+    transition:
+      opacity var(--normal) ease,
+      overlay var(--normal) allow-discrete,
+      display var(--normal) allow-discrete;
+  }
+
+  .advisor:not([open]) {
+    /* Đang mờ dần thì không chặn cú bấm vào phòng phía sau. */
+    pointer-events: none;
+    opacity: 0;
+    translate: 0 0.75rem;
+    scale: 0.98;
+  }
+
+  .advisor:not([open])::backdrop {
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  @starting-style {
+    .advisor[open] {
+      opacity: 0;
+      translate: 0 0.75rem;
+      scale: 0.98;
+    }
+
+    .advisor[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  /* Phần gập và dòng nhắc */
+
+  details::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height var(--normal) var(--ease-out),
+      content-visibility var(--normal) allow-discrete;
+  }
+
+  details[open]::details-content {
+    height: auto;
+  }
+
+  /* Trên điện thoại, gập lại là tiêu đề của bảng điểm xếp kiểu khác ngay, gập từ từ thì chữ đè lên nhau. */
+  @media (max-width: 640px), (max-height: 600px), (max-width: 900px) and (orientation: portrait) {
+    .seat-score details:not([open])::details-content {
+      transition: none;
+    }
+  }
+
+  .hold-reminder {
+    overflow: clip;
+    animation: unfold var(--slow) var(--ease-out);
+  }
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 0.75rem;
+    }
+  }
+
+  @keyframes pop {
+    from {
+      opacity: 0;
+      scale: 0.8;
+    }
+  }
+
+  @keyframes unfold {
+    from {
+      height: 0;
+    }
+  }
+
+  @keyframes nudge {
+    25% {
+      translate: -4px 0;
+    }
+
+    60% {
+      translate: 3px 0;
+    }
+  }
+}

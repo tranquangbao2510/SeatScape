@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type ComponentRef } from 'react'
 import { OrbitControls } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Euler, MathUtils, PerspectiveCamera, Quaternion, Vector3 } from 'three'
+import { prefersStill } from '../../motion'
 import type { Seat, VenueLayout } from '../venueLayout'
 import { flightLift } from './flight'
 import { lookAt, seatFov, turn, type Look } from './look'
@@ -162,7 +163,7 @@ export function CameraRig({ layout, room, overviewRequests, viewedSeat }: Props)
     const { from, to, lift } = flight
     const now = performance.now()
     flight.startedAt ??= now
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const still = prefersStill()
     const progress = still ? 1 : Math.min(1, (now - flight.startedAt) / FLIGHT_MS)
     if (progress < 1) {
       const t = MathUtils.smootherstep(progress, 0, 1)

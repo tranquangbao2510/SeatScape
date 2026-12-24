@@ -397,3 +397,15 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 **Đếm số tài khoản tạo mới theo địa chỉ mạng, trước khi băm mật khẩu.** Băm một mật khẩu tốn khoảng 0,08 giây CPU nên tạo dồn dập là cả app chậm theo. Mức 30 lần trong 15 phút là để cả lớp dùng chung một mạng vẫn đăng ký được. Cái giá: đông hơn thế thì có người phải chờ.
 
 **Đo tải bằng một script Node không cần cài thêm gì,** không dùng k6 hay JMeter. Người mua phải biết chọn ghế khác khi mất ghế, và phải gom vé của mọi người lại để đếm vé trùng. Cái giá: một tiến trình Node đo thời gian kém chính xác hơn khi nó bận, nên bảng kết quả ghi luôn độ trễ của chính nó.
+
+## 24/12/2026, chuyển động của giao diện
+
+**Dùng CSS có sẵn của trình duyệt, không thêm thư viện.** Các chuyển động ở đây đều ngắn và đơn giản. Tất cả nằm trong `styles/motion.css`, nên muốn chỉnh hay bỏ thì chỉ sửa một chỗ. Ngoại lệ là lướt sơ đồ (`SeatMap.tsx`), vì phải đo cỡ trước và sau khi phóng.
+
+**Ngắn, từ 0,14 tới 0,4 giây.** App này để mua vé, chuyển động chỉ để mắt theo kịp cái gì vừa đổi chứ không bắt người dùng chờ.
+
+**Chỉ đổi độ mờ, dời và phóng.** Cảnh 3D phía sau không phải vẽ lại. Đổi chiều cao chỉ dùng cho phần gập và dòng nhắc giữ ghế.
+
+**Chuyển trang không dùng `<ViewTransition>` của React.** [React Router](https://reactrouter.com/how-to/view-transitions) khuyên dùng, nhưng nó có thể không chạy khi bấm nút lùi. Trang nào ở đây cũng tải dữ liệu sau khi mở, nên cho nội dung tự hiện dần thì đi tới hay lùi lại đều giống nhau.
+
+**Tô màu theo giá hay điểm thì cả phòng đổi màu ngay,** chỉ ghế đang chọn hay đang trỏ tới mới chuyển dần. Hai nghìn ghế cùng chuyển màu thì máy yếu dễ khựng.

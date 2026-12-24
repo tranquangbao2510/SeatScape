@@ -19,6 +19,8 @@
 
 .seat-map-sheet {
   flex: none;
+  /* Đang phóng dở mà hình tràn ra thì thanh cuộn không chớp lên. */
+  overflow: clip;
   /* Nhỏ hơn khung thì nằm giữa, lớn hơn thì cuộn tới được mọi góc. */
   margin: auto;
 }

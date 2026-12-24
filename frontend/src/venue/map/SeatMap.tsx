@@ -10,6 +10,7 @@ import {
   type PointerEvent,
 } from 'react'
 import { formatMoney } from '../../format'
+import { prefersStill } from '../../motion'
 import { seatName } from '../seatSelection'
 import { SELECTED_SEAT, TAKEN_SEATS, type TakenStatus } from '../takenSeats'
 import { FABRIC_COLORS, type Seat, type VenueLayout } from '../venueLayout'
@@ -33,6 +34,11 @@ const MAX_SCALE = 72
 const ZOOM_STEP = 1.6
 /** Kéo xa hơn số pixel này là dời sơ đồ, không phải bấm ghế. */
 const MAX_CLICK_TRAVEL = 8
+/** Bấm nút hay chạm để phóng to thì hình lướt tới cỡ mới. Lăn chuột đã đi từng nấc nhỏ nên không cần. */
+const GLIDE: KeyframeAnimationOptions = {
+  duration: 220,
+  easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+}
 
 type Props = {
   layout: VenueLayout
@@ -61,6 +67,8 @@ type Anchor = {
   /** Khung đang cuộn tới đâu, để biết từ đó tới giờ người dùng có dời sơ đồ không. */
   scroll: Point
   isPending: boolean
+  /** Khung hình đang thấy trước khi phóng, để lướt từ đó tới cỡ mới. */
+  glideFrom: DOMRect | null
 }
 
 export function SeatMap({
@@ -95,6 +103,7 @@ export function SeatMap({
   const [zoom, setZoom] = useState(1)
   /** Chỗ trên sơ đồ phải đứng yên dưới con trỏ khi phóng to. */
   const anchorRef = useRef<Anchor | null>(null)
+  const glideRef = useRef<Animation | null>(null)
   const dragRef = useRef<(Point & { isMoving: boolean }) | null>(null)
   /** Cả sơ đồ chỉ là một điểm dừng của phím Tab: ghế này. Phím mũi tên đi tiếp từ đây. */
   const [lastId, setCurrentId] = useState(() => selectedIds.at(-1))
@@ -124,8 +133,11 @@ export function SeatMap({
     return () => observer.disconnect()
   }, [])
 
-  function zoomBy(factor: number, at?: Point) {
+  function zoomBy(factor: number, { at, glides }: { at?: Point; glides: boolean }) {
     const scroller = scrollerRef.current!
+    const shown = svgRef.current!.getBoundingClientRect()
+    // Đang lướt dở thì bỏ, để đo được cỡ và chỗ thật.
+    glideRef.current?.cancel()
     const box = svgRef.current!.getBoundingClientRect()
     const view = scroller.getBoundingClientRect()
     const point = at ?? { x: view.left + view.width / 2, y: view.top + view.height / 2 }
@@ -144,6 +156,7 @@ export function SeatMap({
         : { x: (point.x - box.left) / box.width, y: (point.y - box.top) / box.height },
       scroll: { x: scroller.scrollLeft, y: scroller.scrollTop },
       isPending: true,
+      glideFrom: glides ? shown : null,
     }
     // Lăn nhanh thì nhiều nấc tới trước khi kịp vẽ lại, nấc nào cũng phải được tính.
     setZoom((z) => Math.min(maxZoom, Math.max(1, Math.min(z, maxZoom) * factor)))
@@ -161,6 +174,19 @@ export function SeatMap({
     scroller.scrollLeft += box.left + anchor.share.x * box.width - anchor.at.x
     scroller.scrollTop += box.top + anchor.share.y * box.height - anchor.at.y
     anchor.scroll = { x: scroller.scrollLeft, y: scroller.scrollTop }
+
+    const from = anchor.glideFrom
+    if (!from?.width || prefersStill()) return
+    const to = svgRef.current!.getBoundingClientRect()
+    const [dx, dy] = [from.left - to.left, from.top - to.top]
+    const start = `translate(${dx}px, ${dy}px) scale(${from.width / to.width})`
+    glideRef.current = svgRef.current!.animate(
+      [
+        { transformOrigin: '0 0', transform: start },
+        { transformOrigin: '0 0', transform: 'none' },
+      ],
+      GLIDE,
+    )
   }, [scale])
 
   const zoomByWheel = (event: WheelEvent) => {
@@ -169,7 +195,10 @@ export function SeatMap({
     event.preventDefault()
     // Firefox tính theo dòng, trình duyệt khác tính theo pixel.
     const pixels = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY * 33 : event.deltaY
-    zoomBy(Math.exp(-pixels * 0.002), { x: event.clientX, y: event.clientY })
+    zoomBy(Math.exp(-pixels * 0.002), {
+      at: { x: event.clientX, y: event.clientY },
+      glides: false,
+    })
   }
   const zoomByWheelRef = useRef(zoomByWheel)
   useEffect(() => {
@@ -191,7 +220,10 @@ export function SeatMap({
   function click(event: MouseEvent<SVGSVGElement>) {
     const isTouch = (event.nativeEvent as globalThis.PointerEvent).pointerType === 'touch'
     if (isTouch && scale < TOUCH_SCALE) {
-      zoomBy((TOUCH_SCALE * 1.25) / scale, { x: event.clientX, y: event.clientY })
+      zoomBy((TOUCH_SCALE * 1.25) / scale, {
+        at: { x: event.clientX, y: event.clientY },
+        glides: true,
+      })
       return
     }
     const seat = seatOf(event.target)
@@ -343,10 +375,18 @@ export function SeatMap({
         để đi năm hàng. Phím cách để chọn hoặc bỏ chọn.
       </p>
       <div className="map-zoom" role="group" aria-label="Phóng to, thu nhỏ sơ đồ">
-        <button type="button" aria-label="Phóng to" onClick={() => zoomBy(ZOOM_STEP)}>
+        <button
+          type="button"
+          aria-label="Phóng to"
+          onClick={() => zoomBy(ZOOM_STEP, { glides: true })}
+        >
           +
         </button>
-        <button type="button" aria-label="Thu nhỏ" onClick={() => zoomBy(1 / ZOOM_STEP)}>
+        <button
+          type="button"
+          aria-label="Thu nhỏ"
+          onClick={() => zoomBy(1 / ZOOM_STEP, { glides: true })}
+        >
           −
         </button>
       </div>
