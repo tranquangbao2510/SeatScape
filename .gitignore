@@ -6,6 +6,9 @@
 # Dữ liệu database trên máy
 .pgdata/
 
+# File jar, log và số tiến trình của scripts/app.mjs
+.run/
+
 # Frontend
 node_modules/
 dist/

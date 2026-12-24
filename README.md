@@ -64,7 +64,7 @@ Backend sinh ghế từ một file cấu hình, chấm điểm rồi lưu vào d
 | `frontend/` | Giao diện, test trên trình duyệt, chương trình đo FPS |
 | `backend/` | API, migration database, cấu hình phòng, sự kiện và công thức điểm |
 | `models/` | Script Blender dựng ghế |
-| `scripts/` | Bật, tắt database trên máy |
+| `scripts/` | Bật, tắt app trên máy, trả dữ liệu về ban đầu |
 | `docs/` | Sơ đồ, quyết định kỹ thuật, tiến độ, kết quả đo |
 
 ## Kết quả đo
@@ -128,29 +128,34 @@ npm.cmd ci
 
 ## Chạy hằng ngày
 
-**1. Bật database.** Đứng ở `D:\seatscape`:
+Đứng ở `D:\seatscape`:
 
-```powershell
-node scripts/db.mjs start
-```
+| Việc | Lệnh |
+|---|---|
+| Bật database, backend và giao diện | `node scripts/app.mjs start` |
+| Tắt những gì lệnh trên đã bật | `node scripts/app.mjs stop` |
+| Xem phần nào đang chạy | `node scripts/app.mjs status` |
+| Trả dữ liệu về ban đầu | `node scripts/app.mjs reset` |
 
-**2. Bật backend.** Cửa sổ terminal thứ nhất, đứng ở `D:\seatscape\backend`:
+Khi hiện dòng `Mở được rồi`, mở địa chỉ đi kèm, thường là <http://localhost:5173>. App chạy ẩn, đóng cửa sổ PowerShell vẫn còn chạy, nên nhớ gõ lệnh tắt. Khởi động lại máy thì app cũng tắt, chỉ cần bật lại.
 
-```powershell
-.\mvnw.cmd spring-boot:run
-```
+**Không có mạng vẫn bật được,** nếu máy đã bật thành công ít nhất một lần khi có mạng. Lần đầu, và mỗi lần `git pull` có code backend mới, lệnh bật đóng gói lại backend trước. Phần đóng gói có thể phải tải thêm thư viện, nên trước hôm demo hãy pull rồi bật thử một lần lúc còn mạng.
 
-Chờ tới khi thấy dòng `Started SeatScapeApplication`.
+**`reset` xoá hẳn** mọi tài khoản, lượt giữ ghế, đơn, vé và sơ đồ sân ngoài trời đã chỉnh, không lấy lại được. Lệnh này cho xem số lượng sắp xoá rồi mới xoá khi gõ `XOA`. Phòng, sự kiện, suất diễn và tài khoản quản trị trong `.env` được tạo lại. Chỉ database của dự án bị đụng tới, PostgreSQL cài sẵn trên máy thì không.
 
-**3. Bật frontend.** Cửa sổ terminal thứ hai, đứng ở `D:\seatscape\frontend`:
+Muốn thử cảnh giành ghế thì mở thêm một cửa sổ ẩn danh và đăng nhập bằng tài khoản khác. Muốn vào trang quản trị thì đăng nhập bằng `ADMIN_EMAIL`, vào "Tài khoản", "Trang quản trị".
 
-```powershell
-npm.cmd run dev
-```
+### Chạy tay từng phần
 
-**4.** Mở <http://localhost:5173> (hoặc địa chỉ Vite in ra, nếu đã đổi `FRONTEND_PORT`). Phải thấy danh sách sự kiện. Muốn thử cảnh giành ghế thì mở thêm một cửa sổ ẩn danh và đăng nhập bằng tài khoản khác. Muốn vào trang quản trị thì đăng nhập bằng `ADMIN_EMAIL`, vào "Tài khoản", "Trang quản trị".
+Dùng khi sửa code và muốn thấy log ngay trên cửa sổ. Tắt app bằng `node scripts/app.mjs stop` trước, vì hai cách dùng chung cổng.
 
-Tắt: bấm `Ctrl+C` ở hai cửa sổ. Tắt database thì đứng ở `D:\seatscape` chạy `node scripts/db.mjs stop`.
+| Phần | Đứng ở | Lệnh |
+|---|---|---|
+| Database | `D:\seatscape` | `node scripts/db.mjs start` |
+| Backend, một cửa sổ riêng | `D:\seatscape\backend` | `.\mvnw.cmd spring-boot:run` |
+| Giao diện, một cửa sổ riêng | `D:\seatscape\frontend` | `npm.cmd run dev` |
+
+Backend xong khi có dòng `Started SeatScapeApplication`. Tắt: bấm `Ctrl+C` ở hai cửa sổ, rồi đứng ở `D:\seatscape` chạy `node scripts/db.mjs stop`.
 
 ## Kiểm tra code
 
@@ -174,14 +179,18 @@ Test backend tự bật một PostgreSQL riêng rồi tắt, không đụng dữ
 |---|---|
 | `Không thấy ...\pg_ctl.exe` | Sửa `PG_BIN` trong `.env` |
 | `Không bật được database` | Xem `.pgdata\server.log`. Thường do cổng 5433 đang bị dùng, đổi `DB_PORT` trong `.env` |
-| Backend báo `Connection refused` | Database chưa bật hoặc đã tắt, chạy lại `node scripts/db.mjs start` |
+| Lệnh bật báo `Cổng ... đang có chương trình khác dùng` | Tắt cửa sổ đang chạy tay backend hoặc giao diện, hoặc đổi `BACKEND_PORT`, `FRONTEND_PORT` trong `.env` |
+| Lệnh bật báo một phần `tự dừng` | Đọc log vừa in ra, bản đầy đủ nằm trong `.run\backend.log` và `.run\frontend.log` |
+| `Đóng gói backend thất bại` | Xem lỗi in ngay phía trên. Đang mất mạng mà code vừa đổi thì nối mạng rồi bật lại |
+| `Không chạy được java` | Cài JDK 21 hoặc 25, rồi mở cửa sổ PowerShell mới |
+| Backend chạy tay báo `Connection refused` | Database chưa bật hoặc đã tắt, chạy lại `node scripts/db.mjs start` |
 | Trang báo "Không kết nối được tới máy chủ" | Backend chưa chạy hoặc chưa khởi động xong, đợi rồi bấm "Tải lại" |
 | Backend dừng với lỗi có tên file `.json` | Sửa mục được nêu trong file đó, ở `backend/src/main/resources/venues` hoặc `events` |
 | Backend dừng với lỗi `Cần đủ ADMIN_EMAIL và ADMIN_PASSWORD` | Điền cả hai trong `.env`, hoặc bỏ trống cả hai |
 | Backend dừng với lỗi nhắc tới `GEMINI_API_KEY` | Điền key trong `.env`, hoặc đổi `AI_PROVIDER=none` |
 | Trang đăng nhập báo nhập sai quá nhiều lần | Chờ đủ thời gian ghi trên trang. Trên máy mình thì khởi động lại backend là đếm lại từ đầu |
 | "Tư vấn ghế" không có ô gõ câu | Chưa bật AI, xem [cách bật](docs/TUY_CHINH.md#bật-ai-cho-phần-tư-vấn-ghế) |
-| Gõ câu mà báo AI không trả lời được | Xem dòng `Không đọc được câu bằng AI` ở cửa sổ backend. Thường do key sai hoặc hết lượt miễn phí trong ngày. Bộ lọc vẫn dùng được |
+| Gõ câu mà báo AI không trả lời được | Xem dòng `Không đọc được câu bằng AI` ở cửa sổ backend hoặc trong `.run\backend.log`. Thường do key sai hoặc hết lượt miễn phí trong ngày. Bộ lọc vẫn dùng được |
 | Trang trắng hoặc báo không tìm thấy `react-router` | Thiếu thư viện mới, đứng ở `D:\seatscape\frontend` chạy lại `npm.cmd ci` |
 | Trang báo không vẽ được 3D | Bật tăng tốc phần cứng trong cài đặt trình duyệt |
 | `Port 5173 is already in use` | Đổi `FRONTEND_PORT` trong `.env` |

@@ -4,6 +4,21 @@
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
 
+## Bật app bằng một lệnh, 24/12/2026
+
+`node scripts/app.mjs start` bật database, backend, giao diện và báo khi mở được app. `stop` tắt những gì lệnh đó đã bật, `reset` trả dữ liệu về ban đầu. Cách dùng ở [README](../README.md#chạy-hằng-ngày). Đây là cách chạy demo khi mạng lỗi mà T10 yêu cầu.
+
+| Yêu cầu | Đã thử trên máy cloud (Linux) |
+|---|---|
+| Một lệnh bật đủ và báo lúc mở được | Báo xong là gọi API qua giao diện được ngay. Bật lại lần hai khi app đang chạy thì không mở thêm gì |
+| Không có mạng vẫn bật được | Ngắt hẳn mạng, xoá bộ nhớ tạm của Vite, sửa code backend rồi bật: đóng gói và lên được. Mở trang chủ và phòng 3D, không có yêu cầu nào ra ngoài máy |
+| Chỉ tắt những gì đã bật | Database bật tay từ trước thì để nguyên. Số tiến trình cũ nay thuộc chương trình khác thì không bị tắt |
+| Hỏi trước khi xoá, chỉ đụng database của dự án | Trả lời khác `XOA` hoặc bấm bỏ ngang thì dữ liệu còn nguyên. Trỏ `DB_PORT` vào một PostgreSQL khác thì lệnh từ chối, database bên đó còn nguyên |
+
+**Chưa thử trên Windows,** gồm: chạy ẩn không hiện cửa sổ đen, app còn chạy sau khi đóng PowerShell, gọi `mvnw.cmd`, tìm đường dẫn Java, nhận ra tiến trình bằng PowerShell. Máy cloud dùng PostgreSQL 16 cho lần thử này, dự án dùng 17.
+
+**Biết trước:** trên Windows, lệnh tắt dừng backend ngay lập tức chứ không chờ yêu cầu đang chạy dở. PostgreSQL tự huỷ giao dịch dở nên dữ liệu không hỏng.
+
 ## Sửa theo tài liệu gốc và kết quả đo, 24/12/2026
 
 | Chỗ cũ | Bây giờ |
