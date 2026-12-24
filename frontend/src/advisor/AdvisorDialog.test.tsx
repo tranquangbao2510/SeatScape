@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createRef } from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { AdviceResult } from './AdviceResult'
 import { AdvisorDialog } from './AdvisorDialog'
 
 const tooMany = () => Response.json({}, { status: 429, headers: { 'Retry-After': '40' } })
@@ -37,6 +38,44 @@ async function open() {
 }
 
 const read = () => fireEvent.click(screen.getByRole('button', { name: 'Tìm theo câu này' }))
+
+test('gợi ý ghế mà trang chưa biết thì bảo tìm lại, không sập trang', () => {
+  render(
+    <AdviceResult
+      found={{
+        wishes: {
+          partySize: 2,
+          budget: null,
+          budgetScope: null,
+          mustSitTogether: true,
+          distancePreference: 'ANY',
+          priorities: [],
+        },
+        advice: {
+          problem: null,
+          options: [
+            {
+              reasons: ['BEST_VIEW'],
+              seatIds: [101, 102],
+              total: 160_000,
+              together: true,
+              averageScore: 80,
+              lowestScore: 80,
+            },
+          ],
+        },
+      }}
+      seatsById={new Map()}
+      prices={new Map()}
+      taken={new Map()}
+      onPick={vi.fn()}
+      onFix={vi.fn()}
+      onSearchAgain={vi.fn()}
+    />,
+  )
+  expect(screen.getByText(/Sơ đồ ghế vừa được đổi/)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Tìm lại' })).toBeInTheDocument()
+})
 
 test('AI trả lời chậm thì báo, trả lời xong thì thôi báo', async () => {
   let answer!: (response: Response) => void

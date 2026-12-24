@@ -36,6 +36,8 @@ export function AdviceResult({
   if (!found) return null
   const { wishes, advice } = found
   const problem = advice.problem && explainProblem(advice.problem, wishes)
+  // Ban tổ chức vừa thêm ghế mà trang chưa kịp tải sơ đồ mới thì chưa biết tên và điểm của ghế đó.
+  const options = advice.options.filter(({ seatIds }) => seatIds.every((id) => seatsById.has(id)))
   return (
     <section ref={ref} className="advice" tabIndex={-1} aria-label="Gợi ý ghế">
       {problem && (
@@ -50,9 +52,17 @@ export function AdviceResult({
           </div>
         </>
       )}
-      {advice.options.length > 0 && (
+      {options.length < advice.options.length && (
+        <>
+          <p>Sơ đồ ghế vừa được đổi. Chờ vài giây cho trang tải sơ đồ mới rồi tìm lại.</p>
+          <button type="button" onClick={onSearchAgain}>
+            Tìm lại
+          </button>
+        </>
+      )}
+      {options.length > 0 && (
         <ol>
-          {advice.options.map((option) => {
+          {options.map((option) => {
             const seats = option.seatIds.flatMap((id) => seatsById.get(id) ?? [])
             // Trong lúc đang đọc các gợi ý thì người khác vẫn mua được ghế.
             const isGone = option.seatIds.some((id) => taken.has(id))
@@ -63,7 +73,7 @@ export function AdviceResult({
                 <p>
                   <strong>{name}</strong>
                 </p>
-                {explainOption(option, seats, prices, advice.options[0]!).map((line) => (
+                {explainOption(option, seats, prices, options[0]!).map((line) => (
                   <p key={line}>{line}</p>
                 ))}
                 <p className="wish-problem" role="alert">

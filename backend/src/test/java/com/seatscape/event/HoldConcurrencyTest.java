@@ -188,7 +188,7 @@ class HoldConcurrencyTest {
    */
   @Test
   void reloadingEventsWaitsForPeopleWhoAreHoldingSeats() throws Exception {
-    jdbc.sql("UPDATE session_seats SET price = price + 1 WHERE session_id = :id")
+    jdbc.sql("UPDATE session_seats SET list_price = list_price + 1 WHERE session_id = :id")
         .param("id", session)
         .update();
 

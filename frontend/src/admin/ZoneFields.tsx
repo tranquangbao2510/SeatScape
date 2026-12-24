@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type WheelEvent } from 'react'
 import type { RowEnds } from './plan'
 import { fieldsOf, type FieldName, type ZoneForm, type ZoneProblems } from './zoneForm'
 
@@ -50,7 +50,14 @@ export function ZoneFields(props: Props) {
   }
   const numberInput = ({ name, label, min, max, step }: ReturnType<typeof fieldsOf>[number]) =>
     // Giá vé bấm mũi tên thì nhảy mười nghìn, nhưng gõ số lẻ vẫn được.
-    input(name, label, { type: 'number', min, max, step: name === 'price' ? 10_000 : step })
+    input(name, label, {
+      type: 'number',
+      min,
+      max,
+      step: name === 'price' ? 10_000 : step,
+      // Lăn chuột để cuộn trang mà con trỏ còn trong ô thì trình duyệt đổi luôn số trong ô.
+      onWheel: (event: WheelEvent<HTMLInputElement>) => event.currentTarget.blur(),
+    })
 
   const fields = fieldsOf(zone)
   return (

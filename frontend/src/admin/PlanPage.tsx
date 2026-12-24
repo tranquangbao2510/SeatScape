@@ -232,7 +232,7 @@ function PlanEditor({ loaded, onReload }: { loaded: CurrentPlan; onReload: () =>
               {isSaving ? 'Đang lưu…' : 'Lưu sơ đồ'}
             </button>
             {isChanged && (
-              <button type="button" onClick={() => edit(toForms(saved.plan))}>
+              <button type="button" disabled={isSaving} onClick={() => edit(toForms(saved.plan))}>
                 Bỏ các thay đổi
               </button>
             )}
@@ -252,27 +252,32 @@ function PlanEditor({ loaded, onReload }: { loaded: CurrentPlan; onReload: () =>
                   }. Nên thêm lối đi để mỗi dãy không quá ${limit} ghế, theo tiêu chuẩn nhà hát TCVN 9369.`}
             </p>
           ))}
-          {zones.map((zone, i) => (
-            <ZoneFields
-              key={zone.key}
-              zone={zone}
-              problems={problems[i]!}
-              seatCount={isDrawn ? (seatCounts.get(zone.name.trim()) ?? 0) : null}
-              isOpen={openKey === zone.key}
-              onOpen={(isOpen) =>
-                setOpenKey((key) => (isOpen ? zone.key : key === zone.key ? null : key))
-              }
-              onChange={(change) =>
-                edit(zones.map((it) => (it.key === zone.key ? { ...it, ...change } : it)))
-              }
-              onRemove={
-                zones.length > 1 ? () => edit(zones.filter((it) => it.key !== zone.key)) : undefined
-              }
-            />
-          ))}
-          <button type="button" onClick={addZone} disabled={zones.length >= MAX_ZONES}>
-            Thêm khu
-          </button>
+          {/* Đang lưu thì khoá lại, không thì chữ "Đã lưu" hiện ra bên dưới một bản chưa lưu. */}
+          <fieldset className="plan-zones" disabled={isSaving}>
+            {zones.map((zone, i) => (
+              <ZoneFields
+                key={zone.key}
+                zone={zone}
+                problems={problems[i]!}
+                seatCount={isDrawn ? (seatCounts.get(zone.name.trim()) ?? 0) : null}
+                isOpen={openKey === zone.key}
+                onOpen={(isOpen) =>
+                  setOpenKey((key) => (isOpen ? zone.key : key === zone.key ? null : key))
+                }
+                onChange={(change) =>
+                  edit(zones.map((it) => (it.key === zone.key ? { ...it, ...change } : it)))
+                }
+                onRemove={
+                  zones.length > 1
+                    ? () => edit(zones.filter((it) => it.key !== zone.key))
+                    : undefined
+                }
+              />
+            ))}
+            <button type="button" onClick={addZone} disabled={zones.length >= MAX_ZONES}>
+              Thêm khu
+            </button>
+          </fieldset>
         </section>
       </div>
       {blocker.state === 'blocked' && (

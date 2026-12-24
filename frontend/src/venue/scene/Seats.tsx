@@ -82,15 +82,16 @@ export function Seats(props: Props) {
       const travel = Math.hypot(event.clientX - press.x, event.clientY - press.y)
       if (travel > MAX_CLICK_TRAVEL) pressRef.current = null
     }
-    // Chạm thêm ngón thứ hai là để phóng to hay dời phòng, không phải bấm ghế.
-    const forgetIfPinching = (event: PointerEvent) => {
-      if (!event.isPrimary) pressRef.current = null
-    }
+    // Chạy trước onPointerDown ở dưới. Nhấn ra ngoài ghế, hay chạm thêm ngón thứ hai để phóng to, thì
+    // không được nhớ ghế của lần nhấn trước nữa.
+    const forget = () => (pressRef.current = null)
     canvas.addEventListener('pointermove', forgetIfDragged)
-    canvas.addEventListener('pointerdown', forgetIfPinching)
+    canvas.addEventListener('pointerdown', forget)
+    canvas.addEventListener('pointercancel', forget)
     return () => {
       canvas.removeEventListener('pointermove', forgetIfDragged)
-      canvas.removeEventListener('pointerdown', forgetIfPinching)
+      canvas.removeEventListener('pointerdown', forget)
+      canvas.removeEventListener('pointercancel', forget)
     }
   }, [canvas])
 
@@ -116,7 +117,8 @@ export function Seats(props: Props) {
     onPointerUp: (event: ThreeEvent<PointerEvent>) => {
       const seat = seatAt(event)
       // Camera có thể đang bay, nên ghế lúc nhấn và lúc thả phải là một.
-      if (seat && seat === pressRef.current?.seat) onToggle(seat)
+      const { button, isPrimary } = event.nativeEvent
+      if (seat && button === 0 && isPrimary && seat === pressRef.current?.seat) onToggle(seat)
       pressRef.current = null
     },
   }

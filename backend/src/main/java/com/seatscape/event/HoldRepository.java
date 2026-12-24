@@ -131,7 +131,8 @@ public class HoldRepository {
   /**
    * Giữ đúng các ghế này, được hết hoặc không được ghế nào. Đang giữ nhóm khác trong cùng suất thì
    * nhóm này thay nhóm đó và dùng tiếp thời gian còn lại, nên đổi ghế không kéo dài được giờ giữ.
-   * Bỏ giữ rồi giữ lại cũng vậy. Gọi lại với cùng các ghế thì không có gì thay đổi.
+   * Bỏ giữ rồi giữ lại cũng vậy. Ghế đang giữ từ trước thì giữ nguyên giá đã chốt. Gọi lại với cùng
+   * các ghế thì không có gì thay đổi.
    *
    * @return rỗng nếu không có suất này
    * @throws SeatsTakenException nếu có ghế không còn trống. Các ghế đang giữ từ trước vẫn còn.
@@ -177,6 +178,7 @@ public class HoldRepository {
             """
             UPDATE session_seats
             SET status = 'HELD',
+                price = CASE WHEN seat_id = ANY(:alreadyMine) THEN price ELSE list_price END,
                 held_by = :userId,
                 hold_expires_at =
                   coalesce(
@@ -189,6 +191,9 @@ public class HoldRepository {
             """)
         .param("userId", userId)
         .param("currentTurnEndsAt", currentTurnEndsAt)
+        .param(
+            "alreadyMine",
+            wanted.stream().filter(LockedSeat::isMine).map(LockedSeat::id).toArray(Long[]::new))
         .param("ms", duration.toMillis())
         .param("sessionId", sessionId)
         .param("seatIds", seatIds.toArray(Long[]::new))

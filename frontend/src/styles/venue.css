@@ -771,10 +771,9 @@ body:has(.venue) .brand {
   .venue {
     --head: 3rem;
     --dock: 6.6rem;
-
-    grid-template-rows: var(--head) minmax(0, 1fr) 0 auto 0 var(--dock);
   }
 
+  .venue,
   .is-map {
     grid-template-rows: var(--head) 0 auto minmax(0, 1fr) 0 var(--dock);
   }

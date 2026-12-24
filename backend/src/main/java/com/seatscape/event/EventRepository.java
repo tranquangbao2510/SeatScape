@@ -92,7 +92,7 @@ class EventRepository {
                    min(seat.price) AS min_price
             FROM events e
             JOIN event_sessions s ON s.event_id = e.id
-            JOIN session_seats seat ON seat.session_id = s.id
+            JOIN session_seat_states seat ON seat.session_id = s.id
             WHERE %s
             GROUP BY e.id
             ORDER BY next_starts_at, e.id
@@ -197,7 +197,7 @@ class EventRepository {
   /** Rỗng nếu không có suất này. */
   List<SeatPrice> findPrices(long sessionId) {
     return jdbc.sql(
-            "SELECT seat_id, price FROM session_seats WHERE session_id = :id ORDER BY seat_id")
+            "SELECT seat_id, price FROM session_seat_states WHERE session_id = :id ORDER BY seat_id")
         .param("id", sessionId)
         .query((rs, rowNum) -> new SeatPrice(rs.getLong("seat_id"), rs.getLong("price")))
         .list();
@@ -432,7 +432,10 @@ class EventRepository {
     }
   }
 
-  /** Thêm ghế còn thiếu và cập nhật giá. Ghế đang có người giữ hoặc đã bán thì không đổi giá. */
+  /**
+   * Thêm ghế còn thiếu và cập nhật giá niêm yết. Ghế đang có người giữ hoặc đã bán thì vẫn theo giá
+   * đã chốt với người đó.
+   */
   private void savePrices(long sessionId, long venueId, List<RowPrice> prices) {
     String priceOfSeats =
         """
@@ -444,22 +447,20 @@ class EventRepository {
     for (String sql :
         List.of(
             """
-            INSERT INTO session_seats (session_id, seat_id, price)
-            SELECT :sessionId, seats.id, prices.price
+            INSERT INTO session_seats (session_id, seat_id, price, list_price)
+            SELECT :sessionId, seats.id, prices.price, prices.price
             FROM %s
             WHERE seats.venue_id = :venueId AND seats.is_active
             ON CONFLICT (session_id, seat_id) DO NOTHING
             """,
             """
             UPDATE session_seats
-            SET price = prices.price
+            SET list_price = prices.price
             FROM %s
             WHERE seats.venue_id = :venueId AND seats.is_active
               AND session_seats.session_id = :sessionId
               AND session_seats.seat_id = seats.id
-              AND session_seats.price <> prices.price
-              AND (session_seats.status = 'AVAILABLE'
-                   OR (session_seats.status = 'HELD' AND session_seats.hold_expires_at <= statement_timestamp()))
+              AND session_seats.list_price <> prices.price
             """)) {
       jdbc.sql(sql.formatted(priceOfSeats))
           .param("sessionId", sessionId)

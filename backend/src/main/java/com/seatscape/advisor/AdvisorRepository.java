@@ -17,11 +17,11 @@ class AdvisorRepository {
   List<OfferedSeat> findSeats(long sessionId) {
     return jdbc.sql(
             """
-            SELECT seats.*, session_seats.price, seat_views.*
-            FROM session_seats
-            JOIN seats ON seats.id = session_seats.seat_id
+            SELECT seats.*, state.price, seat_views.*
+            FROM session_seat_states state
+            JOIN seats ON seats.id = state.seat_id
             JOIN seat_views ON seat_views.seat_id = seats.id
-            WHERE session_seats.session_id = :sessionId
+            WHERE state.session_id = :sessionId
             ORDER BY section, length(row_label), row_label, seat_number
             """)
         .param("sessionId", sessionId)

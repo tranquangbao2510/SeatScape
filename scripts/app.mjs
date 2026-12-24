@@ -105,7 +105,9 @@ function commandLineOf(pid) {
         [
           '-NoProfile',
           '-Command',
-          `(Get-CimInstance Win32_Process -Filter 'ProcessId=${pid}').CommandLine`,
+          // Không đổi bảng mã thì đường dẫn có dấu tiếng Việt về tới đây bị hỏng.
+          '[Console]::OutputEncoding = [Text.Encoding]::UTF8; ' +
+            `(Get-CimInstance Win32_Process -Filter 'ProcessId=${pid}').CommandLine`,
         ],
         { encoding: 'utf8', windowsHide: true },
       )
@@ -120,7 +122,10 @@ function commandLineOf(pid) {
  */
 function ownPid(name) {
   const pid = readState()[name]?.pid
-  return pid && isAlive(pid) && commandLineOf(pid).includes(services[name].mark) ? pid : null
+  if (!pid || !isAlive(pid)) return null
+  // Windows coi hoa và thường là một, tuỳ lúc mở terminal gõ đường dẫn kiểu nào.
+  const plain = (text) => (isWindows ? text.toLowerCase() : text)
+  return plain(commandLineOf(pid)).includes(plain(services[name].mark)) ? pid : null
 }
 
 /** Lúc sửa gần nhất trong các file và thư mục này, tính cả việc xoá file. */
@@ -144,10 +149,14 @@ function javaPath() {
     if (!existsSync(path)) fail(`Không thấy ${path}. Hãy sửa biến môi trường JAVA_HOME.`)
     return path
   }
-  const result = spawnSync(exe, ['-XshowSettings:properties', '-version'], {
-    encoding: 'utf8',
-    windowsHide: true,
-  })
+  const result = spawnSync(
+    exe,
+    ['-Dstderr.encoding=UTF-8', '-XshowSettings:properties', '-version'],
+    {
+      encoding: 'utf8',
+      windowsHide: true,
+    },
+  )
   const home = result.stderr?.match(/^\s*java\.home = (.+?)\s*$/m)?.[1]
   if (!home) fail('Không chạy được java. Hãy cài JDK 21 hoặc 25 rồi mở terminal mới.')
   return join(home, 'bin', exe)
@@ -163,7 +172,12 @@ function buildBackend() {
   const startedAt = new Date()
   const result = spawnSync(
     `${isWindows ? '.\\mvnw.cmd' : 'sh ./mvnw'} -q package -Dmaven.test.skip=true`,
-    { cwd: join(root, 'backend'), shell: true, stdio: 'inherit' },
+    {
+      cwd: join(root, 'backend'),
+      shell: true,
+      stdio: 'inherit',
+      env: env.JAVA_HOME ? { ...process.env, JAVA_HOME: env.JAVA_HOME } : process.env,
+    },
   )
   if (result.status !== 0) {
     fail('Đóng gói backend thất bại, xem lỗi ở trên. Lần đầu đóng gói trên máy thì cần có mạng.')
@@ -221,7 +235,12 @@ async function waitUntilReady(name) {
 async function stopService(name) {
   const pid = ownPid(name)
   if (pid) {
-    process.kill(pid)
+    try {
+      process.kill(pid)
+    } catch (error) {
+      // Vừa tự dừng ngay trước đó.
+      if (error.code !== 'ESRCH') throw error
+    }
     for (let i = 0; isAlive(pid); i++) {
       if (i === 100) fail(`Không tắt được phần ${services[name].label}, tiến trình ${pid}.`)
       await sleep(200)

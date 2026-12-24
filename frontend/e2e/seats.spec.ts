@@ -173,8 +173,12 @@ test('mở bảng điểm trên điện thoại dọc và ngang thì không đè
     await expect(async () => {
       const panelBox = (await panel.boundingBox())!
       const footerBox = (await page.locator('.venue-footer').boundingBox())!
+      const legendBox = (await page.getByRole('list', { name: 'Màu theo điểm ghế' }).boundingBox())!
       expect(panelBox.height).toBeGreaterThan(45)
       expect(panelBox.y + panelBox.height).toBeLessThanOrEqual(footerBox.y)
+      // Thanh mua vé không bị đẩy ra khỏi màn hình, và chú thích màu không bị ép mất.
+      expect(footerBox.y + footerBox.height).toBeLessThanOrEqual(viewport.height)
+      expect(legendBox.height).toBeGreaterThan(15)
     }).toPass()
   }
 })

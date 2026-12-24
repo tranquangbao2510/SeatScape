@@ -42,8 +42,14 @@
   margin-bottom: 1rem;
 }
 
+/* Chỉ để khoá các ô lúc đang lưu, không đổi cách bày. */
+.plan-zones {
+  display: contents;
+}
+
 .plan-form > .plan-actions,
-.plan-form > button {
+.plan-form > button,
+.plan-zones > button {
   margin-bottom: 1rem;
 }
 

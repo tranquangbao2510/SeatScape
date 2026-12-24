@@ -15,6 +15,7 @@ import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -157,6 +158,28 @@ class SeatingPlanApiIntegrationTest {
     assertThat(save(plan("\"Trước\": 300000, \"Sau\": 990000", FRONT, BACK))).hasStatusOk();
     assertThat(seatIds()).containsEntry("Sau B4", sold);
     assertThat(prices()).containsEntry("Sau B4", 200_000L).containsEntry("Sau B3", 990_000L);
+  }
+
+  @Test
+  void aHeldSeatKeepsItsPriceOnlyUntilItIsReleased() {
+    long mine = seatIds().get("Sau B4");
+    long expiring = seatIds().get("Sau B3");
+    holds.hold(session, buyer, Set.of(mine, expiring));
+    assertThat(save(plan("\"Trước\": 300000, \"Sau\": 990000", FRONT, BACK))).hasStatusOk();
+    assertThat(prices()).containsEntry("Sau B4", 200_000L).containsEntry("Sau B3", 200_000L);
+
+    hold(expiring, "-1 second");
+    assertThat(prices()).containsEntry("Sau B4", 200_000L).containsEntry("Sau B3", 990_000L);
+
+    // Gửi lại yêu cầu giữ thì ghế vẫn đang giữ không bị tăng giá.
+    var again = holds.hold(session, buyer, Set.of(mine)).orElseThrow();
+    assertThat(again.myHold().total()).isEqualTo(200_000L);
+    holds.releaseAll(session, buyer);
+    assertThat(prices()).containsEntry("Sau B4", 990_000L);
+
+    // Người sau phải trả đúng giá đang niêm yết.
+    var held = holds.hold(session, buyer, Set.of(mine)).orElseThrow();
+    assertThat(held.myHold().total()).isEqualTo(990_000L);
   }
 
   @Test

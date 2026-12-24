@@ -43,6 +43,7 @@ public class VenueLayouts {
   }
 
   /** Rỗng nếu không có phòng này, hoặc phòng không cho tự chỉnh. */
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public Optional<CurrentPlan> findPlan(String code) {
     return venues.findEditable(code).map(VenueLayouts::toPlan);
   }

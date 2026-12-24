@@ -35,7 +35,8 @@ export function SiteLayout() {
           {account && <NavLink to="/account">Tài khoản</NavLink>}
         </nav>
       </header>
-      <HoldReminder />
+      {/* Đổi người thì dựng lại từ đầu, để không thoáng thấy dòng nhắc của người trước. */}
+      <HoldReminder key={account?.email} />
       <Outlet />
       <ScrollRestoration />
     </>

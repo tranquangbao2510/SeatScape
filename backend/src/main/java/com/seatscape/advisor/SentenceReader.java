@@ -64,9 +64,11 @@ class SentenceReader {
     } catch (AiBusyException e) {
       Duration used = Duration.ofNanos(System.nanoTime() - start);
       Duration left = totalTimeout.minus(used).minus(retryPause);
-      if (!left.isPositive() || !limiter.tryAgain(caller)) throw e;
-      log.info("Gọi AI lần hai vì: {}", e.getMessage());
+      if (!left.isPositive()) throw e;
       pause(e);
+      // Chờ xong mới xin lượt, để lượt này tính vào đúng phút mà nó được gọi.
+      if (!limiter.tryAgain(caller)) throw e;
+      log.info("Gọi AI lần hai vì: {}", e.getMessage());
       return ai.parse(safe, left.compareTo(timeout) < 0 ? left : timeout);
     }
   }

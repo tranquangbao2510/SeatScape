@@ -3,8 +3,9 @@ import { getJson, post } from '../api'
 
 export type Account = { email: string; role: 'USER' | 'ADMIN' }
 
+/** Có hạn chờ, vì trang chọn ghế dừng cập nhật tình trạng ghế cho tới khi có câu trả lời. */
 export const fetchAccount = async () =>
-  (await getJson<{ user: Account | null }>('/api/auth/me')).user
+  (await getJson<{ user: Account | null }>('/api/auth/me', AbortSignal.timeout(10_000))).user
 
 export async function logIn(email: string, password: string): Promise<Account> {
   const response = await post('/api/auth/login', new URLSearchParams({ email, password }))

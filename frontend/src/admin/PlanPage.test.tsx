@@ -39,7 +39,7 @@ const PREVIEW: PlanPreview = {
 }
 
 let previewAnswer: () => Response
-let saveAnswer: () => Response
+let saveAnswer: () => Response | Promise<Response>
 let saved: { revision: number; plan: SeatingPlan; allowsMoving: boolean }[]
 
 beforeEach(() => {
@@ -93,6 +93,24 @@ test('sửa số hàng và giá rồi lưu', async () => {
   expect(saved[0]!.plan.sections[1]).toMatchObject({ code: 'Sau', rows: 5 })
   expect(saved[0]!.plan.prices).toEqual({ Trước: 300_000, Sau: 250_000 })
   expect(saveButton()).toBeDisabled()
+})
+
+test('đang lưu thì khoá các ô, lưu xong mở lại', async () => {
+  let answer!: (response: Response) => void
+  saveAnswer = () => new Promise((resolve) => (answer = resolve))
+  await openPlan()
+  type('Sau', 'Số hàng', '5')
+  await canSave()
+  await act(async () => fireEvent.click(saveButton()))
+
+  const rows = within(zone('Sau')).getByLabelText('Số hàng')
+  expect(rows).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Thêm khu' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Bỏ các thay đổi' })).toBeDisabled()
+
+  await act(async () => answer(Response.json({ ...CURRENT, revision: 4, plan: saved[0]!.plan })))
+  expect(await screen.findByText(/Đã lưu/)).toBeInTheDocument()
+  expect(rows).toBeEnabled()
 })
 
 test('đầu hàng bị chặn thì nhắc ở mức thấp hơn, và lưu kèm', async () => {

@@ -30,8 +30,10 @@
     scale: 0.96;
   }
 
+  /* Nút rộng mà lún nhiều thì mép nút thụt khỏi con trỏ, bấm sát mép sẽ không ăn. */
+  :is(.primary, .checkout-form button):active:not(:disabled, [aria-disabled='true']),
   :is(.session-list, .order-list) a:active {
-    scale: 0.98;
+    scale: 0.99;
   }
 
   :is(.account-form, .advisor, .zone-field) :is(input, textarea, select) {
