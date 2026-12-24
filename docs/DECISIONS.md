@@ -389,3 +389,11 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 **Cho ngồi tách mà vẫn còn nhóm ngồi liền đủ tiền thì đưa nhóm liền trước.** Người dùng cho phép tách chứ không đòi tách. Nhóm tách chỉ còn được đưa ra khi nó rẻ hơn mọi nhóm liền, hoặc khi thiếu nhóm liền để gợi ý thêm. Cái giá: có lúc bỏ qua một nhóm tách nhiều điểm hơn.
 
 **"Khỏi ngước cổ" tính bằng độ ngước, không dùng lại tiêu chí ngước hay cúi của điểm ghế.** Tiêu chí đó cho concert đủ 100 điểm tới tận 10 độ ngước, nên nêu ý này ra cũng không đổi gì. Bây giờ mỗi độ ngước trừ 4 điểm, tới 25 độ là hết, theo mức ngước tối đa của UNIC. Nhìn xuống nhẹ không bị trừ: theo ISO 11226, đầu cúi tới 25 độ là chấp nhận được còn ngửa ra sau thì không (đọc qua [một bài báo trích lại](https://occup-med.biomedcentral.com/articles/10.1186/s12995-020-00286-9/tables/2), chưa đọc bản gốc). Điểm ghế hiện cho mọi người vẫn tính như cũ.
+
+## 24/12/2026, bảo mật và chịu tải
+
+**Chặn yêu cầu quá 64 KB trước khi đọc, cho mọi API.** Kiểm tra số ghế hay độ dài câu chỉ chạy sau khi đã đọc hết vào bộ nhớ, lúc đó là quá muộn. Thứ lớn nhất trang web gửi là sơ đồ sân, chừng vài KB. Yêu cầu không báo trước độ dài thì nhận 411, đơn giản hơn là vừa đọc vừa đếm. Cái giá: sau này đặt backend sau một máy chủ gửi từng khúc thì phải sửa chỗ này.
+
+**Đếm số tài khoản tạo mới theo địa chỉ mạng, trước khi băm mật khẩu.** Băm một mật khẩu tốn khoảng 0,08 giây CPU nên tạo dồn dập là cả app chậm theo. Mức 30 lần trong 15 phút là để cả lớp dùng chung một mạng vẫn đăng ký được. Cái giá: đông hơn thế thì có người phải chờ.
+
+**Đo tải bằng một script Node không cần cài thêm gì,** không dùng k6 hay JMeter. Người mua phải biết chọn ghế khác khi mất ghế, và phải gom vé của mọi người lại để đếm vé trùng. Cái giá: một tiến trình Node đo thời gian kém chính xác hơn khi nó bận, nên bảng kết quả ghi luôn độ trễ của chính nó.
