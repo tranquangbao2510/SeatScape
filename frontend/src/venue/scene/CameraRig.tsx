@@ -52,13 +52,15 @@ type Props = {
   overviewRequests: number
   /** Ghế đang ngồi thử, `null` là đang đứng nhìn toàn cảnh. */
   viewedSeat: Seat | null
+  /** Đang so sánh hai ghế bằng camera khác: tới chỗ mới ngay, đừng bay mà không ai thấy. */
+  isHidden: boolean
 }
 
 /**
  * Điều khiển camera ở hai chế độ: đứng ngoài xoay quanh phòng, và ngồi ở một ghế nhìn quanh. Đổi
  * chế độ thì camera bay từ chỗ đang đứng tới chỗ mới.
  */
-export function CameraRig({ layout, room, overviewRequests, viewedSeat }: Props) {
+export function CameraRig({ layout, room, overviewRequests, viewedSeat, isHidden }: Props) {
   const controlsRef = useRef<Controls>(null)
   const flightRef = useRef<Flight | null>(null)
   /** Hướng đang nhìn khi ngồi ở ghế, `null` khi nhìn toàn cảnh. */
@@ -158,7 +160,7 @@ export function CameraRig({ layout, room, overviewRequests, viewedSeat }: Props)
     const { from, to, lift } = flight
     const now = performance.now()
     flight.startedAt ??= now
-    const still = prefersStill()
+    const still = isHidden || prefersStill()
     const progress = still ? 1 : Math.min(1, (now - flight.startedAt) / FLIGHT_MS)
     if (progress < 1) {
       const t = MathUtils.smootherstep(progress, 0, 1)
@@ -184,7 +186,9 @@ export function CameraRig({ layout, room, overviewRequests, viewedSeat }: Props)
   })
 
   useEffect(() => {
-    const canLook = () => lookRef.current !== null && flightRef.current === null
+    // Đổi ghế thì gắn lại từ đầu, để cú kéo dở ở ghế cũ không quay luôn ghế mới.
+    if (!viewedSeat) return
+    const canLook = () => flightRef.current === null
     return trackDrag(
       canvas,
       (dx, dy) => {
@@ -198,7 +202,7 @@ export function CameraRig({ layout, room, overviewRequests, viewedSeat }: Props)
       },
       canLook,
     )
-  }, [canvas, getThree])
+  }, [canvas, viewedSeat, getThree])
 
   /** Dời điểm nhìn tới đâu cũng không ra khỏi phòng, và camera không chui xuống bậc ghế. */
   function keepInsideRoom() {

@@ -34,9 +34,12 @@ export function useViewedSeats(selectedIds: readonly number[]) {
   /** Đã lùi khỏi mục nào rồi, để StrictMode chạy hiệu ứng hai lần cũng không lùi hai bước. */
   const leftKeyRef = useRef<string>(null)
   useEffect(() => {
-    // Bấm tiến để ngồi lại đúng mục cũ, rồi đứng dậy, thì vẫn phải lùi thêm lần nữa.
-    if (isSeated) leftKeyRef.current = null
-    if (isSeated || !wasSeated || leftKeyRef.current === key) return
+    if (isSeated || !wasSeated) {
+      // Bấm tiến để về lại đúng mục cũ, rồi đứng dậy hay ghế đã mất, thì vẫn phải lùi thêm lần nữa.
+      leftKeyRef.current = null
+      return
+    }
+    if (leftKeyRef.current === key) return
     leftKeyRef.current = key
     void navigate(-1)
   }, [isSeated, wasSeated, key, navigate])

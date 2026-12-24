@@ -44,14 +44,15 @@ export function SplitView({ layout, room, seats, leftFrameRef, rightFrameRef }: 
   useEffect(() => {
     const redraw = () => getThree().invalidate()
     const observer = new ResizeObserver(redraw)
-    const stops = [leftFrameRef, rightFrameRef].map(({ current: frame }, i) => {
+    const stops = seats.map((seat, i) => {
+      const frame = (i === 0 ? leftFrameRef : rightFrameRef).current
       if (!frame) return () => {}
       observer.observe(frame)
       return trackDrag(frame, (dx, dy) => {
         const side = sidesRef.current[i]!
         // Kéo cảnh đi bao nhiêu thì cảnh đi theo ngón tay bấy nhiêu.
         const perPixel = MathUtils.degToRad(side.camera.fov) / frame.clientHeight
-        const seatYaw = MathUtils.degToRad(side.seat.yaw)
+        const seatYaw = MathUtils.degToRad(seat.yaw)
         side.look = turn(side.look, dx * perPixel, dy * perPixel, seatYaw)
         side.camera.quaternion.copy(toQuaternion(side.look))
         redraw()
@@ -62,7 +63,7 @@ export function SplitView({ layout, room, seats, leftFrameRef, rightFrameRef }: 
       stops.forEach((stop) => stop())
       redraw()
     }
-  }, [leftFrameRef, rightFrameRef, getThree])
+  }, [seats, leftFrameRef, rightFrameRef, getThree])
 
   // Có số ưu tiên thì React Three Fiber thôi tự vẽ, để phần này vẽ thay.
   useFrame(({ gl, scene, size }) => {

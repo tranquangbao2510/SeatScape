@@ -48,12 +48,15 @@ export function Seats(props: Props) {
   const getThree = useThree((three) => three.get)
   useEffect(() => {
     const { scene, invalidate } = getThree()
+    if (eyes) {
+      // Hai chỗ ngồi cố định, nên chọn hình một lần là đủ cho mọi khung hình.
+      fields.forEach((field) => field.update(eyes, COMPARED_SHRINK))
+      invalidate()
+      return
+    }
     // Chạy ngay trước khi vẽ, sau khi camera đã dời xong, nên khung hình nào cũng đúng mức chi tiết.
     scene.onBeforeRender = (_renderer, _scene, camera) => {
-      for (const field of fields) {
-        if (eyes) field.update(eyes, COMPARED_SHRINK)
-        else field.update([camera.position])
-      }
+      fields.forEach((field) => field.update([camera.position]))
     }
     invalidate()
     return () => {

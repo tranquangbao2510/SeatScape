@@ -85,6 +85,7 @@ export default function VenueScene({
         room={room}
         overviewRequests={overviewRequests}
         viewedSeat={viewedSeat}
+        isHidden={comparedSeats !== undefined}
       />
       {comparedSeats && leftFrameRef && rightFrameRef && (
         <SplitView

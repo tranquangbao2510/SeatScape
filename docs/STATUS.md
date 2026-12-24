@@ -16,9 +16,18 @@ Chọn từ hai ghế trở lên rồi bấm "So sánh góc nhìn". Hai ghế �
 | Thoát ra | Esc, nút lùi của trình duyệt, hoặc bấm lại nút. Bỏ chọn hay bị người khác lấy mất một ghế thì cũng thoát |
 | Máy không vẽ được 3D | Thay hai góc nhìn bằng sơ đồ nhỏ chỉ chỗ ghế, bảng số vẫn đủ |
 
-Test: 214 test giao diện, 39 test trên trình duyệt, đều qua, chạy trên máy cloud (Linux). Không đổi backend và database.
+Test: 216 test giao diện, 39 test trên trình duyệt, đều qua, chạy trên máy cloud (Linux). Không đổi backend và database.
 
-**Chưa làm:** chưa chạy trên Windows, chưa đo FPS trên máy có card đồ hoạ (`perf/fps.mjs` đã đo thêm phần này), chưa thử điện thoại thật, chưa có ChatGPT và Gemini soi chéo.
+**ChatGPT soi chéo** được sáu lỗi, đã sửa:
+
+- Mất một ghế đang so rồi bấm Tiến thì phải lùi thừa một bước mới rời được trang.
+- Phần so sánh tự đóng thì bàn phím nhảy tới nút giữ ghế, bấm Enter là giữ ghế ngoài ý muốn.
+- Đang ngồi thử mà mở so sánh thì camera cũ vẫn bay ngầm hơn một giây, bắt cả hai hình vẽ lại vô ích.
+- Mỗi khung hình lại tính mức chi tiết của mọi ghế hai lần, dù hai chỗ ngồi không đổi.
+- Đang kéo dở mà đổi ghế bằng bàn phím thì cú kéo cũ quay luôn ghế mới.
+- Suất đã ngừng bán vẫn gợi ý chọn thêm ghế để so.
+
+**Chưa làm:** chưa chạy xong test trên Windows, chưa đo FPS trên máy có card đồ hoạ (`perf/fps.mjs` đã đo thêm phần này), chưa thử điện thoại thật, chưa có Gemini soi chéo.
 
 **Biết trước:** cảnh 3D là phòng trống, nên bị che nhiều hay ít phải đọc ở bảng chứ hình không cho thấy. Nhìn quanh trong khung chỉ làm được bằng chuột hoặc ngón tay, giống lúc ngồi thử.
 

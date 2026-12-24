@@ -290,6 +290,33 @@ test('đang so sánh mà bỏ một ghế thì thôi so sánh, còn lại ghế 
   expect(screen.getByText('đang chọn: B2')).toBeInTheDocument()
 })
 
+test('đang ở trong bảng mà bấm lùi thì bàn phím về nút so sánh, không nhảy tới nút khác', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(cinemaLayout(3))))
+  const router = openPage('/venues/test')
+  await screen.findByText('cảnh 3D')
+  for (const code of ['A1', 'B2', 'C1']) click(code)
+  click('So sánh góc nhìn')
+  screen.getByRole('combobox', { name: 'Ghế bên phải' }).focus()
+
+  await act(() => router.navigate(-1))
+  expect(screen.getByRole('button', { name: 'So sánh góc nhìn' })).toHaveFocus()
+})
+
+test('bấm tiến về cặp ghế đã bỏ thì tự lùi lại, không để thừa một bước', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(cinemaLayout(3))))
+  const router = openPage('/venues/test')
+  await screen.findByText('cảnh 3D')
+  const before = router.state.location.key
+  for (const code of ['A1', 'B2']) click(code)
+  click('So sánh góc nhìn')
+  click('Bỏ chọn: Hàng A, ghế 1')
+  await vi.waitFor(() => expect(router.state.location.key).toBe(before))
+
+  await act(() => router.navigate(1))
+  await vi.waitFor(() => expect(router.state.location.key).toBe(before))
+  expect(screen.getByText('camera: toàn cảnh')).toBeInTheDocument()
+})
+
 test('không có WebGL vẫn so sánh được bằng bảng số và chỗ ngồi trên sơ đồ', async () => {
   vi.mocked(hasWebGL).mockReturnValue(false)
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(cinemaLayout(3))))

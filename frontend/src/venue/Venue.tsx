@@ -123,8 +123,12 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
   const focusedRef = useRef<Element | null>(null)
   useLayoutEffect(() => {
     // Nút cũng có thể tự biến mất, ví dụ hết giờ giữ hay ghế bị người khác lấy.
-    const isLost = focusedRef.current?.isConnected === false
-    const next = nextFocusRef.current ?? (isLost ? '.venue-actions button' : null)
+    const lost = focusedRef.current?.isConnected === false ? focusedRef.current : null
+    let next = nextFocusRef.current ?? (lost ? '.venue-actions button' : null)
+    // Phần so sánh tự đóng thì đừng nhảy tới nút giữ ghế, kẻo bấm Enter lần nữa là giữ ghế luôn.
+    if (!nextFocusRef.current && lost?.closest('.compare')) {
+      next = selectedIds.length > 1 ? '.compare-button' : '.selected-seats button'
+    }
     nextFocusRef.current = null
     if (next && document.activeElement === document.body) {
       pageRef.current?.querySelector<HTMLElement | SVGElement>(next)?.focus()
@@ -256,7 +260,7 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
       const text = `${seatName(hoveredSeat)}: ${hoveredSeat.view.score} điểm`
       return price === undefined ? text : `${text}, ${formatMoney(price)}`
     }
-    if (selectedSeats.length === 1) {
+    if (selectedSeats.length === 1 && !isClosed) {
       return 'Đang phân vân? Chọn thêm một ghế bất kỳ rồi so sánh góc nhìn của hai ghế.'
     }
     if (showsMap) {
