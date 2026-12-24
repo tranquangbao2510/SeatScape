@@ -17,8 +17,12 @@ export function SelectedSeats({ seats, viewedSeatId, onView, onRemove }: Props) 
   useEffect(() => {
     const isOneMore = seats.length === countRef.current + 1
     countRef.current = seats.length
-    if (isOneMore)
-      listRef.current?.lastElementChild?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    const list = listRef.current
+    if (!list || !isOneMore) return
+    // Không dùng scrollIntoView: ghế mới đang nhỏ rồi mới nở ra, nên nó cuộn thiếu một khúc. offsetWidth
+    // thì tính theo cỡ thật. Danh sách này nằm đầu dải, sau nó còn có thể có ghế bạn bè gửi.
+    const strip = list.parentElement!
+    strip.scrollLeft = list.offsetWidth - strip.clientWidth
   }, [seats.length])
 
   if (seats.length === 0) return null

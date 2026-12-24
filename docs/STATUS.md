@@ -24,7 +24,12 @@ Phần đếm người, thứ tự khoá và chỗ chặn giữ ghế không có
 
 **Test hay rớt** "đang giữ ghế ở ba suất thì dòng nhắc không che mất phần cuối trang": test cuộn trang một lần, trước lúc danh sách suất hiện ra. Cho backend trả lời trễ 1,5 giây thì lần nào cũng rớt. Nay test cuộn lại mỗi lần đo, và vẫn báo hỏng khi dòng nhắc che thật.
 
-Test trên cloud (Linux), đã ghép với phần gửi link ghế và phóng to: 310 test backend, 286 test giao diện, 52 test trên trình duyệt, đều qua. Không đổi database, không thêm thư viện. Chưa chạy trên Windows, chưa nhờ ChatGPT và Gemini soi chéo.
+**Hai test khác cũng rớt sau các bản vừa vào main:**
+
+- Dải ghế đang chọn trên điện thoại trượt thiếu một khúc, ghế vừa chọn bị cắt mất khoảng 10%. Lỗi thật: app đo lúc ghế mới còn đang nở ra. Nay đo theo cỡ thật, và dải lại trượt êm như trước.
+- Bộ lọc ở trang chủ "xê dịch 2 đến 5 pixel" khi lọc: app không sai, test đo lúc trang còn đang trượt lên. Nay test chờ trang đứng yên rồi mới đo.
+
+Test trên cloud (Linux), đã ghép với các phần vào main trước đó, kể cả mã giảm giá và tải Excel: 335 test backend, 329 test giao diện, 55 test trên trình duyệt, đều qua. Không đổi database, không thêm thư viện. Chưa chạy trên Windows, chưa nhờ ChatGPT và Gemini soi chéo.
 
 **Biết trước:** ai hết lượt đúng lúc đang bấm giữ ghế thì trong phòng có thể dư ra một người trong vài phút. Không ảnh hưởng tới ghế, nên để vậy.
 
