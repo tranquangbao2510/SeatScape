@@ -94,6 +94,7 @@ erDiagram
   }
   event_sessions {
     timestamptz starts_at
+    timestamptz sale_opens_at "trống là bán ngay"
     text status
     boolean managed_on_web "file không ghi đè"
     jsonb prices "giá đặt trên web"
@@ -227,5 +228,7 @@ sequenceDiagram
   B->>API: tới lượt chưa
   API-->>B: được vào, trang tự chuyển sang chọn ghế
 ```
+
+Suất có hẹn giờ mở bán thì trước giờ đó vẫn xếp hàng được, nhưng API chỉ trả lời còn bao lâu nữa mở bán. Mỗi người chờ sẵn được bốc thăm một chỗ là số âm, nên đứng trước mọi người tới sau giờ mở bán, chỗ của người tới sau là số dương tăng dần.
 
 Code: `backend/src/main/java/com/seatscape/event/QueueRepository.java`. Chỗ chặn nằm ở `HoldRepository.java`.

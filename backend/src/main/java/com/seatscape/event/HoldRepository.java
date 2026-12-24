@@ -66,6 +66,9 @@ public class HoldRepository {
    * Tình trạng ghế của một suất, theo mắt một người. Ghế không có trong {@code held}, {@code sold}
    * hay {@code myHold} là còn trống.
    *
+   * @param onSale giữ ghế được ngay lúc này
+   * @param opensInMs chưa tới giờ mở bán thì còn bao nhiêu mili giây. {@code null} nếu đang bán
+   *     hoặc đã ngừng bán
    * @param layoutRevision sơ đồ phòng đang ở bản nào. Khác bản đã tải thì phải tải lại sơ đồ và giá
    * @param sessionRevision suất đang ở bản nào, cũng để biết khi nào phải tải lại
    * @param maxSeats mỗi người giữ được mấy ghế
@@ -76,13 +79,20 @@ public class HoldRepository {
    */
   public record Availability(
       boolean onSale,
+      Long opensInMs,
       int layoutRevision,
       int sessionRevision,
       int maxSeats,
       List<Long> held,
       List<Long> sold,
       Hold myHold,
-      Long visitMsLeft) {}
+      Long visitMsLeft) {
+
+    /** Đã diễn hoặc đã huỷ. Suất chưa tới giờ mở bán thì không tính. */
+    public boolean hasEnded() {
+      return !onSale && opensInMs == null;
+    }
+  }
 
   /**
    * @param total đồng Việt Nam
@@ -190,6 +200,7 @@ public class HoldRepository {
    * các ghế thì không có gì thay đổi.
    *
    * @return rỗng nếu không có suất này
+   * @throws NotOpenYetException nếu chưa tới giờ mở bán
    * @throws MustQueueException nếu suất có hàng chờ và chưa tới lượt người này, hoặc đã hết thời
    *     gian chọn ghế mà không giữ ghế nào
    * @throws SeatsTakenException nếu có ghế không còn trống. Các ghế đang giữ từ trước vẫn còn.
@@ -205,6 +216,7 @@ public class HoldRepository {
     lock(sessionId, userId, seatIds);
     Optional<Sale> sale = findSale(sessionId);
     if (sale.isEmpty()) return Optional.empty();
+    if (sale.get().opensInMs() != null) throw new NotOpenYetException(sale.get().opensInMs());
     if (!sale.get().isOn()) throw new NotOnSaleException();
 
     List<LockedSeat> locked = readLocked(sessionId, userId, seatIds);
@@ -399,26 +411,29 @@ public class HoldRepository {
         .update();
   }
 
-  private record Sale(boolean isOn, int layoutRevision, int sessionRevision, boolean hasQueue) {}
+  private record Sale(
+      boolean isOn, Long opensInMs, int layoutRevision, int sessionRevision, boolean hasQueue) {}
 
   private Optional<Sale> findSale(long sessionId) {
     return jdbc.sql(
             """
-            SELECT %s AS is_on, v.layout_revision, s.revision, s.max_inside IS NOT NULL AS has_queue
+            SELECT %s AS is_on, %s AS opens_in_ms, v.layout_revision, s.revision,
+                   -- Ngừng bán thì hết phải xếp hàng, để ai cũng vào xem được là đã ngừng bán. Chưa
+                   -- mở bán thì vẫn phải, để ai cũng có mặt trong hàng lúc bốc thăm.
+                   %s AND s.max_inside IS NOT NULL AS has_queue
             FROM event_sessions s JOIN venues v ON v.id = s.venue_id
             WHERE s.id = :id
             """
-                .formatted(EventRepository.ON_SALE))
+                .formatted(
+                    EventRepository.ON_SALE, EventRepository.OPENS_IN_MS, EventRepository.UPCOMING))
         .param("id", sessionId)
-        .query((rs, rowNum) -> {
-          boolean isOn = rs.getBoolean("is_on");
-          // Ngừng bán thì hết phải xếp hàng, để ai cũng vào xem được là đã ngừng bán.
-          return new Sale(
-              isOn,
-              rs.getInt("layout_revision"),
-              rs.getInt("revision"),
-              isOn && rs.getBoolean("has_queue"));
-        })
+        .query((rs, rowNum) ->
+            new Sale(
+                rs.getBoolean("is_on"),
+                rs.getObject("opens_in_ms", Long.class),
+                rs.getInt("layout_revision"),
+                rs.getInt("revision"),
+                rs.getBoolean("has_queue")))
         .optional();
   }
 
@@ -447,6 +462,7 @@ public class HoldRepository {
     List<Seat> mine = seats.stream().filter(Seat::isMine).toList();
     return new Availability(
         sale.isOn(),
+        sale.opensInMs(),
         sale.layoutRevision(),
         sale.sessionRevision(),
         maxSeats,

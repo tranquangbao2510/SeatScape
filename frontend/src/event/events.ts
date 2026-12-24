@@ -13,9 +13,9 @@ type EventInfo = {
   durationMinutes: number
 }
 
-/** Chỉ gồm các suất còn mở bán, suất gần nhất lên trước. */
+/** Chỉ gồm các suất sắp diễn, suất gần nhất lên trước. */
 export type EventSummary = EventInfo & {
-  sessions: Pick<SessionSummary, 'startsAt' | 'minPrice'>[]
+  sessions: Pick<SessionSummary, 'startsAt' | 'minPrice' | 'opensAt'>[]
 }
 
 export type SessionSummary = {
@@ -25,9 +25,11 @@ export type SessionSummary = {
   minPrice: number
   maxPrice: number
   availableSeats: number
+  /** Giờ mở bán. `null` là đang bán. */
+  opensAt: string | null
 }
 
-/** Chỉ gồm các suất còn mở bán. */
+/** Chỉ gồm các suất sắp diễn, có thể chưa mở bán. */
 export type EventDetail = EventInfo & { sessions: SessionSummary[] }
 
 export type SessionDetail = {
@@ -37,8 +39,10 @@ export type SessionDetail = {
   type: EventInfo['type']
   venueName: string
   startsAt: string
-  /** `false` khi suất đã bắt đầu hoặc bị huỷ. */
+  /** Giữ ghế được ngay lúc này. */
   onSale: boolean
+  /** Giờ mở bán. `null` là đang bán hoặc đã ngừng bán. */
+  opensAt: string | null
   /** Tăng mỗi lần quản trị sửa suất này. */
   revision: number
 }

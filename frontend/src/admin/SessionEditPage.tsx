@@ -48,6 +48,8 @@ export function SessionEditPage() {
 type Problems = {
   dates?: string
   times?: string
+  openingDate?: string
+  openingTime?: string
   prices: ReturnType<typeof checkPrices>
 }
 const NO_PROBLEMS: Problems = { prices: new Map() }
@@ -77,6 +79,12 @@ function SessionForm({ event, rooms, session }: Props) {
   const [to, setTo] = useState(start?.date ?? today)
   const [days, setDays] = useState(() => WEEKDAYS.map(({ day }) => day))
   const [timesText, setTimesText] = useState(start?.time ?? '')
+  // Hẹn giờ mở bán cho suất trước rồi thì suất thêm sau thường cũng mở bán cùng lúc.
+  const opening =
+    like?.saleOpensAt && (session || !like.isOpen) ? toVietnam(new Date(like.saleOpensAt)) : null
+  const [hasOpening, setHasOpening] = useState(opening !== null)
+  const [openingDate, setOpeningDate] = useState(opening?.date ?? today)
+  const [openingText, setOpeningText] = useState(opening?.time ?? '')
   const [problems, setProblems] = useState(NO_PROBLEMS)
   const [error, setError] = useState<string | null>(null)
   const [isSending, setIsSending] = useState(false)
@@ -124,6 +132,26 @@ function SessionForm({ event, rooms, session }: Props) {
     return { starts }
   }
 
+  /** Giờ mở bán sẽ gửi lên, `null` là bán ngay, hoặc vì sao chưa gửi được. */
+  function readOpening(
+    firstStart: string | undefined,
+  ): { saleOpensAt: string | null } | Omit<Problems, 'prices'> {
+    if (!hasOpening) return { saleOpensAt: null }
+    if (!openingDate) return { openingDate: 'Chọn ngày mở bán.' }
+    const openingTimes = parseTimes(openingText)
+    if (openingTimes?.length !== 1) return { openingTime: 'Nhập một giờ, ví dụ 10:00.' }
+    const saleOpensAt = `${openingDate}T${openingTimes[0]}`
+    // Để nguyên giờ cũ thì đã qua cũng không sao.
+    const isKept = session && openingDate === opening?.date && openingTimes[0] === opening.time
+    if (!isKept && toDate(saleOpensAt) <= new Date()) {
+      return { openingTime: 'Giờ này đã qua rồi. Muốn bán ngay thì bỏ tick hẹn giờ.' }
+    }
+    if (firstStart && saleOpensAt >= firstStart) {
+      return { openingTime: 'Giờ mở bán phải trước giờ diễn.' }
+    }
+    return { saleOpensAt }
+  }
+
   /** Quay về trang sự kiện sau khi gửi xong. */
   async function send(request: () => Promise<unknown>, done: string) {
     setError(null)
@@ -142,14 +170,23 @@ function SessionForm({ event, rooms, session }: Props) {
     submitted.preventDefault()
     const read = readStarts()
     const wrongPrices = followsPlan ? NO_PROBLEMS.prices : checkPrices(prices)
-    if (!('starts' in read) || wrongPrices.size > 0) {
+    const open = readOpening('starts' in read ? read.starts[0] : undefined)
+    if (!('starts' in read) || !('saleOpensAt' in open) || wrongPrices.size > 0) {
       setError(null)
-      setProblems({ ...('starts' in read ? {} : read), prices: wrongPrices })
+      setProblems({
+        ...('starts' in read ? {} : read),
+        ...('saleOpensAt' in open ? {} : open),
+        prices: wrongPrices,
+      })
       return
     }
     setProblems(NO_PROBLEMS)
     const { starts } = read
-    const common = { venueCode: room.code, prices: followsPlan ? null : fromForm(prices) }
+    const common = {
+      venueCode: room.code,
+      saleOpensAt: open.saleOpensAt,
+      prices: followsPlan ? null : fromForm(prices),
+    }
     if (session) {
       const when = formatWhen(toDate(starts[0]!).toISOString())
       void send(
@@ -263,6 +300,44 @@ function SessionForm({ event, rooms, session }: Props) {
             onChange={(changed) => setTimesText(changed.target.value)}
           />
         </FormField>
+
+        <label className="check-row">
+          <input
+            type="checkbox"
+            checked={hasOpening}
+            disabled={isLocked}
+            onChange={(changed) => setHasOpening(changed.target.checked)}
+          />
+          Hẹn giờ mở bán, bỏ tick là bán ngay
+        </label>
+        {hasOpening && (
+          <div className="form-pair">
+            <FormField id="opening-date" label="Ngày mở bán" problem={problems.openingDate}>
+              <input
+                type="date"
+                id="opening-date"
+                min={today}
+                disabled={isLocked}
+                value={openingDate}
+                aria-invalid={problems.openingDate !== undefined}
+                aria-describedby={problems.openingDate && 'opening-date-problem'}
+                onChange={(changed) => setOpeningDate(changed.target.value)}
+              />
+            </FormField>
+            <FormField id="opening-time" label="Giờ mở bán" problem={problems.openingTime}>
+              <input
+                id="opening-time"
+                autoComplete="off"
+                placeholder="10:00"
+                disabled={isLocked}
+                value={openingText}
+                aria-invalid={problems.openingTime !== undefined}
+                aria-describedby={problems.openingTime && 'opening-time-problem'}
+                onChange={(changed) => setOpeningText(changed.target.value)}
+              />
+            </FormField>
+          </div>
+        )}
 
         <fieldset className="price-fields">
           <legend>Giá vé</legend>

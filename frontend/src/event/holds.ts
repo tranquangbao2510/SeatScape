@@ -10,7 +10,10 @@ export type Hold = {
 
 /** Tình trạng ghế ngay lúc hỏi. Ghế không có trong ba danh sách là còn trống. */
 export type Availability = {
+  /** Giữ ghế được ngay lúc này. */
   onSale: boolean
+  /** Chưa tới giờ mở bán thì còn bao nhiêu mili giây. `null` là đang bán hoặc đã ngừng bán. */
+  opensInMs: number | null
   /** Sơ đồ phòng đang ở bản nào. Mới hơn bản đã tải thì phải tải lại. */
   layoutRevision: number
   /** Suất đang ở bản nào, tăng khi quản trị đổi giá, giờ hay phòng. Khác bản đã tải thì tải lại. */
@@ -27,6 +30,9 @@ export type Availability = {
    */
   visitMsLeft: number | null
 }
+
+/** Đã diễn hoặc đã huỷ. Suất chưa tới giờ mở bán thì không tính. */
+export const hasEnded = ({ onSale, opensInMs }: Availability) => !onSale && opensInMs === null
 
 const path = (sessionId: number | string) => `/api/sessions/${encodeURIComponent(sessionId)}`
 

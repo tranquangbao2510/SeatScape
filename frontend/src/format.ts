@@ -53,10 +53,25 @@ export const formatWhen = (iso: string) => `${formatTime(iso)}, ${formatDay(iso)
 export const formatExactWhen = (iso: string) =>
   `${exactTime.format(new Date(iso))}, ${formatDay(iso)}`
 
-/** Ví dụ "9:41". Làm tròn lên, để chỉ hiện "0:00" khi thật sự đã hết giờ. */
+/** Ví dụ "10:00, Thứ Bảy, 26/12". Dùng cho giờ mở bán. */
+export const formatOpening = (iso: string) => `${formatTime(iso)}, ${formatShortDay(iso)}`
+
+/**
+ * Ví dụ "9:41", "2:09:41" hoặc "3 ngày 2:09:41". Làm tròn lên, để chỉ hiện "0:00" khi thật sự đã hết
+ * giờ.
+ */
 export function formatCountdown(ms: number): string {
-  const seconds = Math.max(0, Math.ceil(ms / 1000))
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+  const total = Math.max(0, Math.ceil(ms / 1000))
+  const [days, hours, minutes, seconds] = [
+    Math.floor(total / 86_400),
+    Math.floor(total / 3600) % 24,
+    Math.floor(total / 60) % 60,
+    total % 60,
+  ]
+  const twoDigits = (value: number) => String(value).padStart(2, '0')
+  if (total < 3600) return `${minutes}:${twoDigits(seconds)}`
+  const clock = `${hours}:${twoDigits(minutes)}:${twoDigits(seconds)}`
+  return days > 0 ? `${days} ngày ${clock}` : clock
 }
 
 /** Ví dụ "40 giây", "15 phút", "3 giờ". Làm tròn lên. `null` là không rõ phải chờ bao lâu. */

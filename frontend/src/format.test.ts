@@ -1,5 +1,12 @@
 import { expect, test } from 'vitest'
-import { formatDay, formatMoney, formatPriceRange, formatTime, formatWait } from './format'
+import {
+  formatCountdown,
+  formatDay,
+  formatMoney,
+  formatPriceRange,
+  formatTime,
+  formatWait,
+} from './format'
 
 /** Intl dùng dấu cách không ngắt dòng. */
 const plain = (text: string) => text.replaceAll('\u00a0', ' ')
@@ -21,4 +28,12 @@ test('thời gian chờ làm tròn lên', () => {
   expect(formatWait(841)).toBe('15 phút')
   expect(formatWait(3601)).toBe('2 giờ')
   expect(formatWait(null)).toBe('một lát')
+})
+
+test('đếm ngược dài thì có giờ, có ngày', () => {
+  expect(formatCountdown(0)).toBe('0:00')
+  expect(formatCountdown(581_000)).toBe('9:41')
+  expect(formatCountdown(3_599_001)).toBe('1:00:00')
+  expect(formatCountdown(7_781_000)).toBe('2:09:41')
+  expect(formatCountdown(3 * 86_400_000 + 5000)).toBe('3 ngày 0:00:05')
 })

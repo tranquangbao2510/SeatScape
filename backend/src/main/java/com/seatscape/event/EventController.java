@@ -28,7 +28,7 @@ class EventController {
 
   @GetMapping("/api/events")
   List<EventSummary> events() {
-    return events.findOnSale();
+    return events.findUpcoming();
   }
 
   @GetMapping("/api/events/{id}")

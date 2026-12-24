@@ -115,7 +115,7 @@ class QueueConcurrencyTest {
                 .isInstanceOf(TimeoutException.class);
             return answer;
           });
-      assertThat(second.get(10, TimeUnit.SECONDS)).isEqualTo(new Turn(false, 0));
+      assertThat(second.get(10, TimeUnit.SECONDS)).isEqualTo(new Turn(false, 0, null));
     }
   }
 

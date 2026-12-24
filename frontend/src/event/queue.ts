@@ -1,14 +1,21 @@
 import { ApiError, getJson, post, put } from '../api'
 
 /** Tới lượt chưa. Không kể người đứng trước mà đã đóng trang. */
-export type Turn = { inside: boolean; ahead: number }
+export type Turn = {
+  inside: boolean
+  ahead: number
+  /** Chưa tới giờ mở bán thì còn bao nhiêu mili giây, khi đó chưa ai có số thứ tự. */
+  opensInMs: number | null
+}
 
-/** Các suất còn mở bán, kèm hàng chờ của từng suất. */
+/** Các suất sắp diễn, kèm hàng chờ của từng suất. */
 export type AdminQueue = {
   sessionId: number
   title: string
   venueName: string
   startsAt: string
+  /** Giờ mở bán. `null` là đang bán. */
+  opensAt: string | null
   /** Cho bao nhiêu người chọn ghế cùng lúc. `null` là không có hàng chờ. */
   maxInside: number | null
   inside: number

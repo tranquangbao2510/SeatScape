@@ -52,6 +52,8 @@ test('bạn bè mở link thì thấy đúng ghế, đúng hình người gửi 
 
   // Sang ghế kia rồi bấm lùi: về toàn cảnh chứ không rời trang.
   await friend.getByRole('button', { name: 'Xem từ: Hàng D, ghế 3' }).click()
+  // Máy bận thì trang ghi bước này vào lịch sử hơi trễ, lùi trước lúc đó là không có gì để lùi.
+  await expect(friend).not.toHaveURL(/view=/)
   await friend.goBack()
   await expect(friend.getByRole('button', { name: 'Về toàn cảnh' })).toBeHidden()
   await expect(friend.getByText('Bạn bè gửi: D3, 4')).toBeVisible()

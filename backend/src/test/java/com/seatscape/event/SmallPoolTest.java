@@ -43,7 +43,7 @@ class SmallPoolTest {
 
   @Test
   void everyPublicPageNeedsOnlyOneConnection() throws Exception {
-    long event = events.findOnSale().getFirst().id();
+    long event = events.findUpcoming().getFirst().id();
     long session = events.findById(event).orElseThrow().sessions().getFirst().id();
     try (var occupied = pool.getConnection()) {
       for (String path :

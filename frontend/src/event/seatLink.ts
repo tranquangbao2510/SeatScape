@@ -1,4 +1,5 @@
 import type { SessionData } from './events'
+import { hasEnded } from './holds'
 import { seatsText } from './saleState'
 
 /** Ghế và góc nhìn mà người gửi muốn cho bạn bè xem. */
@@ -46,7 +47,7 @@ export function linkNotice(
   nameOf: (seatId: number) => string,
 ): string | null {
   if (seatIds.length === 0) return null
-  if (!availability.onSale) return 'Suất này đã ngừng bán. Bạn vẫn xem được ghế bạn bè gửi.'
+  if (hasEnded(availability)) return 'Suất này đã ngừng bán. Bạn vẫn xem được ghế bạn bè gửi.'
   const pick = (ids: readonly number[]) => seatIds.filter((id) => ids.includes(id)).map(nameOf)
   const missing = seatIds.filter((id) => !prices.has(id)).length
   const held = pick(availability.held)

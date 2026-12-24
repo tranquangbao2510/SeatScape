@@ -9,8 +9,8 @@ const FILM = {
   description: '',
   durationMinutes: 90,
   sessions: [
-    { startsAt: '2030-06-01T03:00:00Z', minPrice: 55_000 },
-    { startsAt: '2030-06-02T03:00:00Z', minPrice: 80_000 },
+    { startsAt: '2030-06-01T03:00:00Z', minPrice: 55_000, opensAt: null },
+    { startsAt: '2030-06-02T03:00:00Z', minPrice: 80_000, opensAt: null },
   ],
 }
 const CONCERT = {
@@ -18,7 +18,7 @@ const CONCERT = {
   id: 2,
   title: 'Đêm Gió Bến Sông',
   type: 'CONCERT',
-  sessions: [{ startsAt: '2030-06-07T12:30:00Z', minPrice: 200_000 }],
+  sessions: [{ startsAt: '2030-06-07T12:30:00Z', minPrice: 200_000, opensAt: null }],
 }
 
 let events: unknown[]
@@ -75,7 +75,7 @@ test('không có gì khớp thì nói rõ, bỏ lọc là về đủ và ô tìm
   expect(search()).toHaveValue('')
   expect(screen.getByRole('combobox', { name: 'Loại' })).toHaveValue('')
   expect(router.state.location.search).toBe('')
-  expect(screen.getByRole('heading', { name: 'Đang mở bán' })).toHaveFocus()
+  expect(screen.getByRole('heading', { name: 'Sự kiện sắp diễn' })).toHaveFocus()
 })
 
 test('mở link có sẵn bộ lọc, kể cả ngày không còn suất nào', async () => {

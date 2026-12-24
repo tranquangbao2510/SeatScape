@@ -46,16 +46,21 @@ class ProgrammeController {
 
   /**
    * @param startsAt giờ Việt Nam, ví dụ {@code 2027-01-02T19:30}
+   * @param saleOpensAt giờ mở bán, cũng là giờ Việt Nam. {@code null} là bán ngay
    * @param prices {@code null} là theo giá trong sơ đồ sân, chỉ dùng được cho sân tự chỉnh
    */
   record NewSessions(
       @NotBlank String venueCode,
       @NotEmpty @Size(max = 60) List<@NotNull LocalDateTime> startsAt,
+      LocalDateTime saleOpensAt,
       List<@NotNull Price> prices) {}
 
   /** Xem {@link NewSessions}. */
   record SessionInfo(
-      @NotBlank String venueCode, @NotNull LocalDateTime startsAt, List<@NotNull Price> prices) {}
+      @NotBlank String venueCode,
+      @NotNull LocalDateTime startsAt,
+      LocalDateTime saleOpensAt,
+      List<@NotNull Price> prices) {}
 
   @GetMapping("/events")
   List<EventRow> events() {

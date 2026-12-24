@@ -1,10 +1,36 @@
 # Tiến độ
 
-**Hiện tại:** T0 đến T9 đã đạt nghiệm thu. Sau đó đã thêm sân ngoài trời tự chỉnh, so sánh hai ghế, soát vé bằng QR, nhân viên soát vé, thống kê bán vé, hàng chờ lúc mở bán, tải sơ đồ nhanh, dọn giao diện, phóng to khi ngồi thử, tìm, lọc sự kiện, mã giảm giá và tạo sự kiện, suất diễn trên web.
+**Hiện tại:** T0 đến T9 đã đạt nghiệm thu. Sau đó đã thêm sân ngoài trời tự chỉnh, so sánh hai ghế, soát vé bằng QR, nhân viên soát vé, thống kê bán vé, hàng chờ lúc mở bán, tải sơ đồ nhanh, dọn giao diện, phóng to khi ngồi thử, tìm, lọc sự kiện, mã giảm giá, tạo sự kiện, suất diễn trên web và giờ mở bán.
 
 **Còn nợ:** các phần từ soát vé trở đi chưa chạy trên Windows và chưa có ChatGPT, Gemini soi chéo. Cả app chưa thử trên điện thoại thật. Chưa khảo sát người xem thật.
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
+
+## Giờ mở bán, 25/12/2026
+
+Trang quản trị, "Sự kiện và suất diễn", form thêm hoặc sửa suất, ô "Hẹn giờ mở bán". Không hẹn thì bán ngay như trước.
+
+| Yêu cầu | Đã làm |
+|---|---|
+| Hẹn giờ cho từng suất | Phải ở tương lai và trước giờ diễn. Thêm nhiều suất một lần thì cả loạt chung một giờ |
+| Khách thấy đếm ngược | Trang chủ và trang sự kiện ghi giờ mở bán. Trang chọn ghế đếm ngược, tới giờ thì nút tự mở, không phải tải lại |
+| Backend chặn | Giữ ghế sớm bị trả 409, tính theo giờ của database. Chỉnh đồng hồ máy khách không ăn thua |
+| Xem trước | Xem phòng, chọn sẵn ghế, nhờ tư vấn được trước giờ mở bán, trừ suất có hàng chờ |
+| Ghép với hàng chờ | Xếp hàng được từ trước, chưa ai được vào. Tới giờ, ai đang mở trang thì bốc thăm, ai tới sau thì xếp tiếp phía sau. Lý do: [DECISIONS.md](DECISIONS.md) |
+| Không làm hại người đã mua | Đã có người giữ ghế hoặc đặt vé thì không đổi giờ mở bán được |
+
+Database có `V18__sale_opening_time.sql`: thêm cột `event_sessions.sale_opens_at`. Không thêm thư viện nào.
+
+Test trên cloud (Linux), đã ghép với mọi phần vào main trước đó: 385 test backend, 370 test giao diện, 58 test trên trình duyệt, đều qua. Đã phá thử năm chỗ (chặn giữ ghế sớm, bốc thăm, người vắng mất lá thăm, làm lại hàng chờ khi dời giờ, khoá lúc sửa lịch), chỗ nào test cũng báo hỏng.
+
+**Chưa làm:** chưa test trên Windows và điện thoại thật, chưa nhờ ChatGPT và Gemini soi chéo. Chưa đo tải lúc cả nghìn người chờ sẵn cùng tới giờ mở bán.
+
+**Biết trước:**
+
+- Test "bạn bè mở link" lúc qua lúc rớt, có sẵn từ trước: test bấm lùi khi trang chưa kịp ghi lịch sử. Đã sửa test, chạy 21 lần đều qua.
+- Muốn đổi giờ mở bán của nhiều suất đã có thì phải sửa từng suất.
+- File sự kiện mẫu không đặt được giờ mở bán, chỉ đặt trên web.
+- Suất có hàng chờ thì phải đăng nhập và mở trang trước giờ mở bán mới được bốc thăm. App chưa gửi được lời nhắc.
 
 ## Trang đo chọn ghế 3D so với 2D, 25/12/2026
 
@@ -49,7 +75,7 @@ Test trên cloud (Linux), đã ghép với mọi phần vào main trước đó:
 
 - Sự kiện mới dùng chung một hình hàng ghế, vì tranh vẽ riêng gắn với tên năm sự kiện mẫu. Đổi tên sự kiện mẫu thì cũng mất tranh riêng.
 - Chưa xoá được sự kiện, chỉ xoá được suất. Sự kiện không còn suất thì khách không thấy.
-- Chưa huỷ được suất đã có người mua, và chưa có giờ mở bán: suất vừa thêm là bán ngay. Một giờ đã huỷ thì hiện phòng đó không xếp được suất khác đúng giờ đó, khi làm huỷ suất cần xem lại.
+- Chưa huỷ được suất đã có người mua. Một giờ đã huỷ thì hiện phòng đó không xếp được suất khác đúng giờ đó, khi làm huỷ suất cần xem lại.
 
 ## Dọn nợ kỹ thuật và soi hàng chờ, 25/12/2026
 
@@ -216,7 +242,6 @@ Test trên cloud (Linux), đã ghép với phần nhân viên soát vé và ph�
 - Phải đăng nhập mới xếp hàng được. Khách chưa đăng nhập không xem được sơ đồ của suất đang có hàng chờ.
 - Một người có nhiều tài khoản thì có nhiều chỗ trong hàng.
 - Vào rồi đóng trang mà không mua thì chỗ đó trống tới hết 10 phút.
-- Chưa có giờ mở bán. Hàng chờ chạy từ lúc quản trị bật.
 
 ## Soi lỗi các phần mới, 24/12/2026
 

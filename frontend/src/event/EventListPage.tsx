@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { formatDayKey, formatMoney, formatShortDay } from '../format'
+import { formatDayKey, formatMoney, formatOpening, formatShortDay } from '../format'
 import { LoadFailed } from '../LoadFailed'
 import { useLoaded } from '../useLoaded'
 import { usePageTitle } from '../usePageTitle'
@@ -67,7 +67,7 @@ function EventsOnSale({ data }: { data: Awaited<ReturnType<typeof loadEvents>> |
     >
       <div className="home-events-title">
         <h2 id="on-sale" ref={headingRef} tabIndex={-1}>
-          Đang mở bán
+          Sự kiện sắp diễn
         </h2>
         {isFiltered && found?.length !== 0 && clearButton}
       </div>
@@ -110,6 +110,10 @@ function EventsOnSale({ data }: { data: Awaited<ReturnType<typeof loadEvents>> |
 
 function EventCard({ event }: { event: EventSummary }) {
   const { sessions } = event
+  // Có một suất đang bán là mua được rồi. Giờ ISO cùng một dạng nên so theo chữ cũng đúng thứ tự.
+  const opening = sessions.every(({ opensAt }) => opensAt)
+    ? sessions.map(({ opensAt }) => opensAt!).sort()[0]
+    : undefined
   return (
     <li className="event-card">
       <Poster title={event.title} />
@@ -124,6 +128,7 @@ function EventCard({ event }: { event: EventSummary }) {
         <p className="event-price">
           Từ {formatMoney(Math.min(...sessions.map(({ minPrice }) => minPrice)))}
         </p>
+        {opening && <p className="sale-opening">Mở bán {formatOpening(opening)}</p>}
       </div>
     </li>
   )

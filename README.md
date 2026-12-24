@@ -38,6 +38,8 @@
 |---|---|
 | ![Hộp tư vấn với ba lựa chọn](docs/anh/tu-van.jpg) | ![Thông báo ghế vừa có người khác lấy](docs/anh/mat-ghe.jpg) |
 
+**Giờ mở bán.** Quản trị hẹn giờ cho từng suất. Trước giờ đó khách xem được phòng, chọn sẵn ghế và thấy đồng hồ đếm ngược, nhưng backend chưa cho giữ ghế, tính theo giờ của database. Suất có hàng chờ thì xếp hàng trước được, tới giờ thì bốc thăm số thứ tự.
+
 **Hàng chờ lúc mở bán.** Quản trị bật cho từng suất và chọn cho bao nhiêu người vào chọn ghế cùng lúc. Người tới sau thấy còn mấy người trước mình, tới lượt là tự vào. Chưa tới lượt thì backend không cho giữ ghế. Mặc định tắt, bật thế nào xem [ở đây](docs/TUY_CHINH.md#bật-hàng-chờ-lúc-mở-bán).
 
 **Mã giảm giá.** Quản trị tạo mã giảm theo phần trăm hoặc số tiền, đặt hạn dùng và số lượt. Người mua nhập lúc thanh toán, mỗi người dùng mỗi mã một lần. Nhiều người dùng cùng lúc cũng không vượt số lượt.
@@ -104,7 +106,7 @@ Backend sinh ghế từ một file cấu hình, chấm điểm rồi lưu vào d
 | Độ mượt cảnh 3D, ba phòng, tới 2.059 ghế | 58 đến 60 FPS, màn hình 60 Hz nên 60 là mức trần | Laptop Ryzen 5 3450U, đồ hoạ tích hợp, 1920 x 1080 |
 | AI hiểu câu tiếng Việt | Đo hai lần: 58 rồi 59 trên 60 câu đúng hết mọi trường | `gemini-3.5-flash-lite`. Câu do ChatGPT và Gemini viết. [Chi tiết](docs/danh-gia-ai.md) |
 | Điểm ghế app gợi ý so với chọn ngẫu nhiên cùng giá | Hơn 6,7 đến 11,7 điểm trên 100 | 300 phòng giả lập, nhóm ngồi liền. [Chi tiết](docs/danh-gia-goi-y.md) |
-| Test tự động, bản mới nhất | 307 test backend, 267 test giao diện, 48 test trên trình duyệt. Một test trên trình duyệt rớt lúc máy bận, chạy lại thì qua | Máy cloud (Linux), 25/12/2026. Bản mới nhất chưa chạy trên Windows, xem ngay dưới |
+| Test tự động, bản mới nhất | 385 test backend, 370 test giao diện, 58 test trên trình duyệt, đều qua | Máy cloud (Linux), 25/12/2026. Bản mới nhất chưa chạy trên Windows, xem ngay dưới |
 
 **Đọc các số này cần nhớ:**
 

@@ -10,6 +10,8 @@ export type SaleState = {
   holdEndsAt: number | null
   /** Hết lượt chọn ghế lúc nào. `null` nếu suất không có hàng chờ, hoặc lượt đã hết. */
   visitEndsAt: number | null
+  /** Mở bán lúc nào. `null` nếu không còn phải chờ. */
+  opensAt: number | null
   /** Chuyện vừa xảy ra mà người dùng cần biết. Còn hiện tới khi đóng hoặc có chuyện mới hơn. */
   notice: string | null
   /**
@@ -80,20 +82,24 @@ export function receive(
     }
   } else if (lost.length) {
     notice = `${seatsText(lost.map(nameOf))} vừa có người khác lấy nên đã được bỏ khỏi lựa chọn.`
+  } else if (state.availability.opensInMs !== null && next.onSale) {
+    notice = 'Đã mở bán, giữ ghế được rồi.'
   }
 
   const holdEndsAt = after && now + after.msLeft
   const visitEndsAt = next.visitMsLeft === null ? null : now + next.visitMsLeft
+  const opensAt = next.opensInMs === null ? null : now + next.opensInMs
   const isUnchanged =
     selectedIds === state.selectedIds &&
     notice === state.notice &&
     unanswered === state.unanswered &&
     isSameTime(holdEndsAt, state.holdEndsAt) &&
     isSameTime(visitEndsAt, state.visitEndsAt) &&
+    isSameTime(opensAt, state.opensAt) &&
     sameAvailability(state.availability, next)
   return isUnchanged
     ? state
-    : { availability: next, selectedIds, holdEndsAt, visitEndsAt, notice, unanswered }
+    : { availability: next, selectedIds, holdEndsAt, visitEndsAt, opensAt, notice, unanswered }
 }
 
 /** Câu trả lời đi đường lúc nhanh lúc chậm, lệch chưa tới một giây thì giữ đồng hồ đang chạy. */
@@ -123,10 +129,12 @@ export function refuse(
   if (error instanceof ApiError && error.status === 410) {
     return {
       ...state,
-      availability: { ...state.availability, onSale: false },
+      availability: { ...state.availability, onSale: false, opensInMs: null },
+      opensAt: null,
       notice: 'Suất này đã ngừng bán nên không giữ ghế được nữa.',
     }
   }
+  if (isTooEarly(error)) return { ...state, notice: 'Suất này chưa tới giờ mở bán.' }
   const resting = conflictingSeats(error, 'restingSeatIds')
   if (resting) {
     const wait = formatWait((error as ApiError).retryAfter)
@@ -148,6 +156,11 @@ export function refuse(
       : `${lost} nên chưa giữ được ghế nào. Hãy chọn ghế khác rồi giữ lại.`,
   }
 }
+
+const isTooEarly = (error: unknown) =>
+  error instanceof ApiError &&
+  error.status === 409 &&
+  typeof (error.body as { opensInMs?: number } | null)?.opensInMs === 'number'
 
 /** Các ghế làm cho cả nhóm không giữ được: `seatIds` đã có người lấy, `restingSeatIds` mình vừa giữ hết giờ. */
 function conflictingSeats(error: unknown, reason: 'seatIds' | 'restingSeatIds'): number[] | null {

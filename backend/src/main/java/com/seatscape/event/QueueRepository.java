@@ -2,7 +2,6 @@ package com.seatscape.event;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,6 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>Không có ai đứng gọi tên. Trang chờ cứ vài giây hỏi một lần, và chính lần hỏi đó cho người hỏi
  * vào nếu đã tới lượt. Nhờ vậy không ai được gọi lúc đã đóng trang, rồi chiếm chỗ mà không dùng.
+ *
+ * <p>Suất hẹn giờ mở bán thì vào hàng trước được. Ai tới trước giờ đó đều bốc thăm một số âm, nên
+ * tới sớm hay muộn không hơn gì nhau, và đều đứng trước người tới sau giờ mở bán.
  */
 @Repository
 class QueueRepository {
@@ -56,14 +58,21 @@ class QueueRepository {
 
   /**
    * @param inside được chọn ghế ngay bây giờ
-   * @param ahead còn mấy người đứng trước, không kể người đã đi vắng. Đã vào thì là 0.
+   * @param ahead còn mấy người đứng trước, không kể người đã đi vắng. Đã vào hoặc chưa mở bán thì
+   *     là 0.
+   * @param opensInMs chưa tới giờ mở bán thì còn bao nhiêu mili giây, không thì {@code null}
    */
-  record Turn(boolean inside, int ahead) {
+  record Turn(boolean inside, int ahead, Long opensInMs) {
 
-    private static final Turn INSIDE = new Turn(true, 0);
+    private static final Turn INSIDE = new Turn(true, 0, null);
+
+    private static Turn waiting(int ahead) {
+      return new Turn(false, ahead, null);
+    }
   }
 
   /**
+   * @param opensAt giờ mở bán, {@code null} nếu đang bán
    * @param maxInside {@code null} là không có hàng chờ
    */
   record AdminQueue(
@@ -71,6 +80,7 @@ class QueueRepository {
       String title,
       String venueName,
       Instant startsAt,
+      Instant opensAt,
       Integer maxInside,
       int inside,
       int waiting) {}
@@ -83,39 +93,52 @@ class QueueRepository {
    */
   @Transactional
   Optional<Turn> join(long sessionId, long userId) {
-    record Door(Integer maxInside, boolean isHolding) {}
+    record Door(Integer maxInside, Long opensInMs, boolean isHolding) {}
     Optional<Door> door =
         jdbc.sql(
                 """
                 SELECT CASE WHEN %s THEN s.max_inside END AS max_inside,
+                       %s AS opens_in_ms,
                        EXISTS (SELECT FROM session_seat_states
                                WHERE session_id = s.id AND held_by = :userId) AS is_holding
                 FROM event_sessions s
                 WHERE s.id = :sessionId
                 """
-                    .formatted(EventRepository.ON_SALE))
+                    .formatted(EventRepository.UPCOMING, EventRepository.OPENS_IN_MS))
             .param("sessionId", sessionId)
             .param("userId", userId)
             .query((rs, rowNum) ->
-                new Door(rs.getObject("max_inside", Integer.class), rs.getBoolean("is_holding")))
+                new Door(
+                    rs.getObject("max_inside", Integer.class),
+                    rs.getObject("opens_in_ms", Long.class),
+                    rs.getBoolean("is_holding")))
             .optional();
     return door.map(it ->
         it.maxInside() == null || it.isHolding()
             ? Turn.INSIDE
-            : queueUp(sessionId, userId, it.maxInside()));
+            : queueUp(sessionId, userId, it.maxInside(), it.opensInMs()));
   }
 
-  private Turn queueUp(long sessionId, long userId, int maxInside) {
+  private Turn queueUp(long sessionId, long userId, int maxInside, Long opensInMs) {
     record Entry(long place, boolean isAdmitted) {}
     Entry mine =
         jdbc.sql(
                 """
-                INSERT INTO queue_entries AS mine (session_id, user_id)
-                VALUES (:sessionId, :userId)
+                INSERT INTO queue_entries AS mine (session_id, user_id, place)
+                SELECT s.id, :userId,
+                       CASE WHEN :isEarly THEN -1 - floor(random() * 1e15)::bigint
+                            ELSE nextval(pg_get_serial_sequence('queue_entries', 'place')) END
+                FROM event_sessions s
+                WHERE s.id = :sessionId
                 ON CONFLICT (session_id, user_id) DO UPDATE
                 SET seen_at = statement_timestamp(),
-                    -- Đã vào và đã hết thời gian thì lấy chỗ mới ở cuối hàng.
+                    -- Lấy chỗ mới ở cuối hàng nếu đã vào và đã hết thời gian, hoặc bốc thăm rồi mà
+                    -- lúc mở bán lại đi vắng. Không thì ghé qua một lần từ tuần trước là được ưu tiên.
                     place = CASE WHEN mine.admitted_until <= statement_timestamp()
+                                   OR (NOT :isEarly AND mine.place < 0
+                                       AND mine.seen_at < (
+                                         SELECT sale_opens_at FROM event_sessions
+                                         WHERE id = :sessionId) - :awayMs * interval '1 millisecond')
                                  THEN excluded.place ELSE mine.place END,
                     admitted_until = CASE WHEN mine.admitted_until > statement_timestamp()
                                           THEN mine.admitted_until END
@@ -123,14 +146,17 @@ class QueueRepository {
                 """)
             .param("sessionId", sessionId)
             .param("userId", userId)
+            .param("isEarly", opensInMs != null)
+            .param("awayMs", away.toMillis())
             .query((rs, rowNum) -> new Entry(rs.getLong("place"), rs.getBoolean("is_admitted")))
             .single();
+    if (opensInMs != null) return new Turn(false, 0, opensInMs);
     if (mine.isAdmitted()) return Turn.INSIDE;
 
     // Trong phòng có trống hết thì cũng chưa tới lượt. Hầu hết các lần hỏi dừng ở đây, nên hàng dài
     // cũng không phải chờ khoá.
     int ahead = countAhead(sessionId, mine.place());
-    if (ahead >= maxInside) return new Turn(false, ahead);
+    if (ahead >= maxInside) return Turn.waiting(ahead);
 
     // Từng người một qua cửa. Phải khoá trước rồi mới đếm bằng câu khác: đếm trong cùng câu thì vẫn
     // là số người lúc chưa khoá, và hai người cùng thấy còn đúng một chỗ.
@@ -139,7 +165,7 @@ class QueueRepository {
         .query(Long.class)
         .single();
     ahead = countAhead(sessionId, mine.place());
-    if (ahead >= maxInside - countInside(sessionId)) return new Turn(false, ahead);
+    if (ahead >= maxInside - countInside(sessionId)) return Turn.waiting(ahead);
     jdbc.sql(
             """
             UPDATE queue_entries
@@ -203,11 +229,12 @@ class QueueRepository {
         .update();
   }
 
-  /** Các suất còn mở bán, suất gần nhất lên trước. */
+  /** Các suất sắp diễn, suất gần nhất lên trước. */
   List<AdminQueue> findForAdmin() {
     return jdbc.sql(
             """
             SELECT s.id, e.title, v.name AS venue_name, s.starts_at, s.max_inside,
+                   %s AS opens_at,
                    CASE WHEN s.max_inside IS NULL THEN 0 ELSE %s END AS inside,
                    CASE WHEN s.max_inside IS NULL THEN 0 ELSE
                      (SELECT count(*) FROM queue_entries WHERE session_id = s.id AND %s)
@@ -218,14 +245,15 @@ class QueueRepository {
             WHERE %s
             ORDER BY s.starts_at, s.id
             """
-                .formatted(INSIDE, IS_WAITING, EventRepository.ON_SALE))
+                .formatted(EventRepository.OPENS_AT, INSIDE, IS_WAITING, EventRepository.UPCOMING))
         .param("awayMs", away.toMillis())
         .query((rs, rowNum) ->
             new AdminQueue(
                 rs.getLong("id"),
                 rs.getString("title"),
                 rs.getString("venue_name"),
-                rs.getObject("starts_at", OffsetDateTime.class).toInstant(),
+                EventRepository.instant(rs, "starts_at"),
+                EventRepository.nullableInstant(rs, "opens_at"),
                 rs.getObject("max_inside", Integer.class),
                 rs.getInt("inside"),
                 rs.getInt("waiting")))
@@ -252,7 +280,7 @@ class QueueRepository {
         .update();
     return jdbc.sql(
                 "UPDATE event_sessions s SET max_inside = :maxInside::integer WHERE s.id = :sessionId AND "
-                    + EventRepository.ON_SALE)
+                    + EventRepository.UPCOMING)
             .param("maxInside", maxInside)
             .param("sessionId", sessionId)
             .update()

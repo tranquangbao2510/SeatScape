@@ -406,7 +406,7 @@ class ProgrammeApiIntegrationTest {
   }
 
   private boolean isListed() {
-    return events.findOnSale().stream().anyMatch(event -> event.id() == eventId);
+    return events.findUpcoming().stream().anyMatch(event -> event.id() == eventId);
   }
 
   private static Instant at(String time) {

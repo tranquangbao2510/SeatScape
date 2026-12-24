@@ -298,7 +298,8 @@
   color: var(--text);
 }
 
-.session-list .is-few {
+.session-list .is-few,
+:is(p, span).sale-opening.sale-opening {
   font-weight: 600;
   color: var(--warn);
 }

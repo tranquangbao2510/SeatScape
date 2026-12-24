@@ -11,7 +11,8 @@ import { QueuePage } from './QueuePage'
 import { keepKnown, linkNotice, readSeatLink } from './seatLink'
 import { useSale } from './useSale'
 
-const CHANGED = 'Ban tổ chức vừa đổi sơ đồ, giá vé hoặc giờ diễn. Hãy xem lại các ghế đang chọn.'
+const CHANGED =
+  'Ban tổ chức vừa đổi sơ đồ, giá vé, giờ diễn hoặc giờ mở bán. Hãy xem lại các ghế đang chọn.'
 
 /** Chọn ghế cho một suất diễn. */
 export function SessionPage() {

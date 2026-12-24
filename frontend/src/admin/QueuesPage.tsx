@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
 import { Link } from 'react-router'
 import { fetchQueues, setMaxInside, type AdminQueue } from '../event/queue'
-import { formatWhen } from '../format'
+import { formatOpening, formatWhen } from '../format'
 import { LoadFailed } from '../LoadFailed'
 import { Loading } from '../Loading'
 import { useLoaded } from '../useLoaded'
@@ -74,7 +74,7 @@ function Queues({ first }: { first: AdminQueue[] }) {
       </p>
       <p role="alert">{problem}</p>
       {queues.length === 0 ? (
-        <p>Không có suất nào đang bán.</p>
+        <p>Không có suất nào sắp diễn.</p>
       ) : (
         <div className="table-scroller" role="region" aria-labelledby="queues" tabIndex={0}>
           <table className="queue-table">
@@ -105,7 +105,7 @@ type RowProps = {
 }
 
 function QueueRow({ queue, onChange }: RowProps) {
-  const { sessionId, title, venueName, startsAt, maxInside, inside, waiting } = queue
+  const { sessionId, title, venueName, startsAt, opensAt, maxInside, inside, waiting } = queue
   const nameId = useId()
   /** Đang gửi lên: số người muốn đặt, `null` là đang tắt. */
   const [saving, setSaving] = useState<{ maxInside: number | null } | null>(null)
@@ -131,6 +131,7 @@ function QueueRow({ queue, onChange }: RowProps) {
         <small>
           {formatWhen(startsAt)}, {venueName}
         </small>
+        {opensAt && <small>Mở bán {formatOpening(opensAt)}</small>}
       </th>
       <td>
         <input

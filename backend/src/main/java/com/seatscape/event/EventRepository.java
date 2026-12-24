@@ -25,8 +25,26 @@ import tools.jackson.databind.json.JsonMapper;
 @Repository
 class EventRepository {
 
-  /** Suất còn mở bán. Dùng chung để mọi nơi hiểu "còn bán" giống nhau. */
-  static final String ON_SALE = "(s.status = 'ON_SALE' AND s.starts_at > statement_timestamp())";
+  /** Suất chưa diễn và chưa huỷ, kể cả suất chưa tới giờ mở bán. Khách thấy được các suất này. */
+  static final String UPCOMING = "(s.status = 'ON_SALE' AND s.starts_at > statement_timestamp())";
+
+  /** Suất đang chờ tới giờ mở bán. Dùng chung để mọi nơi hiểu "chưa mở bán" giống nhau. */
+  static final String IS_WAITING_TO_OPEN =
+      "(%s AND coalesce(s.sale_opens_at > statement_timestamp(), false))".formatted(UPCOMING);
+
+  /** Suất giữ ghế được ngay lúc này. */
+  static final String ON_SALE = "(%s AND NOT %s)".formatted(UPCOMING, IS_WAITING_TO_OPEN);
+
+  /** Giờ mở bán, {@code NULL} nếu không còn phải chờ. */
+  static final String OPENS_AT =
+      "CASE WHEN %s THEN s.sale_opens_at END".formatted(IS_WAITING_TO_OPEN);
+
+  /**
+   * Còn bao nhiêu mili giây nữa thì mở bán, {@code NULL} nếu không còn phải chờ. Làm tròn lên, để
+   * trang web đếm về 0 rồi hỏi lại thì chắc chắn đã mở.
+   */
+  static final String OPENS_IN_MS =
+      "ceil(extract(epoch FROM %s - statement_timestamp()) * 1000)::bigint".formatted(OPENS_AT);
 
   /**
    * Dấu của bảng giá: số ghế, và tổng các số băm của từng cặp ghế và giá. {@code %1$s} là chỗ thêm
@@ -54,8 +72,12 @@ class EventRepository {
       int durationMinutes,
       List<Showing> sessions) {}
 
-  /** Một suất, chỉ có phần cần để lọc theo ngày và giá. */
-  record Showing(Instant startsAt, long minPrice) {}
+  /**
+   * Một suất, chỉ có phần cần để lọc theo ngày và giá.
+   *
+   * @param opensAt giờ mở bán, {@code null} nếu đang bán
+   */
+  record Showing(Instant startsAt, long minPrice, Instant opensAt) {}
 
   record EventDetail(
       long id,
@@ -65,15 +87,20 @@ class EventRepository {
       int durationMinutes,
       List<SessionSummary> sessions) {}
 
+  /**
+   * @param opensAt giờ mở bán, {@code null} nếu đang bán
+   */
   record SessionSummary(
       long id,
       Instant startsAt,
       String venueName,
       long minPrice,
       long maxPrice,
-      int availableSeats) {}
+      int availableSeats,
+      Instant opensAt) {}
 
   /**
+   * @param opensAt giờ mở bán, {@code null} nếu đang bán hoặc đã ngừng bán
    * @param revision tăng mỗi lần quản trị sửa suất này trên web
    */
   record SessionDetail(
@@ -84,6 +111,7 @@ class EventRepository {
       String venueName,
       Instant startsAt,
       boolean onSale,
+      Instant opensAt,
       int revision) {}
 
   record SeatPrice(long seatId, long price) {}
@@ -93,36 +121,42 @@ class EventRepository {
    */
   record PriceList(String mark, List<SeatPrice> seats) {}
 
+  /**
+   * @param opensAt giờ mở bán, {@code null} nếu không còn phải chờ
+   */
   record AdminSession(
       long id,
       String title,
       String venueName,
       Instant startsAt,
       String status,
+      Instant opensAt,
       int availableSeats,
       int heldSeats,
       int soldSeats,
       long revenue) {}
 
-  /** Các sự kiện còn suất mở bán, sự kiện có suất gần nhất lên trước. */
-  List<EventSummary> findOnSale() {
+  /** Các sự kiện còn suất sắp diễn, sự kiện có suất gần nhất lên trước. */
+  List<EventSummary> findUpcoming() {
     return jdbc.sql(
             """
             WITH showings AS (
-              SELECT s.id, s.event_id, s.starts_at, min(seat.price) AS min_price
+              SELECT s.id, s.event_id, s.starts_at, min(seat.price) AS min_price,
+                     %s AS opens_at
               FROM event_sessions s
               JOIN session_seat_states seat ON seat.session_id = s.id
               WHERE %s
               GROUP BY s.id)
             SELECT e.id, e.title, e.type, e.description, e.duration_minutes,
                    array_agg(showings.starts_at ORDER BY starts_at, showings.id) AS starts,
-                   array_agg(showings.min_price ORDER BY starts_at, showings.id) AS min_prices
+                   array_agg(showings.min_price ORDER BY starts_at, showings.id) AS min_prices,
+                   array_agg(showings.opens_at ORDER BY starts_at, showings.id) AS opens
             FROM events e
             JOIN showings ON showings.event_id = e.id
             GROUP BY e.id
             ORDER BY min(showings.starts_at), e.id
             """
-                .formatted(ON_SALE))
+                .formatted(OPENS_AT, UPCOMING))
         .query((rs, rowNum) ->
             new EventSummary(
                 rs.getLong("id"),
@@ -137,13 +171,18 @@ class EventRepository {
   private static List<Showing> showings(ResultSet rs) throws SQLException {
     Timestamp[] starts = (Timestamp[]) rs.getArray("starts").getArray();
     Long[] minPrices = (Long[]) rs.getArray("min_prices").getArray();
+    Timestamp[] opens = (Timestamp[]) rs.getArray("opens").getArray();
     return IntStream.range(0, starts.length)
-        .mapToObj(i -> new Showing(starts[i].toInstant(), minPrices[i]))
+        .mapToObj(i ->
+            new Showing(
+                starts[i].toInstant(),
+                minPrices[i],
+                opens[i] == null ? null : opens[i].toInstant()))
         .toList();
   }
 
   /**
-   * Sự kiện cùng các suất còn mở bán. Trong một giao dịch thì hai câu truy vấn dùng chung một kết
+   * Sự kiện cùng các suất sắp diễn. Trong một giao dịch thì hai câu truy vấn dùng chung một kết
    * nối. Không thì mỗi yêu cầu chiếm hai kết nối, đông người là chờ nhau tới kẹt.
    */
   @Transactional(readOnly = true)
@@ -157,17 +196,18 @@ class EventRepository {
                 EventType.valueOf(rs.getString("type")),
                 rs.getString("description"),
                 rs.getInt("duration_minutes"),
-                findSessionsOnSale(id)))
+                findUpcomingSessions(id)))
         .optional();
   }
 
-  private List<SessionSummary> findSessionsOnSale(long eventId) {
+  private List<SessionSummary> findUpcomingSessions(long eventId) {
     return jdbc.sql(
             """
             SELECT s.id, s.starts_at, v.name AS venue_name,
                    min(seat.price) AS min_price,
                    max(seat.price) AS max_price,
-                   count(*) FILTER (WHERE seat.status = 'AVAILABLE') AS available_seats
+                   count(*) FILTER (WHERE seat.status = 'AVAILABLE') AS available_seats,
+                   %s AS opens_at
             FROM event_sessions s
             JOIN venues v ON v.id = s.venue_id
             JOIN session_seat_states seat ON seat.session_id = s.id
@@ -175,7 +215,7 @@ class EventRepository {
             GROUP BY s.id, v.name
             ORDER BY s.starts_at, s.id
             """
-                .formatted(ON_SALE))
+                .formatted(OPENS_AT, UPCOMING))
         .param("eventId", eventId)
         .query((rs, rowNum) ->
             new SessionSummary(
@@ -184,7 +224,8 @@ class EventRepository {
                 rs.getString("venue_name"),
                 rs.getLong("min_price"),
                 rs.getLong("max_price"),
-                rs.getInt("available_seats")))
+                rs.getInt("available_seats"),
+                nullableInstant(rs, "opens_at")))
         .list();
   }
 
@@ -193,13 +234,13 @@ class EventRepository {
     return jdbc.sql(
             """
             SELECT s.id, s.event_id, e.title, e.type, v.name AS venue_name, s.starts_at,
-                   s.revision, %s AS on_sale
+                   s.revision, %s AS on_sale, %s AS opens_at
             FROM event_sessions s
             JOIN events e ON e.id = s.event_id
             JOIN venues v ON v.id = s.venue_id
             WHERE s.id = :id
             """
-                .formatted(ON_SALE))
+                .formatted(ON_SALE, OPENS_AT))
         .param("id", id)
         .query((rs, rowNum) ->
             new SessionDetail(
@@ -210,6 +251,7 @@ class EventRepository {
                 rs.getString("venue_name"),
                 instant(rs, "starts_at"),
                 rs.getBoolean("on_sale"),
+                nullableInstant(rs, "opens_at"),
                 rs.getInt("revision")))
         .optional();
   }
@@ -277,6 +319,7 @@ class EventRepository {
     return jdbc.sql(
             """
             SELECT s.id, e.title, v.name AS venue_name, s.starts_at, s.status,
+                   %s AS opens_at,
                    count(*) FILTER (WHERE seat.status = 'AVAILABLE') AS available_seats,
                    count(*) FILTER (WHERE seat.status = 'HELD') AS held_seats,
                    count(*) FILTER (WHERE seat.status = 'SOLD') AS sold_seats,
@@ -291,7 +334,8 @@ class EventRepository {
             WHERE s.starts_at > now() - interval '7 days'
             GROUP BY s.id, e.title, v.name
             ORDER BY s.starts_at, s.id
-            """)
+            """
+                .formatted(OPENS_AT))
         .query((rs, rowNum) ->
             new AdminSession(
                 rs.getLong("id"),
@@ -299,6 +343,7 @@ class EventRepository {
                 rs.getString("venue_name"),
                 instant(rs, "starts_at"),
                 rs.getString("status"),
+                nullableInstant(rs, "opens_at"),
                 rs.getInt("available_seats"),
                 rs.getInt("held_seats"),
                 rs.getInt("sold_seats"),
@@ -496,7 +541,7 @@ class EventRepository {
    * File phòng có thể vừa thêm ghế. Suất sửa trên web không có trong lịch nào để thêm ghế cho nó.
    */
   private void followRooms() {
-    jdbc.sql("SELECT DISTINCT venue_id FROM event_sessions s WHERE managed_on_web AND " + ON_SALE)
+    jdbc.sql("SELECT DISTINCT venue_id FROM event_sessions s WHERE managed_on_web AND " + UPCOMING)
         .query(Long.class)
         .list()
         .forEach(venueId -> follow(venueId, "managed_on_web"));
@@ -508,7 +553,7 @@ class EventRepository {
     List<Price> planPrices = findPlanPrices(venueId);
     jdbc.sql(
             "SELECT id, prices FROM event_sessions s WHERE venue_id = :venueId AND %s AND %s"
-                .formatted(condition, ON_SALE))
+                .formatted(condition, UPCOMING))
         .param("venueId", venueId)
         .query((rs, rowNum) -> new Session(rs.getLong("id"), readPrices(rs.getString("prices"))))
         .list()
@@ -622,5 +667,9 @@ class EventRepository {
 
   static Instant instant(ResultSet rs, String column) throws SQLException {
     return rs.getObject(column, OffsetDateTime.class).toInstant();
+  }
+
+  static Instant nullableInstant(ResultSet rs, String column) throws SQLException {
+    return rs.getObject(column) == null ? null : instant(rs, column);
   }
 }

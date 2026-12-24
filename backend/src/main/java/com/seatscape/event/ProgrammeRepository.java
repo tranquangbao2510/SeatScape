@@ -6,16 +6,20 @@ import com.seatscape.event.ProgrammeController.NewSessions;
 import com.seatscape.event.ProgrammeController.SessionInfo;
 import com.seatscape.event.RowPrices.RowPrice;
 import com.seatscape.venue.SeatingPlan;
+import java.sql.Types;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,11 +50,17 @@ class ProgrammeRepository {
   private final JdbcClient jdbc;
   private final EventRepository events;
   private final JsonMapper json;
+  private final Duration away;
 
-  ProgrammeRepository(JdbcClient jdbc, EventRepository events, JsonMapper json) {
+  ProgrammeRepository(
+      JdbcClient jdbc,
+      EventRepository events,
+      JsonMapper json,
+      @Value("${seatscape.queue.away}") Duration away) {
     this.jdbc = jdbc;
     this.events = events;
     this.json = json;
+    this.away = away;
   }
 
   /**
@@ -71,15 +81,19 @@ class ProgrammeRepository {
       List<ManagedSession> sessions) {}
 
   /**
+   * @param saleOpensAt giờ mở bán đã hẹn, kể cả khi đã qua. {@code null} là bán ngay từ đầu
+   * @param isOpen đã tới giờ mở bán
    * @param prices giá đang niêm yết, giá chung của khu đứng trước giá riêng của các hàng
    * @param followsPlan giá đi theo sơ đồ sân, đổi sơ đồ là đổi theo
-   * @param hasBuyers đã có người giữ ghế hoặc đặt vé, nên không đổi giờ, đổi phòng hay xoá được
+   * @param hasBuyers đã có người giữ ghế hoặc đặt vé, nên chỉ còn đổi được giá
    */
   record ManagedSession(
       long id,
       String venueCode,
       String venueName,
       Instant startsAt,
+      Instant saleOpensAt,
+      boolean isOpen,
       List<Price> prices,
       boolean followsPlan,
       boolean hasBuyers) {}
@@ -108,7 +122,7 @@ class ProgrammeRepository {
             GROUP BY e.id
             ORDER BY next_starts_at NULLS LAST, e.id DESC
             """
-                .formatted(EventRepository.ON_SALE))
+                .formatted(EventRepository.UPCOMING))
         .query((rs, rowNum) ->
             new EventRow(
                 rs.getLong("id"),
@@ -149,7 +163,7 @@ class ProgrammeRepository {
             ORDER BY s.id, min(min(seats.id)) OVER (PARTITION BY s.id, seats.section),
                      length(seats.row_label), seats.row_label
             """
-                .formatted(EventRepository.ON_SALE))
+                .formatted(EventRepository.UPCOMING))
         .param("eventId", eventId)
         .query(rs -> {
           prices
@@ -160,14 +174,14 @@ class ProgrammeRepository {
         });
     return jdbc.sql(
             """
-            SELECT s.id, v.code, v.name, s.starts_at,
+            SELECT s.id, v.code, v.name, s.starts_at, s.sale_opens_at, %s AS is_open,
                    v.section_prices IS NOT NULL AND s.prices IS NULL AS follows_plan,
                    %s AS has_buyers
             FROM event_sessions s JOIN venues v ON v.id = s.venue_id
             WHERE s.event_id = :eventId AND %s
             ORDER BY s.starts_at, s.id
             """
-                .formatted(HAS_BUYERS, EventRepository.ON_SALE))
+                .formatted(EventRepository.ON_SALE, HAS_BUYERS, EventRepository.UPCOMING))
         .param("eventId", eventId)
         .query((rs, rowNum) ->
             new ManagedSession(
@@ -175,6 +189,8 @@ class ProgrammeRepository {
                 rs.getString("code"),
                 rs.getString("name"),
                 EventRepository.instant(rs, "starts_at"),
+                EventRepository.nullableInstant(rs, "sale_opens_at"),
+                rs.getBoolean("is_open"),
                 RowPrices.summarize(prices.getOrDefault(rs.getLong("id"), List.of())),
                 rs.getBoolean("follows_plan"),
                 rs.getBoolean("has_buyers")))
@@ -254,7 +270,7 @@ class ProgrammeRepository {
                 WHERE event_id = :id AND %s
                 ORDER BY starts_at
                 """
-                    .formatted(EventRepository.ON_SALE))
+                    .formatted(EventRepository.UPCOMING))
             .param("id", id)
             .query((rs, rowNum) ->
                 new Upcoming(
@@ -309,6 +325,8 @@ class ProgrammeRepository {
     if (duration.isEmpty()) return false;
 
     List<Instant> starts = request.startsAt().stream().map(this::toStart).sorted().toList();
+    Instant opensAt = toInstant(request.saleOpensAt());
+    requireUsableOpening(opensAt, starts.getFirst());
     long venueId = findVenue(request.venueCode());
     List<RowPrice> prices = resolve(venueId, request.prices());
     requireFree(venueId, starts, duration.get(), new Long[0]);
@@ -316,13 +334,15 @@ class ProgrammeRepository {
       long sessionId =
           jdbc.sql(
                   """
-                  INSERT INTO event_sessions (event_id, venue_id, starts_at, prices, managed_on_web)
-                  VALUES (:eventId, :venueId, :start, :prices::jsonb, true)
+                  INSERT INTO event_sessions
+                    (event_id, venue_id, starts_at, sale_opens_at, prices, managed_on_web)
+                  VALUES (:eventId, :venueId, :start, :opensAt, :prices::jsonb, true)
                   RETURNING id
                   """)
               .param("eventId", eventId)
               .param("venueId", venueId)
               .param("start", start.atOffset(ZoneOffset.UTC))
+              .param("opensAt", toParam(opensAt), Types.TIMESTAMP_WITH_TIMEZONE)
               .param("prices", toJson(request.prices()))
               .query(Long.class)
               .single();
@@ -332,8 +352,8 @@ class ProgrammeRepository {
   }
 
   /**
-   * Đổi giá thì lúc nào cũng được, ghế đang giữ và đã bán vẫn theo giá đã chốt. Đổi giờ hay đổi
-   * phòng thì phải chưa có ai giữ ghế hoặc đặt vé.
+   * Đổi giá thì lúc nào cũng được, ghế đang giữ và đã bán vẫn theo giá đã chốt. Đổi giờ diễn, giờ
+   * mở bán hay phòng thì phải chưa có ai giữ ghế hoặc đặt vé.
    *
    * @return {@code false} nếu không có suất này
    * @throws ProgrammeConflictException nếu không sửa được như vậy
@@ -347,26 +367,35 @@ class ProgrammeRepository {
     long venueId = findVenue(request.venueCode());
     List<RowPrice> prices = resolve(venueId, request.prices());
     boolean isNewRoom = venueId != session.venueId();
-    Instant start = request.startsAt().atZone(EventFile.VIETNAM).toInstant();
-    if (isNewRoom || !start.equals(session.startsAt())) {
-      if (session.hasBuyers()) {
-        throw new ProgrammeConflictException(
-            "Suất này đã có người giữ ghế hoặc đặt vé, chỉ đổi được giá.");
-      }
+    Instant start = toInstant(request.startsAt());
+    Instant opensAt = toInstant(request.saleOpensAt());
+    boolean isMoved = isNewRoom || !start.equals(session.startsAt());
+    boolean isNewOpening = !Objects.equals(opensAt, session.saleOpensAt());
+    if (session.hasBuyers() && (isMoved || isNewOpening)) {
+      throw new ProgrammeConflictException(
+          "Suất này đã có người giữ ghế hoặc đặt vé, chỉ đổi được giá.");
+    }
+    if (isNewOpening) requireUsableOpening(opensAt, start);
+    else requireOpensBefore(opensAt, start);
+    if (isMoved) {
       toStart(request.startsAt());
       requireFree(venueId, List.of(start), session.durationMinutes(), new Long[] {id});
       rememberDropped(id);
     }
     if (isNewRoom) deleteSeats(id);
+    // Đang bán mà hẹn lại giờ mở bán thì hàng chờ cũng bắt đầu lại.
+    if (isNewOpening && opensAt != null && session.isOpen()) deleteQueue(id);
+    if (opensAt == null && !session.isOpen()) dropAbsentees(id);
     jdbc.sql(
             """
             UPDATE event_sessions
-            SET venue_id = :venueId, starts_at = :start, prices = :prices::jsonb,
-                managed_on_web = true, revision = revision + 1
+            SET venue_id = :venueId, starts_at = :start, sale_opens_at = :opensAt,
+                prices = :prices::jsonb, managed_on_web = true, revision = revision + 1
             WHERE id = :id
             """)
         .param("venueId", venueId)
         .param("start", start.atOffset(ZoneOffset.UTC))
+        .param("opensAt", toParam(opensAt), Types.TIMESTAMP_WITH_TIMEZONE)
         .param("prices", toJson(request.prices()))
         .param("id", id)
         .update();
@@ -387,15 +416,20 @@ class ProgrammeRepository {
           "Suất này đã có người giữ ghế hoặc đặt vé nên không xoá được.");
     }
     rememberDropped(id);
-    // Hàng chờ trước, suất sau, cùng thứ tự khoá với lúc xếp hàng.
-    jdbc.sql("DELETE FROM queue_entries WHERE session_id = :id").param("id", id).update();
+    deleteQueue(id);
     deleteSeats(id);
     jdbc.sql("DELETE FROM event_sessions WHERE id = :id").param("id", id).update();
     return true;
   }
 
   private record Editable(
-      long venueId, Instant startsAt, int durationMinutes, boolean isOnSale, boolean hasBuyers) {}
+      long venueId,
+      Instant startsAt,
+      Instant saleOpensAt,
+      int durationMinutes,
+      boolean isUpcoming,
+      boolean isOpen,
+      boolean hasBuyers) {}
 
   /** Khoá luôn việc giữ ghế, để không ai kịp giữ ghế giữa lúc kiểm tra và lúc sửa. */
   private Optional<Editable> lockForChange(long id) {
@@ -404,22 +438,24 @@ class ProgrammeRepository {
     Optional<Editable> session =
         jdbc.sql(
                 """
-                SELECT s.venue_id, s.starts_at, e.duration_minutes, %s AS is_on_sale,
-                       %s AS has_buyers
+                SELECT s.venue_id, s.starts_at, s.sale_opens_at, e.duration_minutes,
+                       %s AS is_upcoming, %s AS is_open, %s AS has_buyers
                 FROM event_sessions s JOIN events e ON e.id = s.event_id
                 WHERE s.id = :id
                 """
-                    .formatted(EventRepository.ON_SALE, HAS_BUYERS))
+                    .formatted(EventRepository.UPCOMING, EventRepository.ON_SALE, HAS_BUYERS))
             .param("id", id)
             .query((rs, rowNum) ->
                 new Editable(
                     rs.getLong("venue_id"),
                     EventRepository.instant(rs, "starts_at"),
+                    EventRepository.nullableInstant(rs, "sale_opens_at"),
                     rs.getInt("duration_minutes"),
-                    rs.getBoolean("is_on_sale"),
+                    rs.getBoolean("is_upcoming"),
+                    rs.getBoolean("is_open"),
                     rs.getBoolean("has_buyers")))
             .optional();
-    if (session.isPresent() && !session.get().isOnSale()) {
+    if (session.isPresent() && !session.get().isUpcoming()) {
       throw new ProgrammeConflictException("Suất đã diễn hoặc đã huỷ thì không sửa được.");
     }
     return session;
@@ -431,6 +467,28 @@ class ProgrammeRepository {
 
   private void deleteSeats(long sessionId) {
     jdbc.sql("DELETE FROM session_seats WHERE session_id = :id").param("id", sessionId).update();
+  }
+
+  /** Phải gọi trước khi đụng tới dòng của suất, cùng thứ tự khoá với lúc xếp hàng. */
+  private void deleteQueue(long sessionId) {
+    jdbc.sql("DELETE FROM queue_entries WHERE session_id = :id").param("id", sessionId).update();
+  }
+
+  /**
+   * Bỏ hẹn giờ để bán ngay thì lúc này là lúc mở bán, ai đang vắng thì mất lá thăm. Suất không còn
+   * giờ mở bán nên {@link QueueRepository#join} không tự nhận ra được. Cũng phải gọi trước khi đụng
+   * tới dòng của suất.
+   */
+  private void dropAbsentees(long sessionId) {
+    jdbc.sql(
+            """
+            DELETE FROM queue_entries
+            WHERE session_id = :id
+              AND seen_at < statement_timestamp() - :awayMs * interval '1 millisecond'
+            """)
+        .param("id", sessionId)
+        .param("awayMs", away.toMillis())
+        .update();
   }
 
   /** Để lần khởi động sau, lịch trong file không mở lại suất ở chỗ cũ. */
@@ -448,15 +506,40 @@ class ProgrammeRepository {
   }
 
   private Instant toStart(LocalDateTime time) {
-    Instant start = time.atZone(EventFile.VIETNAM).toInstant();
-    Instant now = Instant.now();
-    if (!start.isAfter(now)) {
-      throw new IllegalArgumentException(WHEN.format(start) + " đã qua rồi.");
-    }
-    if (start.isAfter(now.plus(FARTHEST))) {
+    Instant start = toInstant(time);
+    requireFuture(start);
+    if (start.isAfter(Instant.now().plus(FARTHEST))) {
       throw new IllegalArgumentException("Chỉ tạo được suất trong vòng một năm tới.");
     }
     return start;
+  }
+
+  /**
+   * @param opensAt {@code null} là bán ngay
+   */
+  private static void requireUsableOpening(Instant opensAt, Instant start) {
+    if (opensAt != null) requireFuture(opensAt);
+    requireOpensBefore(opensAt, start);
+  }
+
+  private static void requireOpensBefore(Instant opensAt, Instant start) {
+    if (opensAt != null && !opensAt.isBefore(start)) {
+      throw new IllegalArgumentException("Giờ mở bán phải trước giờ diễn.");
+    }
+  }
+
+  private static void requireFuture(Instant time) {
+    if (!time.isAfter(Instant.now())) {
+      throw new IllegalArgumentException(WHEN.format(time) + " đã qua rồi.");
+    }
+  }
+
+  private static Instant toInstant(LocalDateTime time) {
+    return time == null ? null : time.atZone(EventFile.VIETNAM).toInstant();
+  }
+
+  private static OffsetDateTime toParam(Instant time) {
+    return time == null ? null : time.atOffset(ZoneOffset.UTC);
   }
 
   private long findVenue(String code) {

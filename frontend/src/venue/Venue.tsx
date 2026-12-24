@@ -16,7 +16,7 @@ import { SaleNotice } from '../event/SaleNotice'
 import { seatLink, type SeatLink } from '../event/seatLink'
 import { ShareButton } from '../event/ShareButton'
 import type { Sale } from '../event/useSale'
-import { formatMoney, formatPriceRange, formatWhen } from '../format'
+import { formatMoney, formatOpening, formatPriceRange, formatWhen } from '../format'
 import { hasWebGL } from './hasWebGL'
 import { SeatMap } from './map/SeatMap'
 import { loadViewMode, saveViewMode, type ViewMode } from './viewMode'
@@ -215,7 +215,7 @@ export function Venue({ layout, selectedIds, onSelect, sale, link = NO_LINK, stu
   const maxSeats = sale?.maxSeats ?? MAX_SELECTED_SEATS
 
   function whyNot(seat: Seat): string | null {
-    if (sale && !sale.onSale) return 'Suất này đã ngừng bán nên không chọn ghế được.'
+    if (sale?.hasEnded) return 'Suất này đã ngừng bán nên không chọn ghế được.'
     const status = sale?.taken.get(seat.id)
     if (status) return `${seatName(seat)}: ${TAKEN_SEATS[status].label}. Hãy chọn ghế khác.`
     if (selectedIds.length < maxSeats) return null
@@ -349,7 +349,7 @@ export function Venue({ layout, selectedIds, onSelect, sale, link = NO_LINK, stu
       : 'Bấm vào ghế để chọn. Kéo để xoay, lăn chuột để phóng to.'
   }
 
-  const isClosed = sale?.onSale === false
+  const isClosed = sale?.hasEnded ?? false
   const canPick = hoveredSeat && !isClosed && !sale?.taken.has(hoveredSeat.id)
   const sceneClass = isSeated ? ' is-seated' : canPick ? ' is-hovering' : ''
   const freeColor = tint === 'fabric' ? FABRIC_COLORS[layout.sections[0]!.seatType] : undefined
@@ -418,6 +418,9 @@ export function Venue({ layout, selectedIds, onSelect, sale, link = NO_LINK, stu
               </p>
             )}
             {isClosed && <p className="venue-closed">Suất này đã ngừng bán.</p>}
+            {sale?.session.opensAt && sale.opensAt !== null && (
+              <p className="venue-closed">Mở bán lúc {formatOpening(sale.session.opensAt)}</p>
+            )}
             {!canDraw3D && <p>Trình duyệt này không vẽ được 3D nên chỉ có sơ đồ.</p>}
           </div>
         </header>
@@ -438,7 +441,7 @@ export function Venue({ layout, selectedIds, onSelect, sale, link = NO_LINK, stu
             </button>
           </div>
         )}
-        {sale?.onSale && (
+        {sale && !isClosed && (
           <button type="button" onClick={() => advisorRef.current?.showModal()}>
             Tư vấn ghế
           </button>
@@ -596,7 +599,7 @@ export function Venue({ layout, selectedIds, onSelect, sale, link = NO_LINK, stu
           </>
         )}
       </footer>
-      {sale?.onSale && (
+      {sale && !isClosed && (
         <AdvisorDialog
           ref={advisorRef}
           sessionId={sale.session.id}

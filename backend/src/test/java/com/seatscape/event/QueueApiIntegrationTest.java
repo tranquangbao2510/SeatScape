@@ -31,7 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 class QueueApiIntegrationTest {
 
-  private static final Turn INSIDE = new Turn(true, 0);
+  private static final Turn INSIDE = new Turn(true, 0, null);
   private static final long TEN_MINUTES = 600_000;
 
   /** Máy chậm thì từ lúc vào tới lúc xem lại mất một lúc. */
@@ -98,16 +98,16 @@ class QueueApiIntegrationTest {
     allowInside(1);
 
     assertThat(join(an)).isEqualTo(INSIDE);
-    assertThat(join(binh)).isEqualTo(new Turn(false, 0));
-    assertThat(join(chi)).isEqualTo(new Turn(false, 1));
+    assertThat(join(binh)).isEqualTo(new Turn(false, 0, null));
+    assertThat(join(chi)).isEqualTo(new Turn(false, 1, null));
     // Hỏi lại thì vẫn đứng chỗ cũ.
-    assertThat(join(binh)).isEqualTo(new Turn(false, 0));
+    assertThat(join(binh)).isEqualTo(new Turn(false, 0, null));
 
     endVisit(an);
     // Có chỗ trống, nhưng chỗ đó là của người đứng trước.
-    assertThat(join(chi)).isEqualTo(new Turn(false, 1));
+    assertThat(join(chi)).isEqualTo(new Turn(false, 1, null));
     assertThat(join(binh)).isEqualTo(INSIDE);
-    assertThat(join(chi)).isEqualTo(new Turn(false, 0));
+    assertThat(join(chi)).isEqualTo(new Turn(false, 0, null));
   }
 
   @Test
@@ -127,7 +127,7 @@ class QueueApiIntegrationTest {
 
     assertMustQueue(availability(an));
     assertMustQueue(hold(an, 0));
-    assertThat(join(an)).isEqualTo(new Turn(false, 1));
+    assertThat(join(an)).isEqualTo(new Turn(false, 1, null));
     assertThat(join(binh)).isEqualTo(INSIDE);
   }
 
@@ -154,7 +154,7 @@ class QueueApiIntegrationTest {
     endVisit(an);
 
     // Vẫn chiếm một chỗ, nên người sau chưa vào được.
-    assertThat(join(binh)).isEqualTo(new Turn(false, 0));
+    assertThat(join(binh)).isEqualTo(new Turn(false, 0, null));
     assertThat(join(an)).isEqualTo(INSIDE);
     assertThat(availability(an)).hasStatusOk();
     assertThat(availability(an)).bodyJson().extractingPath("$.visitMsLeft").isNull();
@@ -188,7 +188,7 @@ class QueueApiIntegrationTest {
     assertThat(buy(an, 0)).hasStatusOk();
 
     assertThat(join(binh)).isEqualTo(INSIDE);
-    assertThat(join(an)).isEqualTo(new Turn(false, 0));
+    assertThat(join(an)).isEqualTo(new Turn(false, 0, null));
   }
 
   @Test
@@ -205,9 +205,9 @@ class QueueApiIntegrationTest {
         .param("binh", binh.getId())
         .update();
 
-    assertThat(join(chi)).isEqualTo(new Turn(false, 0));
-    assertThat(join(binh)).isEqualTo(new Turn(false, 0));
-    assertThat(join(chi)).isEqualTo(new Turn(false, 1));
+    assertThat(join(chi)).isEqualTo(new Turn(false, 0, null));
+    assertThat(join(binh)).isEqualTo(new Turn(false, 0, null));
+    assertThat(join(chi)).isEqualTo(new Turn(false, 1, null));
   }
 
   @Test
@@ -216,7 +216,7 @@ class QueueApiIntegrationTest {
     allowInside(1);
 
     assertThat(availability(an)).hasStatusOk();
-    assertThat(join(binh)).isEqualTo(new Turn(false, 0));
+    assertThat(join(binh)).isEqualTo(new Turn(false, 0, null));
     assertThat(queueOf(session)).extracting(AdminQueue::inside).isEqualTo(1);
   }
 
@@ -263,15 +263,15 @@ class QueueApiIntegrationTest {
     // Bớt lại thì không ai bị đuổi, chỉ là người mới chưa vào được.
     assertThat(change("{\"maxInside\": 1}", admin)).hasStatus(204);
     assertThat(availability(binh)).hasStatusOk();
-    assertThat(join(chi)).isEqualTo(new Turn(false, 0));
+    assertThat(join(chi)).isEqualTo(new Turn(false, 0, null));
 
     assertThat(change("{\"maxInside\": null}", admin)).hasStatus(204);
     assertThat(hold(chi, 0)).hasStatusOk();
 
     // Bật lại là hàng mới: người đang giữ ghế thì ở trong, còn lại xếp từ đầu.
     assertThat(change("{\"maxInside\": 1}", admin)).hasStatus(204);
-    assertThat(join(binh)).isEqualTo(new Turn(false, 0));
-    assertThat(join(an)).isEqualTo(new Turn(false, 1));
+    assertThat(join(binh)).isEqualTo(new Turn(false, 0, null));
+    assertThat(join(an)).isEqualTo(new Turn(false, 1, null));
   }
 
   @Test

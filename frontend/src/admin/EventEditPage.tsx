@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
-import { formatPriceRange, formatTime } from '../format'
+import { formatOpening, formatPriceRange, formatTime } from '../format'
 import { groupByDay } from '../event/events'
 import { LoadFailed } from '../LoadFailed'
 import { Loading } from '../Loading'
@@ -56,13 +56,16 @@ function EventEditor({ event }: { event: ManagedEvent }) {
         <section key={day}>
           <h3>{day}</h3>
           <ul className="link-rows">
-            {ofDay.map(({ id: sessionId, startsAt, venueName, prices }) => {
+            {ofDay.map(({ id: sessionId, startsAt, venueName, saleOpensAt, isOpen, prices }) => {
               const amounts = prices.map(({ price }) => price)
               return (
                 <li key={sessionId}>
                   <Link to={`/admin/events/${id}/sessions/${sessionId}`} className="session-row">
                     <strong>{formatTime(startsAt)}</strong>
                     <span>{venues.size > 1 && venueName}</span>
+                    {!isOpen && saleOpensAt && (
+                      <span className="sale-opening">Mở bán {formatOpening(saleOpensAt)}</span>
+                    )}
                     <span>{formatPriceRange(Math.min(...amounts), Math.max(...amounts))}</span>
                   </Link>
                 </li>

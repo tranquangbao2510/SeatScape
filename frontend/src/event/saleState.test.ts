@@ -5,6 +5,7 @@ import { receive, refuse, type SaleState } from './saleState'
 
 const FREE: Availability = {
   onSale: true,
+  opensInMs: null,
   layoutRevision: 1,
   sessionRevision: 0,
   maxSeats: 8,
@@ -22,6 +23,7 @@ const start = (selectedIds: number[]): SaleState => ({
   selectedIds,
   holdEndsAt: null,
   visitEndsAt: null,
+  opensAt: null,
   notice: null,
   unanswered: null,
 })
@@ -128,4 +130,23 @@ test('vừa giữ hết giờ thì nói phải chờ bao lâu, và không bỏ l
   const refused = refuse(start([1, 2]), error, [1, 2], nameOf)
   expect(refused.notice).toMatch(/^Bạn vừa giữ hết giờ G2 .* Sau 40 giây mới giữ lại được/)
   expect(refused.selectedIds).toEqual([1, 2])
+})
+
+test('tới giờ mở bán thì báo, còn suất bị huỷ lúc đang chờ thì không', () => {
+  const waiting: Availability = { ...FREE, onSale: false, opensInMs: 60_000 }
+  const state = answer(start([1]), waiting)
+  expect(state).toMatchObject({ opensAt: 60_000, notice: null })
+  expect(answer(state, { ...waiting, opensInMs: 56_200 }, 4000)).toBe(state)
+  expect(answer(state, FREE, 60_000)).toMatchObject({
+    opensAt: null,
+    notice: 'Đã mở bán, giữ ghế được rồi.',
+  })
+  expect(answer(state, { ...FREE, onSale: false }, 4000).notice).toBeNull()
+})
+
+test('bấm giữ khi chưa tới giờ mở bán thì nói đúng lý do, không bỏ lựa chọn', () => {
+  const early = new ApiError('/', 409, { opensInMs: 500 })
+  const refused = refuse(start([1]), early, [1], nameOf)
+  expect(refused.notice).toBe('Suất này chưa tới giờ mở bán.')
+  expect(refused.selectedIds).toEqual([1])
 })

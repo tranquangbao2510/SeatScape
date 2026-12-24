@@ -22,7 +22,7 @@ export function LoadFailed({ what, error, onRetry }: Props) {
     return (
       <main className="notice">
         <h1>Không tìm thấy {what}</h1>
-        <Link to="/">Xem các sự kiện đang mở bán</Link>
+        <Link to="/">Xem các sự kiện sắp diễn</Link>
       </main>
     )
   }

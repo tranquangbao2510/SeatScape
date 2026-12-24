@@ -5,7 +5,7 @@ import { ApiError } from '../api'
 import { BackLink } from '../BackLink'
 import { Countdown } from '../event/Countdown'
 import { fetchSession, type SessionData } from '../event/events'
-import { fetchAvailability, type Hold } from '../event/holds'
+import { fetchAvailability, hasEnded, type Hold } from '../event/holds'
 import { mustQueue } from '../event/queue'
 import { saveSelection } from '../event/savedSelection'
 import { Poster } from '../event/Poster'
@@ -68,7 +68,7 @@ export function CheckoutPage() {
   const { data } = checkout.value
   if (!data) return <NothingToPay sessionId={Number(id)} reason={NOT_HOLDING} />
   const { session, availability } = data
-  if (!availability.onSale) return <NothingToPay sessionId={session.id} reason={CLOSED} />
+  if (hasEnded(availability)) return <NothingToPay sessionId={session.id} reason={CLOSED} />
   return availability.myHold ? (
     <Checkout key={session.id} data={data} hold={availability.myHold} />
   ) : (
@@ -125,7 +125,7 @@ function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
         if (account === null || controller.signal.aborted) return
       }
       if (next === 'mustQueue') setEnded(LOST)
-      else if (!next.onSale) setEnded(CLOSED)
+      else if (hasEnded(next)) setEnded(CLOSED)
       else if (next.myHold?.seatIds.join() !== hold.seatIds.join()) setEnded(LOST)
       else setEndsAt(performance.now() + next.myHold.msLeft)
     }

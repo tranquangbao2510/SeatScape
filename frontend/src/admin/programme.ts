@@ -23,6 +23,10 @@ export type ManagedSession = {
   venueCode: string
   venueName: string
   startsAt: string
+  /** Giờ mở bán đã hẹn, kể cả khi đã qua. `null` là bán ngay từ đầu. */
+  saleOpensAt: string | null
+  /** Đã tới giờ mở bán. */
+  isOpen: boolean
   prices: Price[]
   /** Giá đi theo sơ đồ sân, đổi sơ đồ là đổi theo. */
   followsPlan: boolean
@@ -43,8 +47,13 @@ export type Room = {
   planPrices: Price[]
 }
 
-/** `prices` là `null` thì theo giá trong sơ đồ sân. Giờ là giờ Việt Nam, ví dụ "2027-01-02T19:30". */
-type SessionInfo = { venueCode: string; startsAt: string; prices: Price[] | null }
+/** `prices` là `null` thì theo giá trong sơ đồ sân. Giờ là giờ Việt Nam, ví dụ "2027-01-02T19:30", `saleOpensAt` là `null` thì bán ngay. */
+type SessionInfo = {
+  venueCode: string
+  startsAt: string
+  saleOpensAt: string | null
+  prices: Price[] | null
+}
 type NewSessions = Omit<SessionInfo, 'startsAt'> & { startsAt: string[] }
 
 const EVENTS = '/api/admin/events'

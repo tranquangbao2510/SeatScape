@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router'
 import type { CameFrom } from '../cameFrom'
-import { formatMoney, formatTime } from '../format'
+import { formatMoney, formatOpening, formatTime } from '../format'
 import { LoadFailed } from '../LoadFailed'
 import { Loading } from '../Loading'
 import { useLoaded } from '../useLoaded'
@@ -23,6 +23,7 @@ export function EventPage() {
   }
   const { title, type, description, durationMinutes, sessions } = event.value
   const venues = [...new Set(sessions.map(({ venueName }) => venueName))]
+  const openings = [...new Set(sessions.map(({ opensAt }) => opensAt))]
   const cameFrom: CameFrom = { from: `/events/${event.value.id}`, isPrevious: true }
   return (
     <main>
@@ -41,7 +42,10 @@ export function EventPage() {
       </div>
       <div className="page event-times">
         <h2>Chọn suất</h2>
-        {sessions.length === 0 && <p>Hiện không có suất nào mở bán.</p>}
+        {sessions.length === 0 && <p>Hiện không có suất nào.</p>}
+        {openings.length === 1 && openings[0] && (
+          <p className="sale-opening">Mở bán lúc {formatOpening(openings[0])}</p>
+        )}
         {groupByDay(sessions).map(([day, ofDay]) => (
           <section key={day}>
             <h3>{day}</h3>
@@ -53,6 +57,7 @@ export function EventPage() {
                   cameFrom={cameFrom}
                   // Suất nào cũng ở một chỗ thì đã nói ở đầu trang rồi.
                   showsVenue={venues.length > 1}
+                  showsOpening={openings.length > 1}
                 />
               ))}
             </ul>
@@ -63,10 +68,15 @@ export function EventPage() {
   )
 }
 
-type ItemProps = { session: SessionSummary; cameFrom: CameFrom; showsVenue: boolean }
+type ItemProps = {
+  session: SessionSummary
+  cameFrom: CameFrom
+  showsVenue: boolean
+  showsOpening: boolean
+}
 
-function SessionItem({ session, cameFrom, showsVenue }: ItemProps) {
-  const { id, startsAt, venueName, minPrice, availableSeats } = session
+function SessionItem({ session, cameFrom, showsVenue, showsOpening }: ItemProps) {
+  const { id, startsAt, venueName, minPrice, availableSeats, opensAt } = session
   const isFull = availableSeats === 0
   return (
     <li>
@@ -77,6 +87,9 @@ function SessionItem({ session, cameFrom, showsVenue }: ItemProps) {
         {isFull ? <span>Hết ghế</span> : <span>Từ {formatMoney(minPrice)}</span>}
         {!isFull && availableSeats < FEW_SEATS && (
           <span className="is-few">còn {availableSeats} ghế</span>
+        )}
+        {showsOpening && opensAt && (
+          <span className="sale-opening">Mở bán {formatOpening(opensAt)}</span>
         )}
       </Link>
     </li>

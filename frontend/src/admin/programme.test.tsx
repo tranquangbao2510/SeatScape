@@ -41,6 +41,8 @@ beforeEach(() => {
         venueCode: 'cinema',
         venueName: 'Rạp thử',
         startsAt: '2099-01-02T12:30:00Z',
+        saleOpensAt: null,
+        isOpen: true,
         prices: [
           { section: 'MAIN', rows: [], price: 50_000 },
           { section: 'MAIN', rows: ['B', 'C'], price: 70_000 },
@@ -125,6 +127,7 @@ test('thêm nhiều suất một lúc, giá lấy sẵn từ suất đã có', a
       body: {
         venueCode: 'cinema',
         startsAt: ['2099-01-02T10:00', '2099-01-02T19:30', '2099-01-04T10:00', '2099-01-04T19:30'],
+        saleOpensAt: null,
         prices: [
           { section: 'MAIN', rows: [], price: 50_000 },
           { section: 'MAIN', rows: ['B', 'C'], price: 70_000 },
@@ -154,6 +157,7 @@ test('sân tự chỉnh thì theo giá của sơ đồ, bỏ tick mới đặt g
     body: {
       venueCode: 'yard',
       startsAt: '2099-01-02T19:30',
+      saleOpensAt: null,
       prices: [{ section: 'VIP', rows: [], price: 10_000 }],
     },
   })
@@ -186,6 +190,48 @@ test('đã có người mua thì chỉ sửa được giá, không xoá được
     startsAt: '2099-01-02T19:30',
     prices: [{ section: 'MAIN', rows: [], price: 60_000 }],
   })
+})
+
+test('hẹn giờ mở bán: thiếu hay sai thì nhắc, suất thêm sau lấy sẵn giờ đã hẹn', async () => {
+  openPage('/admin/events/3/sessions/new')
+  await screen.findByRole('heading', { name: 'Thêm suất' })
+  type('Từ ngày', '2099-01-05')
+  type(/^Giờ diễn/, '19:30')
+  fireEvent.click(screen.getByRole('checkbox', { name: /^Hẹn giờ mở bán/ }))
+  press('Thêm 1 suất')
+  expect(screen.getByText('Nhập một giờ, ví dụ 10:00.')).toBeVisible()
+  expect(screen.getByLabelText('Giờ mở bán')).toHaveFocus()
+  type('Ngày mở bán', '2099-01-05')
+  type('Giờ mở bán', '19:30')
+  press('Thêm 1 suất')
+  expect(screen.getByText('Giờ mở bán phải trước giờ diễn.')).toBeVisible()
+  type('Ngày mở bán', '2020-01-05')
+  press('Thêm 1 suất')
+  expect(screen.getByText(/^Giờ này đã qua rồi/)).toBeVisible()
+  type('Ngày mở bán', '2099-01-03')
+  type('Giờ mở bán', '10h')
+  event.sessions[0]!.saleOpensAt = '2099-01-01T03:00:00Z'
+  event.sessions[0]!.isOpen = false
+  press('Thêm 1 suất')
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]!.body).toMatchObject({ saleOpensAt: '2099-01-03T10:00' })
+
+  expect(await screen.findByText(/^Mở bán 10:00, Thứ Năm/)).toBeVisible()
+  fireEvent.click(screen.getByRole('link', { name: 'Thêm suất' }))
+  await screen.findByRole('heading', { name: 'Thêm suất' })
+  expect(screen.getByLabelText('Ngày mở bán')).toHaveValue('2099-01-01')
+  expect(screen.getByLabelText('Giờ mở bán')).toHaveValue('10:00')
+})
+
+test('giờ mở bán đã qua thì vẫn sửa giá được, và gửi lại đúng giờ cũ', async () => {
+  Object.assign(event.sessions[0]!, { saleOpensAt: '2020-01-01T03:00:00Z', hasBuyers: true })
+  openPage('/admin/events/3/sessions/8')
+  await screen.findByRole('heading', { name: 'Sửa suất' })
+  expect(screen.getByLabelText('Ngày mở bán')).toBeDisabled()
+  type('Cả phòng (đồng)', '60000')
+  press('Lưu suất')
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]!.body).toMatchObject({ saleOpensAt: '2020-01-01T10:00' })
 })
 
 test('xoá suất thì về trang sự kiện, không còn suất đó', async () => {

@@ -15,7 +15,7 @@ import { seatCode } from '../venue/seatSelection'
 import type { TakenStatus } from '../venue/takenSeats'
 import type { SessionData } from './events'
 import { saveHeldSession } from './heldSessions'
-import { fetchAvailability, holdSeats, releaseSeats, type Availability } from './holds'
+import { fetchAvailability, hasEnded, holdSeats, releaseSeats, type Availability } from './holds'
 import { mustQueue } from './queue'
 import { loadSelection, saveSelection } from './savedSelection'
 import { isHoldingSelection, receive, refuse, type SaleState } from './saleState'
@@ -85,6 +85,7 @@ export function useSale(
         selectedIds: saved.slice(0, first.maxSeats),
         holdEndsAt: null,
         visitEndsAt: null,
+        opensAt: null,
         notice: firstNotice,
         unanswered: null,
       },
@@ -93,7 +94,7 @@ export function useSale(
       nameOf,
     )
   })
-  const { availability, selectedIds, holdEndsAt, visitEndsAt, notice } = state
+  const { availability, selectedIds, holdEndsAt, visitEndsAt, opensAt, notice } = state
   const [isSending, setIsSending] = useState(false)
   const [isStale, setIsStale] = useState(false)
 
@@ -112,8 +113,8 @@ export function useSale(
   const goOut = (isLoggedOut = false) =>
     onOut(!isLoggedOut && (holdEndsAt !== null || hadVisitRef.current))
   const goOutLater = useEffectEvent(goOut)
-  /** Không giữ ghế thì ở lại tới hết lượt, đang giữ thì tới hết giờ giữ. */
-  const staysUntil = holdEndsAt ?? visitEndsAt
+  /** Lúc nào thì tình trạng chắc chắn đổi: hết giờ giữ, không giữ thì hết lượt, hoặc tới giờ mở bán. */
+  const changesAt = holdEndsAt ?? visitEndsAt ?? opensAt
 
   useEffect(() => {
     // Đang giữ hay bỏ giữ thì không hỏi: câu trả lời cũ về sau sẽ đè lên kết quả mới.
@@ -124,11 +125,11 @@ export function useSale(
     let missed = 0
 
     const askLater = () => {
-      const untilExpiry = staysUntil === null ? Infinity : staysUntil - performance.now()
-      // Hết giờ thì hỏi ngay, không chờ tới lượt.
+      const untilChange = changesAt === null ? Infinity : changesAt - performance.now()
+      // Tới giờ thì hỏi ngay, không chờ tới lượt.
       timer = window.setTimeout(
         ask,
-        untilExpiry > 0 ? Math.min(ASK_EVERY_MS, untilExpiry) : ASK_EVERY_MS,
+        untilChange > 0 ? Math.min(ASK_EVERY_MS, untilChange) : ASK_EVERY_MS,
       )
     }
     const ask = async () => {
@@ -170,7 +171,7 @@ export function useSale(
       window.clearTimeout(timer)
       document.removeEventListener('visibilitychange', ask)
     }
-  }, [session.id, isSending, holdEndsAt, staysUntil, refreshAccount])
+  }, [session.id, isSending, holdEndsAt, changesAt, refreshAccount])
 
   /** Rời trang rồi thì câu trả lời về muộn không được đụng tới trang khác hay tài khoản. */
   const leftRef = useRef<AbortController>(null)
@@ -229,7 +230,12 @@ export function useSale(
   return {
     session,
     prices,
+    /** Giữ ghế được ngay lúc này. */
     onSale: availability.onSale,
+    /** Đã diễn hoặc đã huỷ, không phải là chưa mở bán. */
+    hasEnded: hasEnded(availability),
+    /** Mở bán lúc nào, theo `performance.now()`. `null` nếu không còn phải chờ. */
+    opensAt,
     /** Ban tổ chức đã đổi sơ đồ, giá hoặc giờ diễn sau khi trang này tải xong. */
     isOutdated:
       availability.layoutRevision > layout.revision ||

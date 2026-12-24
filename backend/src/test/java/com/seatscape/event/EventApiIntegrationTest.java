@@ -71,7 +71,7 @@ class EventApiIntegrationTest {
 
   @Test
   void sampleDataHasAFilmAndAConcert() {
-    assertThat(events.findOnSale())
+    assertThat(events.findUpcoming())
         .extracting(EventRepository.EventSummary::type)
         .contains(EventType.MOVIE, EventType.CONCERT);
   }
@@ -86,12 +86,13 @@ class EventApiIntegrationTest {
         .update();
 
     var event =
-        events.findOnSale().stream().filter(e -> e.id() == eventId).findFirst().orElseThrow();
+        events.findUpcoming().stream().filter(e -> e.id() == eventId).findFirst().orElseThrow();
     Instant first = tomorrow.plus(Duration.ofMinutes(3 * 60 + 15));
     assertThat(event.title()).isEqualTo("Phim thử");
     assertThat(event.sessions())
         .containsExactly(
-            new Showing(first, 50_000), new Showing(first.plus(Duration.ofDays(1)), 40_000));
+            new Showing(first, 50_000, null),
+            new Showing(first.plus(Duration.ofDays(1)), 40_000, null));
 
     var body = assertThat(mvc.get().uri("/api/events")).hasStatusOk().bodyJson();
     body.extractingPath("$[?(@.id == %d)].sessions[0].startsAt".formatted(eventId))
@@ -101,7 +102,7 @@ class EventApiIntegrationTest {
 
   @Test
   void theEventWithTheNextSessionComesFirst() {
-    assertThat(events.findOnSale())
+    assertThat(events.findUpcoming())
         .extracting(event -> event.sessions().getFirst().startsAt())
         .isSorted();
   }
@@ -159,7 +160,7 @@ class EventApiIntegrationTest {
         .update();
 
     assertThat(events.findById(eventId).orElseThrow().sessions()).isEmpty();
-    assertThat(events.findOnSale()).noneMatch(event -> event.id() == eventId);
+    assertThat(events.findUpcoming()).noneMatch(event -> event.id() == eventId);
     for (long id : sessionIds) {
       assertThat(events.findSession(id).orElseThrow().onSale()).isFalse();
     }

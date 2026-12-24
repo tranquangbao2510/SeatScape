@@ -498,7 +498,7 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 
 **Đếm số người ở trong sau khi đã khoá dòng của suất, bằng một câu riêng.** Đếm cùng câu với khoá thì PostgreSQL vẫn dùng dữ liệu lúc chưa khoá, và hai người cùng thấy còn một chỗ. Người còn đứng xa thì không cần khoá, nên hàng dài không làm nghẽn.
 
-**Tới trước vào trước,** giống [Cloudflare Waiting Room](https://developers.cloudflare.com/waiting-room/about) khi để mặc định. Bốc thăm người tới trước giờ mở bán thì công bằng hơn với người mạng chậm, nhưng app chưa có giờ mở bán.
+**Tới trước vào trước,** giống [Cloudflare Waiting Room](https://developers.cloudflare.com/waiting-room/about) khi để mặc định. Bốc thăm người tới trước giờ mở bán thì công bằng hơn với người mạng chậm, nhưng lúc đó app chưa có giờ mở bán. Từ 25/12 thì đã có, xem mục "giờ mở bán" ở cuối.
 
 **Đang giữ ghế cũng tính là ở trong.** Nhờ vậy hết 10 phút chọn mà đã giữ ghế thì vẫn trả tiền được. Lâu nhất là 20 phút: giữ ghế vào giây cuối rồi giữ hết 10 phút.
 
@@ -607,3 +607,31 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 **Làm xong cả bài mới lưu câu trả lời.** Ai dừng giữa chừng là rút lại đồng ý, nên app chỉ đếm là có một lần bỏ dở.
 
 **Không hiện đồng hồ và không báo làm sai.** Thấy đồng hồ thì người ta vội, được báo sai thì rút kinh nghiệm cho việc sau, cả hai đều làm lệch kết quả.
+
+## 25/12/2026, giờ mở bán
+
+**Chặn theo giờ của database, trình duyệt chỉ nhận còn bao nhiêu mili giây.** Đồng hồ máy khách sai hay bị chỉnh thì cũng không giữ được ghế sớm. Đồng hồ đếm ngược chỉ để xem, đếm xong thì hỏi lại backend.
+
+**Không có việc chạy nền nào "mở bán".** Suất mở hay chưa được tính ngay lúc hỏi, bằng cách so `sale_opens_at` với giờ hiện tại. Backend tắt đúng lúc mở bán, bật lại là đang bán.
+
+**Được xếp hàng trước giờ mở bán, và tới giờ thì bốc thăm.** Có ba cách:
+
+| Cách | Vì sao |
+|---|---|
+| Không cho xếp hàng trước | Không chọn. Đúng giờ mọi người cùng bấm, ai mạng nhanh hoặc dùng bot thì đứng đầu. Đó chính là cảnh hàng chờ sinh ra để tránh |
+| Cho xếp trước, tới trước đứng trước | Không chọn. Người ta phải mở trang từ nhiều giờ, nhiều ngày trước, bot thì làm việc đó dễ nhất |
+| Cho xếp trước, tới giờ bốc thăm | Chọn. Ai có mặt lúc mở bán thì cơ hội như nhau, ai tới sau giờ mở bán thì xếp tiếp ở cuối |
+
+[Queue-it](https://queue-it.com/blog/first-in-first-out-randomization/) cũng làm vậy. Cái giá: người mở trang sớm nhất không được lợi gì, nên trang chờ nói rõ là vào sớm hay muộn đều như nhau. Một người nhiều tài khoản thì vẫn có nhiều lá thăm.
+
+**Phải còn mở trang lúc mở bán thì lá thăm mới tính.** Ai vắng quá 2 phút tính tới giờ mở bán thì khi quay lại phải xếp ở cuối. Không có luật này thì ghé qua một lần từ tuần trước cũng được đứng trước người đang chờ. Quản trị bỏ hẹn để bán ngay thì cũng tính như vậy, lấy lúc bấm lưu làm giờ mở bán.
+
+**Bốc thăm lúc vào hàng chứ không phải đúng giờ mở bán.** Mỗi người nhận một số âm ngẫu nhiên, và không ai biết số của mình trước giờ mở bán. Kết quả giống bốc chung một lần, mà không phải sửa hàng nghìn dòng vào đúng giây đông nhất.
+
+**Suất không có hàng chờ thì trước giờ mở bán vẫn xem được phòng, chọn sẵn ghế và nhờ tư vấn.** Xem trước 3D là điểm mạnh của app, và người đã chọn sẵn thì tới giờ chỉ việc bấm. Suất có hàng chờ thì chưa ai được xem ghế, giống lúc đang bán.
+
+**Chưa mở bán trả 409, đã ngừng bán trả 410.** Một bên chờ là được, một bên thì không bao giờ nữa.
+
+**Suất chưa mở bán vẫn hiện ở trang chủ và trong bộ lọc, kèm giờ mở bán.** Giấu đi thì khách không biết mà chờ. Vì vậy tiêu đề trang chủ đổi từ "Đang mở bán" thành "Sự kiện sắp diễn".
+
+**Đã có người giữ ghế hoặc đặt vé thì không đổi giờ mở bán.** Không thì có người đã mua xong mà suất lại thành chưa mở bán. Chưa có ai thì dời được, và hàng chờ của suất đó làm lại từ đầu.

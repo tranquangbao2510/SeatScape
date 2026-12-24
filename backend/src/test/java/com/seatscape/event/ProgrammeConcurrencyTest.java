@@ -66,7 +66,7 @@ class ProgrammeConcurrencyTest {
               !isRejected(() -> {
                 if (isMoving) {
                   programme.changeSession(
-                      session, new SessionInfo("cinema-01", start.plusHours(2), PRICES));
+                      session, new SessionInfo("cinema-01", start.plusHours(2), null, PRICES));
                 } else {
                   programme.deleteSession(session);
                 }
@@ -94,8 +94,37 @@ class ProgrammeConcurrencyTest {
     }
   }
 
+  /** Hẹn giờ mở bán đúng lúc có người giữ ghế: chưa mở bán thì không ai được giữ ghế. */
+  @Test
+  void nobodyHoldsASeatOnceTheOpeningIsPostponed() throws Exception {
+    long event = createEvent();
+    for (int round = 0; round < 20; round++) {
+      LocalDateTime start = DAY.plusDays(30 + round).atTime(10, 0);
+      add(event, start);
+      long session = events.findById(event).orElseThrow().sessions().getLast().id();
+      long seat = events.findPrices(session).getFirst().seatId();
+      long buyer = createUser("cho-%d@example.com".formatted(round));
+      var postponed = new SessionInfo("cinema-01", start, start.minusDays(1), PRICES);
+
+      List<Boolean> results =
+          Crowd.race(
+              List.of(
+                  () -> !isRejected(() -> programme.changeSession(session, postponed)),
+                  () -> {
+                    try {
+                      return holds.hold(session, buyer, Set.of(seat)).isPresent();
+                    } catch (NotOpenYetException e) {
+                      return false;
+                    }
+                  }));
+
+      assertThat(results).containsOnlyOnce(true);
+      assertThat(events.findSession(session).orElseThrow().onSale()).isEqualTo(results.get(1));
+    }
+  }
+
   private void add(long event, LocalDateTime start) {
-    programme.addSessions(event, new NewSessions("cinema-01", List.of(start), PRICES));
+    programme.addSessions(event, new NewSessions("cinema-01", List.of(start), null, PRICES));
   }
 
   private static boolean isRejected(Runnable edit) {

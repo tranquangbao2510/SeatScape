@@ -32,7 +32,8 @@ class AdvisorService {
     return holds
         .findAvailability(sessionId, userId)
         .map(availability -> {
-          if (!availability.onSale()) throw new NotOnSaleException();
+          // Chưa mở bán vẫn tư vấn, để người mua chọn sẵn ghế rồi tới giờ chỉ việc giữ.
+          if (availability.hasEnded()) throw new NotOnSaleException();
           check(wishes, availability);
           Set<Long> unavailable = new HashSet<>(availability.held());
           unavailable.addAll(availability.sold());

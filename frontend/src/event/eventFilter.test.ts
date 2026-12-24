@@ -12,7 +12,7 @@ const event = (
   type,
   description: '',
   durationMinutes: 90,
-  sessions: sessions.map(([startsAt, minPrice]) => ({ startsAt, minPrice })),
+  sessions: sessions.map(([startsAt, minPrice]) => ({ startsAt, minPrice, opensAt: null })),
 })
 
 const EVENTS = [

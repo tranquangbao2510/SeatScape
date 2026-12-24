@@ -38,6 +38,7 @@ beforeEach(() => {
   vi.mocked(hasWebGL).mockReturnValue(true)
   availability = {
     onSale: true,
+    opensInMs: null,
     layoutRevision: 1,
     sessionRevision: 0,
     maxSeats: 3,

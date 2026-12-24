@@ -30,6 +30,7 @@ Có hai kiểu khu ghế:
 - **Tạo sự kiện:** điền tên, loại, thời lượng, vài câu giới thiệu. Chưa có suất nào thì khách chưa thấy.
 - **Thêm suất:** chọn phòng, từ ngày nào tới ngày nào, vào các thứ nào, những giờ nào. Mỗi lần nhiều nhất 60 suất, trong vòng một năm tới.
 - **Giá vé:** một giá cho mỗi khu, thêm "giá riêng cho vài hàng" nếu cần. Sân Bến Gió thì mặc định theo giá trong sơ đồ sân, bỏ tick để đặt giá riêng cho suất đó.
+- **Giờ mở bán:** tick "Hẹn giờ mở bán" rồi chọn ngày, giờ. Không tick là bán ngay. Trước giờ đó khách vẫn thấy suất, xem được ghế và đồng hồ đếm ngược, nhưng chưa giữ được. Thêm nhiều suất một lần thì cả loạt chung một giờ mở bán.
 - **Sửa, xoá suất:** bấm vào suất. Đã có người giữ ghế hoặc đặt vé thì chỉ đổi được giá, và ghế đang giữ hay đã bán vẫn theo giá cũ.
 
 Sự kiện và suất mẫu cũng sửa được ở đây. Cái gì đã sửa trên web thì file ở mục dưới không ghi đè lên nữa.
@@ -51,6 +52,8 @@ Sửa `seatscape.hold` trong `backend/src/main/resources/application.yml` rồi 
 ## Bật hàng chờ lúc mở bán
 
 Đăng nhập bằng tài khoản quản trị, vào "Trang quản trị", "Hàng chờ". Tick vào suất muốn bật, sửa số người được vào cùng lúc rồi bấm "Lưu". Muốn xem thử thì đặt là 1, rồi mở suất đó bằng hai tài khoản ở hai trình duyệt khác nhau. Người vào sau sẽ phải chờ.
+
+Suất có hẹn giờ mở bán thì khách xếp hàng được từ trước. Tới giờ, ai đang mở trang thì được bốc thăm số thứ tự, ai tới sau giờ đó thì xếp tiếp phía sau. Dời giờ mở bán của suất đang bán sang lúc khác thì hàng chờ của suất đó làm lại từ đầu.
 
 Tới lượt thì được chọn ghế bao lâu nằm ở `seatscape.queue.stay` trong `backend/src/main/resources/application.yml`. `away` là im lặng bao lâu thì coi như đi vắng. Sửa xong thì tắt và bật lại backend.
 

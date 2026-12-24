@@ -14,6 +14,8 @@ type AdminSession = {
   venueName: string
   startsAt: string
   status: 'ON_SALE' | 'CANCELLED'
+  /** Giờ mở bán. `null` nếu không còn phải chờ. */
+  opensAt: string | null
   availableSeats: number
   heldSeats: number
   soldSeats: number
@@ -42,8 +44,9 @@ export function AdminPage() {
     return <LoadFailed what="trang quản trị" error={data.error} onRetry={retry} />
   }
   const { sessions, orders, venues, loadedAt } = data.value
-  const statusOf = ({ status, startsAt }: AdminSession) => {
+  const statusOf = ({ status, startsAt, opensAt }: AdminSession) => {
     if (status === 'CANCELLED') return 'Đã huỷ'
+    if (opensAt) return 'Chưa mở bán'
     return Date.parse(startsAt) <= loadedAt ? 'Đã diễn' : ON_SALE
   }
   return (
