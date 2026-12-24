@@ -33,12 +33,15 @@ class SalesStatsRepository {
        AND (:when::text IS NULL OR (:when = 'UPCOMING') = (s.starts_at > now())))
       """;
 
-  /** Đếm trên các dòng {@code seat} của view {@code session_seat_states}. */
+  /**
+   * Đếm trên các dòng {@code seat} của view {@code session_seat_states}. Doanh thu là tiền thật
+   * thu, nên phải trừ phần đã giảm, ghi ở {@code ticket}.
+   */
   private static final String SALES =
       """
       count(*) AS seats,
       count(*) FILTER (WHERE seat.status = 'SOLD') AS sold,
-      coalesce(sum(seat.price) FILTER (WHERE seat.status = 'SOLD'), 0) AS revenue
+      coalesce(sum(seat.price - coalesce(ticket.discount, 0)) FILTER (WHERE seat.status = 'SOLD'), 0) AS revenue
       """;
 
   private final JdbcClient jdbc;
@@ -123,6 +126,8 @@ class SalesStatsRepository {
             JOIN events e ON e.id = s.event_id
             JOIN venues v ON v.id = s.venue_id
             JOIN session_seat_states seat ON seat.session_id = s.id
+            LEFT JOIN tickets ticket ON ticket.session_id = s.id
+              AND ticket.seat_id = seat.seat_id AND ticket.status = 'VALID'
             WHERE %s
             GROUP BY s.id, e.title, v.name
             ORDER BY s.starts_at, s.id
@@ -150,6 +155,8 @@ class SalesStatsRepository {
             FROM event_sessions s
             JOIN venues v ON v.id = s.venue_id
             JOIN session_seat_states seat ON seat.session_id = s.id
+            LEFT JOIN tickets ticket ON ticket.session_id = s.id
+              AND ticket.seat_id = seat.seat_id AND ticket.status = 'VALID'
             JOIN seats ON seats.id = seat.seat_id
             WHERE %s
             GROUP BY v.id, seats.section

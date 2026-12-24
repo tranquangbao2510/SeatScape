@@ -100,6 +100,8 @@ let layout: VenueLayout
 let availability: Availability | null
 let adminStatus: number
 let orders: OrderWithTickets[] | null
+/** Vì sao mã giảm giá không dùng được, `null` là dùng được và giảm 20.000 đồng. */
+let discountProblem: string | null
 /** Các lần trả tiền tiếp theo không nhận được câu trả lời. */
 let isPaymentCutOff: boolean
 /** AI hiểu câu nói ra sao. Số là mã lỗi, `null` là AI đang tắt. */
@@ -123,6 +125,7 @@ beforeEach(() => {
   availability = ALL_FREE
   adminStatus = 200
   orders = []
+  discountProblem = null
   isPaymentCutOff = false
   parsed = null
   advice = { options: [BEST_OPTION, CHEAP_OPTION], problem: null }
@@ -208,6 +211,12 @@ beforeEach(() => {
         case '/api/sessions/1/recommendations':
           await searchGate
           return advice ? Response.json(advice) : new Response(null, { status: 410 })
+        case '/api/sessions/1/discount': {
+          if (discountProblem) return Response.json({ discountProblem }, { status: 422 })
+          const { code } = JSON.parse(init!.body as string) as { code: string }
+          const total = availability!.myHold!.total - 20_000
+          return Response.json({ code: code.trim().toUpperCase(), discount: 20_000, total })
+        }
         case '/api/orders/me':
           if (!orders) return new Response(null, { status: 502 })
           return Response.json(orders.map(({ order }) => order))
@@ -245,13 +254,18 @@ beforeEach(() => {
 type PaymentBody = {
   seatIds: number[]
   total: number
+  discountCode?: string | null
   idempotencyKey: string
   simulatedPayment: 'SUCCESS' | 'DECLINED' | 'TIMED_OUT'
 }
 
-function payFor({ seatIds, total, simulatedPayment }: PaymentBody): Response {
+function payFor(body: PaymentBody): Response {
+  const { seatIds, total, discountCode, simulatedPayment } = body
   const hold = availability!.myHold
   if (hold?.seatIds.join() !== seatIds.join()) return Response.json({}, { status: 409 })
+  if (discountCode && discountProblem) {
+    return Response.json({ discountProblem }, { status: 422 })
+  }
   const status: Order['status'] = (
     { SUCCESS: 'PAID', DECLINED: 'FAILED', TIMED_OUT: 'EXPIRED' } as const
   )[simulatedPayment]
@@ -266,6 +280,9 @@ function payFor({ seatIds, total, simulatedPayment }: PaymentBody): Response {
       id: orders!.length + 1,
       email: 'an@example.com',
       status,
+      originalTotal: hold.total,
+      discount: hold.total - total,
+      discountCode: discountCode ?? null,
       total,
       createdAt: SESSION.startsAt,
       seats,
@@ -276,6 +293,7 @@ function payFor({ seatIds, total, simulatedPayment }: PaymentBody): Response {
             id: seat.id,
             seat,
             price: 50_000,
+            discount: (hold.total - total) / seats.length,
             qrToken: `ma-${seat.id}`,
             usedAt: null,
           }))
@@ -597,6 +615,95 @@ describe('trả tiền', () => {
     await router.navigate('/sessions/1')
     await screen.findByRole('grid')
     expect(screen.queryByText(/người khác lấy/)).not.toBeInTheDocument()
+  })
+
+  const enterCode = async (code: string) => {
+    fireEvent.change(await screen.findByLabelText('Mã giảm giá'), { target: { value: code } })
+  }
+
+  test('dùng mã giảm giá thì trả đúng số tiền sau khi giảm, vé và đơn ghi rõ', async () => {
+    openPage('/sessions/1/checkout')
+    await enterCode(' bot20k ')
+    fireEvent.click(button('Áp dụng'))
+    expect(await screen.findByRole('row', { name: /^Giảm giá −20\.000/ })).toBeInTheDocument()
+    expect(screen.getByLabelText('Mã giảm giá')).toHaveValue('BOT20K')
+    expect(screen.getByText(/^Tổng cộng/)).toHaveTextContent(/80\.000/)
+
+    fireEvent.click(await payButton())
+    expect(await screen.findByText(/^Đơn số 1/)).toHaveTextContent(
+      /tổng cộng 80\.000\s₫, đã giảm 20\.000\s₫ nhờ mã BOT20K/,
+    )
+    expect(screen.getByText(/^Vé số 1/)).toHaveTextContent(/40\.000/)
+    expect(payments()).toMatchObject([{ total: 80_000, discountCode: 'BOT20K' }])
+  })
+
+  test('bỏ mã thì về giá cũ, chưa bấm áp dụng thì nhắc chứ không trả đủ tiền', async () => {
+    openPage('/sessions/1/checkout')
+    await enterCode('BOT20K')
+    fireEvent.click(await payButton())
+    expect(await screen.findByText(/^Mã giảm giá chưa được áp dụng/)).toBeInTheDocument()
+    expect(payments()).toEqual([])
+
+    fireEvent.click(button('Áp dụng'))
+    await screen.findByRole('row', { name: /^Giảm giá/ })
+    expect(screen.queryByText(/^Mã giảm giá chưa/)).not.toBeInTheDocument()
+    fireEvent.click(button('Bỏ mã'))
+    expect(screen.getByText(/^Tổng cộng/)).toHaveTextContent(/100\.000/)
+    fireEvent.click(await payButton())
+    await screen.findByTitle('Mã QR của vé ghế A1')
+    expect(payments()).toMatchObject([{ total: 100_000, discountCode: null }])
+  })
+
+  test('mã hết lượt đúng lúc trả tiền thì nói rõ, tính lại tiền và còn giữ ghế', async () => {
+    openPage('/sessions/1/checkout')
+    await enterCode('BOT20K')
+    fireEvent.click(button('Áp dụng'))
+    await screen.findByRole('row', { name: /^Giảm giá/ })
+    discountProblem = 'USED_UP'
+    fireEvent.click(await payButton())
+
+    expect(
+      await screen.findByText(/^Mã này đã hết lượt\. Bạn chưa bị trừ tiền/),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/^Tổng cộng/)).toHaveTextContent(/100\.000/)
+    expect(screen.getByLabelText('Mã giảm giá')).toHaveValue('')
+    fireEvent.click(await payButton())
+    expect(await screen.findByTitle('Mã QR của vé ghế A1')).toBeInTheDocument()
+    expect(payments().map(({ total }) => total)).toEqual([80_000, 100_000])
+  })
+
+  test.each([
+    ['UNKNOWN', /^Không có mã này/],
+    ['STOPPED', /ngừng dùng/],
+    ['EXPIRED', /hết hạn/],
+    ['USED_UP', /hết lượt/],
+    ['ALREADY_USED', /^Bạn đã dùng mã này rồi/],
+  ])('mã không dùng được vì %s thì nói vì sao', async (problem, reason) => {
+    discountProblem = problem
+    openPage('/sessions/1/checkout')
+    await enterCode('BOT20K')
+    fireEvent.click(button('Áp dụng'))
+    expect(await screen.findByText(reason)).toBeInTheDocument()
+    expect(screen.getByLabelText('Mã giảm giá')).toHaveValue('BOT20K')
+    expect(screen.getByText(/^Tổng cộng/)).toHaveTextContent(/100\.000/)
+  })
+
+  test('nhập sai quá nhiều, mất mạng, hay mất ghế lúc thử mã', async () => {
+    openPage('/sessions/1/checkout')
+    await enterCode('BOT20K')
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({}, { status: 429, headers: { 'Retry-After': '90' } }),
+    )
+    fireEvent.click(button('Áp dụng'))
+    expect(await screen.findByText(/quá nhiều lần\. Hãy thử lại sau 2 phút/)).toBeInTheDocument()
+
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError('mất mạng'))
+    fireEvent.click(button('Áp dụng'))
+    expect(await screen.findByText(/^Chưa kiểm tra được mã/)).toBeInTheDocument()
+
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({}, { status: 409 }))
+    fireEvent.click(button('Áp dụng'))
+    expect(await screen.findByText('Các ghế này không còn được giữ cho bạn')).toBeInTheDocument()
   })
 
   test('bị từ chối thì thử lại bằng mã mới, chưa rõ kết quả thì gửi lại đúng mã cũ', async () => {

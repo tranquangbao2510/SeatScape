@@ -3,6 +3,8 @@ package com.seatscape.order;
 import com.seatscape.event.HoldRepository;
 import com.seatscape.event.HoldRepository.Availability;
 import com.seatscape.event.HoldRepository.NotOnSaleException;
+import com.seatscape.order.DiscountRepository.DiscountCode;
+import com.seatscape.order.OrderRepository.AppliedDiscount;
 import com.seatscape.order.OrderRepository.OrderWithTickets;
 import com.seatscape.order.OrderRepository.PlacedOrder;
 import java.util.List;
@@ -19,10 +21,18 @@ class OrderService {
 
   private final HoldRepository holds;
   private final OrderRepository orders;
+  private final DiscountService discounts;
+  private final DiscountRepository codes;
 
-  OrderService(HoldRepository holds, OrderRepository orders) {
+  OrderService(
+      HoldRepository holds,
+      OrderRepository orders,
+      DiscountService discounts,
+      DiscountRepository codes) {
     this.holds = holds;
     this.orders = orders;
+    this.discounts = discounts;
+    this.codes = codes;
   }
 
   /** Kết quả thanh toán do người mua tự chọn. */
@@ -41,14 +51,27 @@ class OrderService {
 
   /**
    * @param seatIds các ghế người mua đang thấy trên màn hình, theo thứ tự tăng dần
-   * @param total số tiền người mua đang thấy trên màn hình
+   * @param total số tiền phải trả người mua đang thấy trên màn hình, đã trừ phần giảm
+   * @param discountCode {@code null} nếu không dùng mã giảm giá
    */
   record Purchase(
       long sessionId,
       List<Long> seatIds,
       long total,
       String idempotencyKey,
-      SimulatedPayment payment) {}
+      SimulatedPayment payment,
+      String discountCode) {
+
+    /** Mua không dùng mã giảm giá. */
+    Purchase(
+        long sessionId,
+        List<Long> seatIds,
+        long total,
+        String idempotencyKey,
+        SimulatedPayment payment) {
+      this(sessionId, seatIds, total, idempotencyKey, payment, null);
+    }
+  }
 
   /** Các ghế này không còn được giữ, hoặc không khớp với những gì người mua đang thấy. */
   static class HoldChangedException extends RuntimeException {
@@ -75,6 +98,7 @@ class OrderService {
    * {@code idempotencyKey} thì nhận lại đúng đơn cũ.
    *
    * @return rỗng nếu không có suất này
+   * @throws DiscountRefusedException nếu mã giảm giá không dùng được. Ghế vẫn được giữ.
    */
   @Transactional
   public Optional<OrderWithTickets> buy(long userId, Purchase purchase) {
@@ -92,27 +116,33 @@ class OrderService {
 
     if (!seats.get().onSale()) throw new NotOnSaleException();
     var hold = seats.get().myHold();
-    if (hold == null
-        || !hold.seatIds().equals(purchase.seatIds())
-        || hold.total() != purchase.total()) {
+    if (hold == null || !hold.seatIds().equals(purchase.seatIds())) {
       throw new HoldChangedException();
     }
+    AppliedDiscount discount = null;
+    if (purchase.discountCode() != null) {
+      DiscountCode code = discounts.lockForPayment(userId, purchase.discountCode());
+      discount = new AppliedDiscount(code.id(), code.discountOf(hold.total()));
+    }
+    long toPay = hold.total() - (discount == null ? 0 : discount.amount());
+    if (toPay != purchase.total()) throw new HoldChangedException();
 
     String status = purchase.payment().orderStatus;
     long orderId =
         switch (purchase.payment()) {
           case SUCCESS -> {
-            long id = orders.create(userId, purchase, status);
+            long id = orders.create(userId, purchase, discount, status);
             holds.sell(sessionId, userId, hold.seatIds(), id);
             orders.issueTickets(id);
+            if (discount != null) codes.countUse(discount.codeId());
             yield id;
           }
           case TIMED_OUT -> {
             holds.releaseAll(sessionId, userId);
-            yield orders.recordFailure(userId, purchase, status);
+            yield orders.recordFailure(userId, purchase, discount, status);
           }
           // Ghế vẫn được giữ tới hết giờ, để thử trả tiền lại.
-          case DECLINED -> orders.recordFailure(userId, purchase, status);
+          case DECLINED -> orders.recordFailure(userId, purchase, discount, status);
         };
     return orders.findByIdAndUser(orderId, userId);
   }

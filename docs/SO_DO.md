@@ -56,6 +56,7 @@ erDiagram
   event_sessions ||--o{ orders : "thuộc suất"
   orders |o--o{ session_seats : "đã mua"
   orders ||--o{ tickets : "gồm"
+  discount_codes |o--o{ orders : "giảm cho"
   session_seats ||--o{ tickets : "xuất vé"
 
   venues {
@@ -113,14 +114,27 @@ erDiagram
   }
   orders {
     text status
-    bigint total "đồng"
+    bigint original_total "đồng, khi chưa giảm"
+    bigint discount "được giảm"
+    bigint total "thật thu"
     text idempotency_key "duy nhất theo người"
     bigint_array seat_ids
   }
   tickets {
     uuid qr_token UK
     text status
+    bigint price "khi chưa giảm"
+    bigint discount "phần được giảm"
     timestamptz used_at "lúc vào cửa"
+  }
+  discount_codes {
+    text code UK
+    text kind "PERCENT, AMOUNT"
+    bigint value
+    date last_day "dùng tới hết ngày"
+    int max_uses
+    int used "không quá max_uses"
+    bool is_stopped
   }
 ```
 

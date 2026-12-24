@@ -297,8 +297,8 @@ class OrderApiIntegrationTest {
     jdbc.sql("UPDATE tickets SET status = 'CANCELLED'").update();
     String copy =
         """
-        INSERT INTO tickets (order_id, session_id, seat_id)
-        SELECT order_id, session_id, seat_id FROM session_seats WHERE status = 'SOLD'
+        INSERT INTO tickets (order_id, session_id, seat_id, price)
+        SELECT order_id, session_id, seat_id, price FROM session_seats WHERE status = 'SOLD'
         """;
     jdbc.sql(copy).update();
 

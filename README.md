@@ -40,6 +40,8 @@
 
 **Hàng chờ lúc mở bán.** Quản trị bật cho từng suất và chọn cho bao nhiêu người vào chọn ghế cùng lúc. Người tới sau thấy còn mấy người trước mình, tới lượt là tự vào. Chưa tới lượt thì backend không cho giữ ghế. Mặc định tắt, bật thế nào xem [ở đây](docs/TUY_CHINH.md#bật-hàng-chờ-lúc-mở-bán).
 
+**Mã giảm giá.** Quản trị tạo mã giảm theo phần trăm hoặc số tiền, đặt hạn dùng và số lượt. Người mua nhập lúc thanh toán, mỗi người dùng mỗi mã một lần. Nhiều người dùng cùng lúc cũng không vượt số lượt.
+
 **Soát vé ở cửa bằng camera.** Quản trị hoặc nhân viên chọn suất rồi quét mã QR, app báo cho vào, vé đã dùng, vé của suất khác hay vé giả. Hai cửa cùng quét một vé thì chỉ một cửa được báo cho vào. Không có camera thì chụp ảnh mã, gõ mã, hoặc dùng máy quét cầm tay. Quản trị cấp quyền cho nhân viên ở "Trang quản trị", "Nhân viên soát vé": họ chỉ soát được vé, không thấy doanh thu và đơn hàng.
 
 ![Camera đang quét, vé hợp lệ và vé đã dùng](docs/anh/soat-ve.jpg)

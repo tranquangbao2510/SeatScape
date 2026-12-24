@@ -2,6 +2,7 @@ package com.seatscape.order;
 
 import com.seatscape.account.LoggedInUser;
 import com.seatscape.event.HoldRepository.NotOnSaleException;
+import com.seatscape.limit.TooManyCallsException;
 import com.seatscape.order.OrderRepository.Order;
 import com.seatscape.order.OrderRepository.OrderWithTickets;
 import com.seatscape.order.OrderService.HoldChangedException;
@@ -12,6 +13,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
@@ -36,16 +38,26 @@ class OrderController {
     this.service = service;
   }
 
+  /**
+   * @param total số tiền phải trả, đã trừ phần giảm
+   * @param discountCode {@code null} nếu không dùng mã giảm giá
+   */
   record PurchaseRequest(
       @NotNull Long sessionId,
       @NotEmpty Set<@NotNull Long> seatIds,
       @NotNull Long total,
       @NotNull @Pattern(regexp = "[!-~]{1,64}") String idempotencyKey,
-      @NotNull SimulatedPayment simulatedPayment) {
+      @NotNull SimulatedPayment simulatedPayment,
+      @Size(max = 100) @Pattern(regexp = "\\P{Cntrl}*") String discountCode) {
 
     Purchase toPurchase() {
       return new Purchase(
-          sessionId, seatIds.stream().sorted().toList(), total, idempotencyKey, simulatedPayment);
+          sessionId,
+          seatIds.stream().sorted().toList(),
+          total,
+          idempotencyKey,
+          simulatedPayment,
+          discountCode);
     }
   }
 
@@ -84,6 +96,11 @@ class OrderController {
   @ExceptionHandler
   ProblemDetail notOnSale(NotOnSaleException e) {
     return ProblemDetail.forStatusAndDetail(HttpStatus.GONE, e.getMessage());
+  }
+
+  @ExceptionHandler
+  ResponseEntity<ProblemDetail> tooManyCalls(TooManyCallsException e) {
+    return e.toResponse();
   }
 
   @ExceptionHandler

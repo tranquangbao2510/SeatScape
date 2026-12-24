@@ -214,13 +214,35 @@
   background: var(--raised);
 }
 
-/* Hàng chờ */
-
-.queue-table th small {
+.table-scroller small {
   display: block;
   font-weight: 400;
   color: var(--muted);
 }
+
+/* Mã giảm giá */
+
+.discount-new {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 1rem;
+  align-items: end;
+}
+
+.discount-new :is(input, select) {
+  min-height: 2.75rem;
+}
+
+.discount-table small.is-unusual {
+  font-weight: 600;
+  color: var(--warn);
+}
+
+.discount-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hàng chờ */
 
 .queue-table td {
   font-variant-numeric: tabular-nums;
@@ -333,12 +355,6 @@
 
 .stats-totals .stats-note {
   font-size: 1rem;
-  font-weight: 400;
-  color: var(--muted);
-}
-
-.sales-table th small {
-  display: block;
   font-weight: 400;
   color: var(--muted);
 }

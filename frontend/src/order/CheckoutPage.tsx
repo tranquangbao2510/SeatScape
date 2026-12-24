@@ -16,6 +16,8 @@ import { Loading } from '../Loading'
 import { useLoaded } from '../useLoaded'
 import { usePageTitle } from '../usePageTitle'
 import { seatCode } from '../venue/seatSelection'
+import { DiscountForm } from './DiscountForm'
+import { explainDiscount, type Offer } from './discounts'
 import { buy, newPaymentKey, type SimulatedPayment } from './orders'
 
 const PAYMENTS: { value: SimulatedPayment; label: string }[] = [
@@ -76,6 +78,8 @@ function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
   const navigate = useNavigate()
   const [endsAt, setEndsAt] = useState(() => performance.now() + hold.msLeft)
   const [payment, setPayment] = useState<SimulatedPayment>('SUCCESS')
+  const [typedCode, setTypedCode] = useState('')
+  const [offer, setOffer] = useState<Offer | null>(null)
   const [isSending, setIsSending] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   /** Đã gửi mà chưa biết kết quả. Có thể đã mua được rồi, nên hết giờ cũng vẫn cho hỏi lại. */
@@ -140,6 +144,11 @@ function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
   async function pay(event: SubmitEvent) {
     event.preventDefault()
     if (isSending) return
+    // Không để ai trả đủ tiền chỉ vì quên bấm nút bên cạnh ô mã.
+    if (!offer && typedCode.trim()) {
+      setProblem('Mã giảm giá chưa được áp dụng. Bấm "Áp dụng", hoặc xoá mã rồi thanh toán.')
+      return
+    }
     setProblem(null)
     setIsSending(true)
     keyRef.current ??= newPaymentKey()
@@ -147,7 +156,7 @@ function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
     // nhầm là có người khác lấy. Chưa mua được thì trang đó vẫn tự chọn lại các ghế đang giữ.
     saveSelection(session.id, [])
     try {
-      const { order } = await buy(session.id, hold, keyRef.current, payment)
+      const { order } = await buy(session.id, hold, keyRef.current, payment, offer)
       keyRef.current = null
       setIsUnknown(false)
       if (hasLeftRef.current) return
@@ -173,10 +182,24 @@ function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
       if (status === 401) setAccount(null)
       else if (status === 409) giveUp(LOST)
       else if (status === 410) setEnded(CLOSED)
-      else setProblem('Không thanh toán được. Hãy tải lại trang rồi thử lại.')
+      else if (offer && explainDiscount(error)) {
+        setTypedCode('')
+        setOffer(null)
+        setProblem(
+          `${explainDiscount(error)} Bạn chưa bị trừ tiền. Tổng tiền đã tính lại, bấm thanh toán nếu vẫn muốn mua.`,
+        )
+      } else setProblem('Không thanh toán được. Hãy tải lại trang rồi thử lại.')
     } finally {
       setIsSending(false)
     }
+  }
+
+  function explainOtherError(error: unknown) {
+    const status = error instanceof ApiError ? error.status : null
+    if (status === 401) setAccount(null)
+    else if (status === 409 || mustQueue(error)) giveUp(LOST)
+    else return 'Chưa kiểm tra được mã. Hãy thử lại.'
+    return null
   }
 
   // Chưa biết kết quả thì chưa vội báo hết giờ: có thể đã trả tiền xong kịp lúc.
@@ -207,8 +230,26 @@ function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
                 <td>{formatMoney(prices.get(seat.id)!)}</td>
               </tr>
             ))}
+            {offer && (
+              <tr>
+                <th scope="row">Giảm giá</th>
+                <td>−{formatMoney(offer.discount)}</td>
+              </tr>
+            )}
           </tbody>
         </table>
+        <DiscountForm
+          sessionId={session.id}
+          typed={typedCode}
+          onType={setTypedCode}
+          offer={offer}
+          onChange={(next) => {
+            setProblem(null)
+            setOffer(next)
+          }}
+          onOtherError={explainOtherError}
+          isLocked={isSending || isUnknown}
+        />
       </section>
       <form className="checkout-form" onSubmit={pay}>
         <p className="simulation-note">
@@ -229,8 +270,8 @@ function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
           ))}
         </fieldset>
         <p role="alert">{problem}</p>
-        <p className="checkout-total">
-          Tổng cộng <strong>{formatMoney(hold.total)}</strong>
+        <p className="checkout-total" role="status">
+          Tổng cộng <strong>{formatMoney(offer?.total ?? hold.total)}</strong>
         </p>
         <button type="submit" className="primary" aria-disabled={isSending}>
           {isSending ? 'Đang xử lý…' : 'Thanh toán mô phỏng'}

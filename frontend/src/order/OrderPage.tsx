@@ -61,7 +61,7 @@ export function OrderPage() {
       </p>
       {tickets.length > 0 && (
         <ul className="ticket-list">
-          {tickets.map(({ id, seat, price, qrToken, usedAt }) => (
+          {tickets.map(({ id, seat, price, discount, qrToken, usedAt }) => (
             <li key={id}>
               <div className="ticket-event" style={{ backgroundColor: artOf(order.title).deep }}>
                 <Poster title={order.title} />
@@ -84,7 +84,7 @@ export function OrderPage() {
                   title={`Mã QR của vé ghế ${seatCode(seat)}`}
                 />
                 <p>
-                  Vé số {id}, {formatMoney(price)}
+                  Vé số {id}, {formatMoney(price - discount)}
                 </p>
                 {usedAt && (
                   <p>
@@ -100,7 +100,9 @@ export function OrderPage() {
       )}
       <p>
         Đơn số {order.id}
-        {tickets.length > 1 && `, tổng cộng ${formatMoney(order.total)}`}
+        {(tickets.length > 1 || order.discountCode) && `, tổng cộng ${formatMoney(order.total)}`}
+        {order.discountCode &&
+          `, đã giảm ${formatMoney(order.discount)} nhờ mã ${order.discountCode}`}
       </p>
       <p className="screen-only">
         <Link to="/account">Tất cả vé của tôi</Link>

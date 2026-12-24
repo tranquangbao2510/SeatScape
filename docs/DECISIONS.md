@@ -539,3 +539,21 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 **Ô tìm tự giữ chữ đang gõ, React không ghi đè.** Địa chỉ trang đổi trễ hơn phím gõ một nhịp. Ghi ngược chữ từ địa chỉ vào ô lúc bộ gõ tiếng Việt đang ghép dấu thì dễ mất chữ.
 
 **Dùng ô chọn có sẵn của trình duyệt, chỉ liệt kê những ngày có suất.** Trên điện thoại nó mở bảng chọn quen thuộc của máy, và không ai chọn trúng ngày trống.
+
+## 25/12/2026, mã giảm giá
+
+**Khoá dòng của mã trong lúc trả tiền, rồi mới xem còn lượt không.** Đếm trước rồi mới ghi thì hai người cùng thấy còn một lượt. Cái giá: những người trả tiền bằng cùng một mã phải chờ nhau từng người một, người không dùng mã thì không bị ảnh hưởng. Code có lỗi thì database vẫn chặn, vì cột `used` không được lớn hơn `max_uses`.
+
+**Khoá mã sau người dùng và ghế.** Mỗi lần trả tiền chỉ khoá một mã, nên không có chuyện hai giao dịch chờ nhau mãi.
+
+**Trả tiền xong mới tính lượt, lúc bấm "Áp dụng" thì chưa.** Giữ chỗ từ lúc áp dụng thì người bỏ dở sẽ chiếm lượt của người khác. Cái giá: mã có thể hết đúng lúc bấm trả tiền. Khi đó không có đơn nào, ghế vẫn giữ, trang ghi rõ lý do và tính lại theo giá gốc.
+
+**Mỗi tài khoản dùng mỗi mã một lần.** Không có luật này thì một người mua nhiều lần là hết lượt của mọi người. Một người lập nhiều tài khoản thì vẫn lách được.
+
+**Backend tự tính tiền giảm.** Trang web gửi mã và số tiền đang hiện, số tiền lệch với backend thì bị từ chối. Phần trăm lẻ thì làm tròn xuống. Giảm nhiều hơn giá vé thì đơn 0 đồng.
+
+**Đơn ghi cả tiền gốc, tiền giảm, tiền thật thu, và mỗi vé ghi giá với phần giảm của nó.** Phần giảm chia theo giá vé, cộng lại đúng bằng tiền giảm của đơn, không lệch đồng nào. Nhờ vậy huỷ một vé thì biết phải hoàn đúng bao nhiêu, kể cả khi ghế đã bán lại. Doanh thu ở mọi nơi là tiền thật thu.
+
+**Chỉ ngừng mã được, không sửa và không xoá.** Đơn cũ phải còn chỉ được tới đúng mã đã dùng. Tạo nhầm thì ngừng rồi tạo mã tên khác.
+
+**Nhập mã không có thật quá 20 lần trong 10 phút thì phải chờ,** để không ai dò ra mã bằng cách thử hàng loạt. Mã có thật thì không tính vào số lần này.

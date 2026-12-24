@@ -202,6 +202,40 @@ paths:
                   ahead: { type: integer, description: 'Còn mấy người đứng trước, không kể người đi vắng' }
         '401': { description: Chưa đăng nhập }
         '404': { description: Không có suất này }
+  /api/sessions/{id}/discount:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      summary: Thử mã giảm giá trên các ghế đang giữ
+      description: Chưa tính lượt nào. Trả tiền xong mới tính, nên mã có thể hết lượt trước đó.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, maxLength: 100, description: Chữ hoa hay thường đều được }
+      responses:
+        '200':
+          description: Dùng được
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, discount, total]
+                properties:
+                  code: { type: string }
+                  discount: { type: integer, description: Được giảm bao nhiêu }
+                  total: { type: integer, description: Còn phải trả bao nhiêu }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { description: Chưa đăng nhập }
+        '403': { $ref: '#/components/responses/MustQueue' }
+        '404': { description: Không có suất này }
+        '409': { description: Không giữ ghế nào của suất này }
+        '422': { $ref: '#/components/responses/DiscountRefused' }
+        '429': { description: 'Nhập mã không có thật quá nhiều lần, chờ theo `Retry-After`' }
   /api/sessions/{id}/holds:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     post:
@@ -340,7 +374,8 @@ paths:
                   minItems: 1
                   items: { type: integer }
                   description: Phải đúng bằng các ghế đang giữ
-                total: { type: integer, description: Số tiền người mua đang thấy, phải khớp với giá thật }
+                total: { type: integer, description: 'Số tiền người mua đang thấy, đã trừ phần giảm, phải khớp với số backend tính' }
+                discountCode: { type: [string, 'null'], description: Bỏ trống là không dùng mã giảm giá }
                 idempotencyKey: { type: string, pattern: '^[!-~]{1,64}$', description: Mã riêng của lần trả tiền này }
                 simulatedPayment: { type: string, enum: [SUCCESS, DECLINED, TIMED_OUT] }
       responses:
@@ -350,7 +385,8 @@ paths:
         '404': { description: Không có suất này }
         '409': { description: 'Hết giờ giữ, hoặc ghế hay số tiền không khớp với nhóm đang giữ' }
         '410': { description: Suất đã ngừng bán }
-        '422': { description: Mã này đã dùng cho một đơn mua ghế khác }
+        '422': { description: '`idempotencyKey` đã dùng cho một đơn mua ghế khác, hoặc mã giảm giá không dùng được (kèm `discountProblem`). Ghế vẫn được giữ' }
+        '429': { description: Nhập mã giảm giá không có thật quá nhiều lần }
   /api/orders/me:
     get:
       summary: Đơn của mình, mới nhất lên trước
@@ -554,6 +590,48 @@ paths:
         '200': { $ref: '#/components/responses/Staff' }
         '401': { description: Chưa đăng nhập }
         '403': { description: Không phải quản trị }
+  /api/admin/discounts:
+    get:
+      summary: Các mã giảm giá, mới tạo lên trước
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Discounts' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+    post:
+      summary: Tạo mã giảm giá
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewDiscount' }
+      responses:
+        '200': { $ref: '#/components/responses/Discounts' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+        '409': { description: Đã có mã này }
+  /api/admin/discounts/{id}/stopped:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      summary: Ngừng hoặc mở lại một mã
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [isStopped]
+              properties:
+                isStopped: { type: boolean }
+      responses:
+        '200': { $ref: '#/components/responses/Discounts' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+        '404': { description: Không có mã này }
   /api/admin/orders:
     get:
       summary: 200 đơn mới nhất của mọi người
@@ -740,6 +818,31 @@ components:
       description: Dữ liệu gửi lên không hợp lệ
       content:
         application/problem+json: { schema: { type: object } }
+    Discounts:
+      description: Các mã giảm giá, mới tạo lên trước
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              allOf:
+                - $ref: '#/components/schemas/NewDiscount'
+                - type: object
+                  required: [id, used, isStopped, isExpired]
+                  properties:
+                    id: { type: integer }
+                    used: { type: integer, description: Số đơn đã trả tiền có dùng mã này }
+                    isStopped: { type: boolean }
+                    isExpired: { type: boolean }
+    DiscountRefused:
+      description: Mã giảm giá không dùng được
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required: [discountProblem]
+            properties:
+              discountProblem: { type: string, enum: [UNKNOWN, STOPPED, EXPIRED, USED_UP, ALREADY_USED] }
     MustQueue:
       description: Suất có hàng chờ, và chưa tới lượt hoặc lượt đã hết
       content:
@@ -809,11 +912,12 @@ components:
                 type: array
                 items:
                   type: object
-                  required: [id, seat, price, qrToken, usedAt]
+                  required: [id, seat, price, discount, qrToken, usedAt]
                   properties:
                     id: { type: integer }
                     seat: { $ref: '#/components/schemas/OrderedSeat' }
-                    price: { type: integer }
+                    price: { type: integer, description: Giá khi chưa giảm }
+                    discount: { type: integer, description: Phần được giảm của vé này }
                     qrToken: { type: string, format: uuid, description: 'Nội dung mã QR, số ngẫu nhiên' }
                     usedAt: { type: [string, 'null'], format: date-time, description: 'Lúc được quét cho vào, null nếu chưa dùng' }
     Orders:
@@ -869,7 +973,7 @@ components:
         durationMinutes: { type: integer }
     Order:
       type: object
-      required: [id, email, title, venueName, startsAt, status, total, createdAt, seats]
+      required: [id, email, title, venueName, startsAt, status, originalTotal, discount, discountCode, total, createdAt, seats]
       properties:
         id: { type: integer }
         email: { type: string }
@@ -877,12 +981,24 @@ components:
         venueName: { type: string }
         startsAt: { type: string, format: date-time }
         status: { type: string, enum: [PENDING, PAID, FAILED, EXPIRED] }
-        total: { type: integer }
+        originalTotal: { type: integer, description: Tiền vé khi chưa giảm }
+        discount: { type: integer }
+        discountCode: { type: [string, 'null'] }
+        total: { type: integer, description: 'Số tiền thật thu, bằng originalTotal trừ discount' }
         createdAt: { type: string, format: date-time }
         seats:
           type: array
           items: { $ref: '#/components/schemas/OrderedSeat' }
           description: Các ghế định mua, kể cả khi không trả được tiền
+    NewDiscount:
+      type: object
+      required: [code, kind, value, lastDay, maxUses]
+      properties:
+        code: { type: string, pattern: '^[A-Z0-9]{3,20}$', description: Gửi chữ thường thì được đổi thành chữ hoa }
+        kind: { type: string, enum: [PERCENT, AMOUNT] }
+        value: { type: integer, minimum: 1, description: 'Số phần trăm, tối đa 100, hoặc số đồng' }
+        lastDay: { type: string, format: date, description: 'Dùng được tới hết ngày này, theo giờ Việt Nam' }
+        maxUses: { type: integer, minimum: 1, maximum: 1000000 }
     OrderedSeat:
       type: object
       required: [section, row, number]

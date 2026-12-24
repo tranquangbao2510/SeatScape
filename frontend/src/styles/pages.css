@@ -496,6 +496,47 @@
   border-bottom: 0;
 }
 
+.discount-form {
+  padding: 0.75rem 1rem 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.discount-form div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+.discount-form input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  text-transform: uppercase;
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius);
+}
+
+.discount-form input:read-only {
+  background: none;
+}
+
+.discount-form input[aria-invalid='true'] {
+  border-color: var(--bad);
+}
+
+.discount-form p {
+  margin: 0.5rem 0 0;
+}
+
+.discount-form p:empty {
+  display: none;
+}
+
 .page .checkout-total {
   display: flex;
   gap: 1rem;

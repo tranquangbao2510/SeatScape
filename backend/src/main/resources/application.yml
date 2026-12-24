@@ -76,6 +76,9 @@ seatscape:
   advisor:
     # Mỗi người được tìm ghế mấy lần trong bao lâu.
     searches: { calls: 30, window: 1m }
+  discount:
+    # Mỗi người được nhập mã giảm giá không có thật mấy lần trong bao lâu, để không ai dò ra mã.
+    wrong-codes: { calls: 20, window: 10m }
   ai:
     # Đổi câu nói thành bộ lọc tư vấn ghế: none hoặc gemini. Tắt đi thì vẫn tư vấn được bằng bộ lọc.
     provider: ${AI_PROVIDER:none}

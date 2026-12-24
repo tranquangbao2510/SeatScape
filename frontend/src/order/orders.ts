@@ -1,6 +1,7 @@
 import { getJson, post } from '../api'
 import type { Hold } from '../event/holds'
 import { seatCode } from '../venue/seatSelection'
+import type { Offer } from './discounts'
 
 export type OrderedSeat = { section: string; row: string; number: number }
 
@@ -11,6 +12,12 @@ export type Order = {
   venueName: string
   startsAt: string
   status: keyof typeof ORDER_STATUS
+  /** Tiền vé khi chưa giảm. */
+  originalTotal: number
+  discount: number
+  /** `null` nếu không dùng mã giảm giá. */
+  discountCode: string | null
+  /** Số tiền thật sự trả, đã trừ phần giảm. */
   total: number
   createdAt: string
   /** Các ghế định mua, kể cả khi không trả được tiền. */
@@ -20,7 +27,10 @@ export type Order = {
 export type Ticket = {
   id: number
   seat: OrderedSeat
+  /** Giá khi chưa giảm. */
   price: number
+  /** Phần được giảm của vé này. */
+  discount: number
   /** Nội dung mã QR, một chuỗi ngẫu nhiên. */
   qrToken: string
   /** Lúc được quét cho vào, `null` nếu chưa dùng. */
@@ -67,10 +77,18 @@ export async function buy(
   { seatIds, total }: Hold,
   idempotencyKey: string,
   simulatedPayment: SimulatedPayment,
+  offer: Offer | null,
 ): Promise<OrderWithTickets> {
   const response = await post(
     '/api/orders',
-    { sessionId, seatIds, total, idempotencyKey, simulatedPayment },
+    {
+      sessionId,
+      seatIds,
+      total: offer?.total ?? total,
+      discountCode: offer?.code ?? null,
+      idempotencyKey,
+      simulatedPayment,
+    },
     AbortSignal.timeout(TIMEOUT_MS),
   )
   return (await response.json()) as OrderWithTickets

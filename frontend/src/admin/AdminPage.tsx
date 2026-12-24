@@ -59,6 +59,9 @@ export function AdminPage() {
         <Link to="/admin/queues" className="button">
           Hàng chờ
         </Link>
+        <Link to="/admin/discounts" className="button">
+          Mã giảm giá
+        </Link>
         <Link to="/admin/staff" className="button">
           Nhân viên soát vé
         </Link>
@@ -108,7 +111,14 @@ export function AdminPage() {
                   <td>
                     <Status text={ORDER_STATUS[order.status]} isUsual={order.status === 'PAID'} />
                   </td>
-                  <td>{formatMoney(order.total)}</td>
+                  <td>
+                    {formatMoney(order.total)}
+                    {order.discountCode && (
+                      <small>
+                        đã giảm {formatMoney(order.discount)}, mã {order.discountCode}
+                      </small>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

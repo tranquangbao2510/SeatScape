@@ -1,10 +1,36 @@
 # Tiến độ
 
-**Hiện tại:** T0 đến T9 đã đạt nghiệm thu. Sau đó đã thêm sân ngoài trời tự chỉnh, so sánh hai ghế, soát vé bằng QR, nhân viên soát vé, thống kê bán vé, hàng chờ lúc mở bán, tải sơ đồ nhanh, dọn giao diện, phóng to khi ngồi thử và tìm, lọc sự kiện.
+**Hiện tại:** T0 đến T9 đã đạt nghiệm thu. Sau đó đã thêm sân ngoài trời tự chỉnh, so sánh hai ghế, soát vé bằng QR, nhân viên soát vé, thống kê bán vé, hàng chờ lúc mở bán, tải sơ đồ nhanh, dọn giao diện, phóng to khi ngồi thử, tìm, lọc sự kiện và mã giảm giá.
 
 **Còn nợ:** các phần từ soát vé trở đi chưa chạy trên Windows và chưa có ChatGPT, Gemini soi chéo. Cả app chưa thử trên điện thoại thật. Chưa khảo sát người xem thật.
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
+
+## Mã giảm giá, 25/12/2026
+
+Trang quản trị, nút "Mã giảm giá" (`/admin/discounts`). Người mua nhập mã ở trang thanh toán.
+
+| Yêu cầu | Đã làm |
+|---|---|
+| Quản trị tạo mã | Giảm theo phần trăm hoặc số tiền, đặt ngày cuối được dùng (giờ Việt Nam) và số lượt. Ngừng rồi mở lại được, không sửa và không xoá được |
+| Người mua nhập mã | Bấm "Áp dụng" thì thấy ngay được giảm bao nhiêu. Không dùng được thì ghi rõ: không có mã này, đã ngừng, hết hạn, hết lượt, hay đã dùng rồi |
+| Không vượt số lượt | 60 người trả tiền cùng lúc bằng một mã có 7 lượt: đúng 7 người được giảm, 53 người còn lại vẫn giữ ghế và được báo hết lượt |
+| Mỗi người một lần | Trả tiền hai suất cùng lúc bằng một mã thì chỉ một đơn được giảm |
+| Tiền trong đơn | Đơn ghi tiền gốc, tiền giảm, tiền thật thu. Mỗi vé cũng ghi giá và phần giảm của nó, để sau này hoàn tiền từng vé |
+| Doanh thu | Trang quản trị và trang thống kê tính theo tiền thật thu |
+
+Database có thêm bảng `discount_codes` và các cột tiền ở `orders`, `tickets` (`V15__discount_codes.sql`). Đã thử nâng cấp từ bản cũ có sẵn đơn và vé: vé cũ được điền đúng giá. Không thêm thư viện nào.
+
+Test trên cloud (Linux): 325 test backend và 319 test giao diện đều qua. Trên trình duyệt 53 trong 55 test qua. Hai test rớt không thuộc phần này, bản main chưa có mã giảm giá cũng rớt y hệt: "chọn nhiều ghế thì dải ghế tự trượt tới ghế vừa chọn" (`motion.spec.ts`) và "lọc còn ít sự kiện thì bộ lọc đứng yên" (`filter.spec.ts`). Đã phá thử khoá đếm lượt, test báo hỏng.
+
+**Chưa làm:** chưa chạy trên Windows và điện thoại thật, chưa nhờ ChatGPT và Gemini soi chéo.
+
+**Biết trước:**
+
+- Mã áp dụng cho mọi sự kiện, chưa giới hạn được theo sự kiện, theo giá tối thiểu hay mức giảm tối đa.
+- Một người có nhiều tài khoản thì dùng được một mã nhiều lần.
+- Áp dụng mã chưa giữ chỗ lượt nào, nên mã có thể hết đúng lúc bấm trả tiền. Khi đó trang tính lại theo giá gốc và hỏi có mua tiếp không.
+- Tải lại trang thanh toán thì phải nhập mã lại.
 
 ## Gửi link ghế cho bạn bè, 25/12/2026
 

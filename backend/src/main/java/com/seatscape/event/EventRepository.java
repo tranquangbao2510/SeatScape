@@ -223,11 +223,14 @@ class EventRepository {
                    count(*) FILTER (WHERE seat.status = 'AVAILABLE') AS available_seats,
                    count(*) FILTER (WHERE seat.status = 'HELD') AS held_seats,
                    count(*) FILTER (WHERE seat.status = 'SOLD') AS sold_seats,
-                   coalesce(sum(seat.price) FILTER (WHERE seat.status = 'SOLD'), 0) AS revenue
+                   coalesce(sum(seat.price - coalesce(ticket.discount, 0))
+                            FILTER (WHERE seat.status = 'SOLD'), 0) AS revenue
             FROM event_sessions s
             JOIN events e ON e.id = s.event_id
             JOIN venues v ON v.id = s.venue_id
             JOIN session_seat_states seat ON seat.session_id = s.id
+            LEFT JOIN tickets ticket ON ticket.session_id = s.id
+              AND ticket.seat_id = seat.seat_id AND ticket.status = 'VALID'
             WHERE s.starts_at > now() - interval '7 days'
             GROUP BY s.id, e.title, v.name
             ORDER BY s.starts_at, s.id
