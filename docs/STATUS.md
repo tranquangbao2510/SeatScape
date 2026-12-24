@@ -69,7 +69,7 @@ Test: 255 test backend, 202 test giao diện, 32 test trên trình duyệt, ch�
 |---|---|
 | Điểm che khuất concert có mốc 60 mm không tìm được nguồn | Chỉ còn mốc 90 và 120 mm, công thức `concert-2` |
 | Nhắc khi có hơn 17 ghế liền nhau, theo một thành phố ở Úc | Nhắc khi quá 28 ghế ra được hai đầu, quá 14 ghế ra được một đầu, theo TCVN 9369. Trang chỉnh sơ đồ có thêm mục "Hai đầu hàng" |
-| Sân ngoài trời cho hàng cách hàng 0,8 m | Ít nhất 0,9 m |
+| Sân ngoài trời cho hàng cách hàng 0,8 m, lối đi 1 m | Ít nhất 0,95 m và 1,1 m |
 | Hàng A phòng phim cách màn hình 6 m | 7,2 m, đúng mức của TCVN 5577 |
 | Cho ngồi tách thì khoảng một nửa số lần app đưa nhóm tách dù còn nhóm liền | Còn nhóm liền đủ tiền thì luôn đưa nhóm liền trước |
 | "Khỏi ngước cổ" không có tác dụng ở nhà hát | Ghế gợi ý ở nhà hát từ phải ngước 8,1 độ còn 0,2 độ |

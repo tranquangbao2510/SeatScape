@@ -8,7 +8,7 @@ Cách đổi phòng, giá, thời gian giữ ghế, AI, công thức chấm đi�
 
 Sơ đồ bỏ mất ghế đang có người giữ hoặc đã bán thì không lưu được. Nếu chỉ dời chỗ các ghế đó thì phải tick đồng ý.
 
-Hàng phải cách hàng ít nhất 0,9 m. Đầu hàng nào sát hàng rào hay sát khu khác thì chọn là bị chặn ở mục "Hai đầu hàng". App nhắc khi một dãy có hơn 28 ghế mà ra được hai đầu, hoặc hơn 14 ghế mà chỉ ra được một đầu. Nhắc thôi, vẫn lưu được.
+Hàng phải cách hàng ít nhất 0,95 m, lối đi rộng ít nhất 1,1 m. Đầu hàng nào sát hàng rào hay sát khu khác thì chọn là bị chặn ở mục "Hai đầu hàng". App nhắc khi một dãy có hơn 28 ghế mà ra được hai đầu, hoặc hơn 14 ghế mà chỉ ra được một đầu. Nhắc thôi, vẫn lưu được.
 
 File `outdoor-01.json` chỉ dùng cho lần chạy đầu tiên, sau đó sơ đồ nằm trong database. Muốn một phòng khác cũng chỉnh được trên web thì thêm mục `prices` (giá từng khu) vào file của phòng, và bỏ `prices` trong lịch diễn ở phòng đó.
 

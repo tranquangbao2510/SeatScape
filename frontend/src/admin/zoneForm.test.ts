@@ -71,9 +71,11 @@ test('nói rõ ô nào sai', () => {
     seatsPerRow: 'Phải là số nguyên',
     distance: 'Từ 2 đến 100',
   })
-  // Sát hơn 0,9 m thì khe giữa hai hàng quá hẹp để bước vào.
-  expect(problemsOf([zone({ rowDepth: '0.85' })])[0]).toEqual({ rowDepth: 'Từ 0,9 đến 3' })
-  expect(problemsOf([zone({ rowDepth: '0.9' })])[0]).toEqual({})
+  // Sát hơn 0,95 m thì khe giữa hai hàng quá hẹp để bước vào.
+  expect(problemsOf([zone({ rowDepth: '0.9' })])[0]).toEqual({ rowDepth: 'Từ 0,95 đến 3' })
+  expect(problemsOf([zone({ rowDepth: '0.95' })])[0]).toEqual({})
+  expect(problemsOf([zone({ aisleWidth: '1' })])[0]).toEqual({ aisleWidth: 'Từ 1,1 đến 5' })
+  expect(problemsOf([zone({ aisleWidth: '1.1' })])[0]).toEqual({})
   expect(problemsOf([zone({ seatsPerRow: '3', aisles: '3' })])[0]).toHaveProperty('aisles')
   expect(problemsOf([zone({}), zone({ name: 'Khu A ' })])).toEqual([
     { name: 'Trùng tên với khu khác' },

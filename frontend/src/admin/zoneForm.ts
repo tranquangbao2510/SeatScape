@@ -58,8 +58,8 @@ export const FIELDS: Field[] = [
     shape: 'STRAIGHT',
   },
   { name: 'seatSpacing', label: 'Ghế cách ghế (m)', min: 0.5, max: 2, step: 0.05, isDetail: true },
-  { name: 'rowDepth', label: 'Hàng cách hàng (m)', min: 0.9, max: 3, step: 0.05, isDetail: true },
-  { name: 'aisleWidth', label: 'Lối đi rộng (m)', min: 1, max: 5, step: 0.1, isDetail: true },
+  { name: 'rowDepth', label: 'Hàng cách hàng (m)', min: 0.95, max: 3, step: 0.05, isDetail: true },
+  { name: 'aisleWidth', label: 'Lối đi rộng (m)', min: 1.1, max: 5, step: 0.1, isDetail: true },
   { name: 'firstRowY', label: 'Hàng đầu cao (m)', min: 0, max: 10, step: 0.1, isDetail: true },
   {
     name: 'riserHeight',

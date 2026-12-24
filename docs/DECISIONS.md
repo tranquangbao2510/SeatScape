@@ -384,7 +384,7 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 
 **Nhắc khi dãy ghế dài quá 28 ghế ra được hai đầu, hoặc quá 14 ghế ra được một đầu,** theo TCVN 9369:2012, Bảng 6, mức khe đi 40 cm. Đây là tiêu chuẩn nhà hát, vì không tìm được quy định của Việt Nam riêng cho ghế tạm ngoài trời. App không tự biết đầu hàng có bị chặn hay không, nên người chỉnh phải khai cho từng khu (`rowEnds`). Bỏ trống là ra được cả hai đầu, nên quên khai thì app không nhắc mức 14.
 
-**Sân ngoài trời: hàng phải cách hàng ít nhất 0,9 m,** backend chặn chứ không chỉ nhắc. Ghế gấp sâu khoảng 0,51 m nên còn khe gần 0,4 m. EN 13200-1 đòi ít nhất 0,35 m và khuyên 0,4 m. Mức cũ 0,8 m chỉ còn khe 0,29 m.
+**Sân ngoài trời: hàng phải cách hàng ít nhất 0,95 m, lối đi rộng ít nhất 1,1 m,** backend chặn chứ không chỉ nhắc. Ghế gấp sâu khoảng 0,51 m nên còn khe khoảng 0,44 m, đủ mức 0,4 m mà số 28 và 14 ghế ở trên dựa vào. Lối đi theo [Guide to Safety at Sports Grounds](https://www.jesip.org.uk/uploads/media/incident_reports_and_inquiries/Guide%20to%20Safety%20at%20Sports%20Grounds.pdf), bản 5, mục 12.9. Sách này cũng cho 28 và 14 ghế ở mục 12.16, và áp dụng cho cả khán đài tạm. Sơ đồ đã lưu từ trước mà hẹp hơn thì vẫn bán vé bình thường, tới lần chỉnh sau mới phải sửa.
 
 **Cho ngồi tách mà vẫn còn nhóm ngồi liền đủ tiền thì đưa nhóm liền trước.** Người dùng cho phép tách chứ không đòi tách. Nhóm tách chỉ còn được đưa ra khi nó rẻ hơn mọi nhóm liền, hoặc khi thiếu nhóm liền để gợi ý thêm. Cái giá: có lúc bỏ qua một nhóm tách nhiều điểm hơn.
 
