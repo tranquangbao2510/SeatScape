@@ -75,15 +75,14 @@ Backend sinh ghế từ một file cấu hình, chấm điểm rồi lưu vào d
 | 200 người cùng lúc giành một ghế | Đúng 1 người được, 199 người nhận 409 | Test qua API, PostgreSQL thật |
 | Một yêu cầu trả tiền gửi 200 lần cùng lúc | 1 đơn | Như trên |
 | Tới 400 người mua vé cùng lúc qua HTTP | 0 vé trùng trên 12.994 vé, 0 yêu cầu lỗi. Với 400 người, 95% có vé trong khoảng 7 giây | Máy cloud 4 nhân, không qua mạng thật. [Chi tiết](docs/danh-gia-tai.md) |
-| Độ mượt cảnh 3D, 2.059 ghế | 60 FPS, chạm trần của màn hình 60 Hz | Laptop Ryzen 5 3450U, đồ hoạ tích hợp, 1920 x 1080, đo với **mẫu ghế cũ** |
+| Độ mượt cảnh 3D, ba phòng, tới 2.059 ghế | 58 đến 60 FPS, màn hình 60 Hz nên 60 là mức trần | Laptop Ryzen 5 3450U, đồ hoạ tích hợp, 1920 x 1080 |
 | AI hiểu câu tiếng Việt | Đo hai lần: 58 rồi 59 trên 60 câu đúng hết mọi trường | `gemini-3.5-flash-lite`. Câu do ChatGPT và Gemini viết. [Chi tiết](docs/danh-gia-ai.md) |
 | Điểm ghế app gợi ý so với chọn ngẫu nhiên cùng giá | Hơn 6,7 đến 11,7 điểm trên 100 | 300 phòng giả lập, nhóm ngồi liền. [Chi tiết](docs/danh-gia-goi-y.md) |
-| Test tự động | 255 test backend, 202 test giao diện, 35 test trên trình duyệt đều qua | Chạy trên Linux ngày 24/12/2026 |
+| Test tự động | 257 test backend, 204 test giao diện, 36 test trên trình duyệt đều qua | Chạy trên Windows 11 ngày 24/12/2026 |
 
 **Đọc các số này cần nhớ:**
 
 - App chọn ghế theo chính công thức điểm của nó nên có lợi sẵn khi so điểm. Trọng số do dự án tự chọn, chưa khảo sát người xem thật.
-- Mẫu ghế đã đổi và sân ngoài trời mới thêm sau lần đo FPS, chưa đo lại.
 - Cảm ứng và khổ điện thoại mới thử trên trình duyệt giả lập, chưa thử trên điện thoại thật.
 - Góc nhìn là mô phỏng từ kích thước phòng, không xét khán giả đứng dậy, loa hay cột che.
 - Các việc còn nợ khác nằm trong [docs/STATUS.md](docs/STATUS.md).

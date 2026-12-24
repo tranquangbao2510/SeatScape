@@ -1,8 +1,48 @@
 # Tiến độ
 
-**Task hiện tại:** nâng cấp giao diện: ghế 3D, sân ngoài trời, trang chỉnh sơ đồ, phần giới hạn số lần gọi, phần sửa lỗi mua vé, phần mua vé thử như khách lạ, phần đo gợi ý ghế, giao diện mới của cả app và sáu chỗ sửa theo tài liệu gốc đã có code, còn phần kiểm tra trên máy Windows. T0 đến T9 đã đạt nghiệm thu.
+**Task hiện tại:** nâng cấp giao diện: ghế 3D, sân ngoài trời, trang chỉnh sơ đồ, phần giới hạn số lần gọi, phần sửa lỗi mua vé, phần mua vé thử như khách lạ, phần đo gợi ý ghế, giao diện mới của cả app và sáu chỗ sửa theo tài liệu gốc đã xong, đã kiểm tra trên máy Windows. Còn thử trên điện thoại thật. T0 đến T9 đã đạt nghiệm thu.
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
+
+## Kiểm tra trên máy Windows và soi chéo, 24/12/2026
+
+Mục này trả các món "chưa chạy trên Windows, chưa đo FPS, chưa có ChatGPT và Gemini soi chéo" ghi ở mọi mục bên dưới.
+
+**Test trên Windows 11:** 257 test backend, 204 test giao diện, 36 test trên trình duyệt (Chrome thật), đều qua.
+
+**Bật app bằng một lệnh:** chạy đúng trên Windows. Lần đầu mất 56 giây, tính cả đóng gói và tạo database. Không hiện cửa sổ đen, đóng PowerShell thì app vẫn chạy, bật lại lúc đang chạy thì không mở thêm gì. Chưa thử bật lúc mất mạng trên Windows, mới thử trên Linux.
+
+**FPS** ở 1920 x 1080, laptop Ryzen 5 3450U, đồ hoạ tích hợp, màn hình 60 Hz:
+
+| Phòng | Xoay toàn cảnh | Ngồi nhìn quanh |
+|---|---|---|
+| Nhà hát Sóng Đêm, 2.059 ghế | 59,5 | 58,0 |
+| Sân Bến Gió | 60,1 | 60,1 |
+| Rạp Sao Đêm | 60,0 | 59,5 |
+
+Cửa sổ Chrome bị thu nhỏ hay bị che lúc đo thì số tụt xuống khoảng 30, phải đo lại.
+
+**Lỗi chỉ lộ ra trên Windows, đã sửa:** màn hình phóng 125% thì bấm sát mép ghế 3D có lúc không ăn, thử 17 lần hụt 2. Sửa xong thử 17 lần không hụt lần nào.
+
+**ChatGPT và Gemini soi chéo** các phần làm ngày 24/12, không thấy đường nào bán trùng vé. Đã sửa:
+
+- Đổi giá lúc ghế đang có người giữ: họ bỏ giữ rồi mà người sau vẫn mua được theo giá cũ. Database lên V11.
+- Một lần tải sơ đồ đọc database nhiều lượt, trúng lúc lưu sơ đồ thì trộn bản cũ với bản mới.
+- Hộp tư vấn báo lỗi khi app gợi ý ghế vừa được thêm vào sơ đồ. Bây giờ nhắc tìm lại.
+- Câu trả lời đăng nhập đến muộn đè lên lần đăng nhập mới hơn, và chờ mãi khi mạng treo.
+- Lượt gọi AI chờ lâu bị tính vào phút trước.
+- Điện thoại xoay ngang: chú thích màu bị ép mất trong lúc xem phòng 3D.
+- Trang chỉnh sơ đồ: sửa được ô trong lúc đang lưu, lăn chuột làm đổi số trong ô.
+- Nhấn ra ngoài rồi thả trên ghế vẫn chọn ghế đó, bấm nút Tiến rồi đứng dậy thì phải lùi hai lần, nút rộng lún nhiều nên bấm sát mép không ăn.
+- Lệnh bật app: thư mục có dấu tiếng Việt, `JAVA_HOME` chỉ khai trong `.env`.
+
+**Biết trước, chưa sửa:**
+
+- Tải trang chọn ghế đúng lúc ban tổ chức lưu sơ đồ thì có thể thấy giá cũ cho tới lần cập nhật kế tiếp. Lúc giữ ghế vẫn tính giá mới.
+- Đổi sang tài khoản khác thì dòng nhắc giữ ghế mất, phải mở lại trang chọn ghế.
+- Ghế vừa hết giờ giữ phải chờ 1 phút người đó mới giữ lại được, nhưng app vẫn có thể gợi ý ghế đó cho họ.
+- Hộp hỏi "rời trang chưa lưu" ở trang chỉnh sơ đồ chưa giữ tiêu điểm bàn phím và chưa đóng bằng Esc.
+- Tự chỉnh file phòng cho hàng cách nhau dưới 0,6 m thì database có thể không nâng cấp được. Các phòng có sẵn không bị.
 
 ## Chuyển động của giao diện, 24/12/2026
 

@@ -1,6 +1,6 @@
 # Sơ đồ hệ thống
 
-Vẽ theo code ngày 24/12/2026, database ở bản V10. Lý do của từng lựa chọn nằm trong [DECISIONS.md](DECISIONS.md).
+Vẽ theo code ngày 24/12/2026, database ở bản V11. Lý do của từng lựa chọn nằm trong [DECISIONS.md](DECISIONS.md).
 
 ## Kiến trúc
 

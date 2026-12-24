@@ -409,3 +409,7 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 **Chuyển trang không dùng `<ViewTransition>` của React.** [React Router](https://reactrouter.com/how-to/view-transitions) khuyên dùng, nhưng nó có thể không chạy khi bấm nút lùi. Trang nào ở đây cũng tải dữ liệu sau khi mở, nên cho nội dung tự hiện dần thì đi tới hay lùi lại đều giống nhau.
 
 **Tô màu theo giá hay điểm thì cả phòng đổi màu ngay,** chỉ ghế đang chọn hay đang trỏ tới mới chuyển dần. Hai nghìn ghế cùng chuyển màu thì máy yếu dễ khựng.
+
+## 24/12/2026, giá niêm yết tách khỏi giá đã chốt
+
+**Mỗi ghế của một suất có hai giá:** `list_price` là giá đang niêm yết, `price` là giá chốt lúc bắt đầu giữ. Ban tổ chức đổi giá thì người đang giữ vẫn trả giá họ đã thấy, còn ghế nhả ra là bán theo giá mới. Trước đây chỉ có một cột nên ghế nhả ra vẫn mang giá cũ. Cái giá: đọc giá thì phải qua view `session_seat_states`, đọc thẳng cột `price` của ghế trống là sai.
