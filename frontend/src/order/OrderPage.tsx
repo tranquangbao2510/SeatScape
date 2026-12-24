@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { Poster } from '../event/Poster'
 import { artOf } from '../event/posters/art'
-import { formatDay, formatMoney, formatTime, formatWhen } from '../format'
+import { formatDay, formatExactWhen, formatMoney, formatTime, formatWhen } from '../format'
 import { LoadFailed } from '../LoadFailed'
 import { useLoaded } from '../useLoaded'
 import { usePageTitle } from '../usePageTitle'
@@ -54,7 +54,7 @@ export function OrderPage() {
       </p>
       {tickets.length > 0 && (
         <ul className="ticket-list">
-          {tickets.map(({ id, seat, price, qrToken }) => (
+          {tickets.map(({ id, seat, price, qrToken, usedAt }) => (
             <li key={id}>
               <div className="ticket-event" style={{ backgroundColor: artOf(order.title).deep }}>
                 <Poster title={order.title} />
@@ -79,6 +79,13 @@ export function OrderPage() {
                 <p>
                   Vé số {id}, {formatMoney(price)}
                 </p>
+                {usedAt && (
+                  <p>
+                    <strong>Đã dùng</strong> lúc {formatExactWhen(usedAt)}
+                  </p>
+                )}
+                {/* Camera ở cửa không đọc được mã QR thì nhân viên gõ dòng này. */}
+                <p className="ticket-token">{qrToken}</p>
               </div>
             </li>
           ))}

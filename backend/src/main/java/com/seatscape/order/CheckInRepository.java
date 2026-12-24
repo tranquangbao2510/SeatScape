@@ -1,0 +1,106 @@
+package com.seatscape.order;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.seatscape.order.OrderRepository.OrderedSeat;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** Vé nhìn từ phía người soát vé. */
+@Repository
+class CheckInRepository {
+
+  private final JdbcClient jdbc;
+
+  CheckInRepository(JdbcClient jdbc) {
+    this.jdbc = jdbc;
+  }
+
+  /**
+   * @param usedAt {@code null} nếu chưa dùng
+   * @param isCancelled vé hoặc cả suất đã bị huỷ
+   */
+  record ScannedTicket(
+      long id,
+      long sessionId,
+      String title,
+      String venueName,
+      Instant startsAt,
+      OrderedSeat seat,
+      Instant usedAt,
+      @JsonIgnore boolean isCancelled) {}
+
+  /**
+   * @param tickets số vé còn hiệu lực của suất
+   * @param admitted số vé trong đó đã vào
+   */
+  record Attendance(int tickets, int admitted) {}
+
+  /**
+   * Kiểm tra và ghi trong cùng một câu lệnh. Hai cửa quét cùng một vé thì PostgreSQL bắt câu sau
+   * chờ câu trước, rồi kiểm tra lại và thấy vé đã dùng.
+   *
+   * @return {@code false} nếu vé này không vào được suất này
+   */
+  boolean markUsed(long sessionId, UUID token) {
+    return jdbc.sql(
+                """
+                UPDATE tickets t SET used_at = now()
+                FROM event_sessions s
+                WHERE t.qr_token = :token AND t.session_id = :sessionId AND s.id = t.session_id
+                  AND t.status = 'VALID' AND s.status <> 'CANCELLED' AND t.used_at IS NULL
+                """)
+            .param("token", token)
+            .param("sessionId", sessionId)
+            .update()
+        == 1;
+  }
+
+  Optional<ScannedTicket> findByToken(UUID token) {
+    return jdbc.sql(
+            """
+            SELECT t.id, t.session_id, e.title, v.name AS venue_name, s.starts_at,
+                   seats.section, seats.row_label, seats.seat_number, t.used_at,
+                   t.status = 'CANCELLED' OR s.status = 'CANCELLED' AS is_cancelled
+            FROM tickets t
+            JOIN event_sessions s ON s.id = t.session_id
+            JOIN events e ON e.id = s.event_id
+            JOIN venues v ON v.id = s.venue_id
+            JOIN seats ON seats.id = t.seat_id
+            WHERE t.qr_token = :token
+            """)
+        .param("token", token)
+        .query((rs, rowNum) -> {
+          var usedAt = rs.getObject("used_at", OffsetDateTime.class);
+          return new ScannedTicket(
+              rs.getLong("id"),
+              rs.getLong("session_id"),
+              rs.getString("title"),
+              rs.getString("venue_name"),
+              rs.getObject("starts_at", OffsetDateTime.class).toInstant(),
+              new OrderedSeat(
+                  rs.getString("section"), rs.getString("row_label"), rs.getInt("seat_number")),
+              usedAt == null ? null : usedAt.toInstant(),
+              rs.getBoolean("is_cancelled"));
+        })
+        .optional();
+  }
+
+  /** Rỗng nếu không có suất này. */
+  Optional<Attendance> findAttendance(long sessionId) {
+    return jdbc.sql(
+            """
+            SELECT count(t.id) AS tickets, count(t.used_at) AS admitted
+            FROM event_sessions s
+            LEFT JOIN tickets t ON t.session_id = s.id AND t.status = 'VALID'
+            WHERE s.id = :id
+            GROUP BY s.id
+            """)
+        .param("id", sessionId)
+        .query((rs, rowNum) -> new Attendance(rs.getInt("tickets"), rs.getInt("admitted")))
+        .optional();
+  }
+}

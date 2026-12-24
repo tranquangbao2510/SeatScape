@@ -23,6 +23,8 @@ export type Ticket = {
   price: number
   /** Nội dung mã QR, một chuỗi ngẫu nhiên. */
   qrToken: string
+  /** Lúc được quét cho vào, `null` nếu chưa dùng. */
+  usedAt: string | null
 }
 
 /** Đơn chưa trả tiền được thì không có vé nào. */

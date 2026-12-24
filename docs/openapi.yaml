@@ -361,6 +361,66 @@ paths:
                     revenue: { type: integer }
         '401': { description: Chưa đăng nhập }
         '403': { description: Không phải quản trị }
+  /api/admin/sessions/{id}/check-ins:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      summary: Suất này đã có mấy vé vào cửa
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Chỉ đếm vé còn hiệu lực
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/Attendance' } }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+        '404': { description: Không có suất này }
+    post:
+      summary: Soát một vé ở cửa
+      description: |
+        Không cho vào cũng trả 200, kết quả nằm ở `result`:
+
+        - `ADMITTED`: cho vào, và vé vừa được ghi là đã dùng. Các kết quả khác không ghi gì.
+        - `ALREADY_USED`: đã vào lúc `ticket.usedAt`.
+        - `WRONG_SESSION`: vé thật nhưng của suất khác.
+        - `CANCELLED`: vé hoặc cả suất đã bị huỷ.
+        - `UNKNOWN`: không có vé nào mang mã này, `ticket` là null.
+
+        Không nhận được câu trả lời thì gửi lại. Lần trước đã ghi rồi thì lần này ra `ALREADY_USED`.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, description: 'Nội dung mã QR, chữ hoa hay thừa dấu cách đều được' }
+      responses:
+        '200':
+          description: Kết quả
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [result, ticket, attendance]
+                properties:
+                  result: { type: string, enum: [ADMITTED, ALREADY_USED, WRONG_SESSION, CANCELLED, UNKNOWN] }
+                  ticket:
+                    type: [object, 'null']
+                    properties:
+                      id: { type: integer }
+                      sessionId: { type: integer }
+                      title: { type: string }
+                      venueName: { type: string }
+                      startsAt: { type: string, format: date-time }
+                      seat: { $ref: '#/components/schemas/OrderedSeat' }
+                      usedAt: { type: [string, 'null'], format: date-time }
+                  attendance: { $ref: '#/components/schemas/Attendance' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+        '404': { description: Không có suất này }
   /api/admin/orders:
     get:
       summary: 200 đơn mới nhất của mọi người
@@ -590,12 +650,13 @@ components:
                 type: array
                 items:
                   type: object
-                  required: [id, seat, price, qrToken]
+                  required: [id, seat, price, qrToken, usedAt]
                   properties:
                     id: { type: integer }
                     seat: { $ref: '#/components/schemas/OrderedSeat' }
                     price: { type: integer }
                     qrToken: { type: string, format: uuid, description: 'Nội dung mã QR, số ngẫu nhiên' }
+                    usedAt: { type: [string, 'null'], format: date-time, description: 'Lúc được quét cho vào, null nếu chưa dùng' }
     Orders:
       description: Danh sách đơn
       content:
@@ -604,6 +665,12 @@ components:
             type: array
             items: { $ref: '#/components/schemas/Order' }
   schemas:
+    Attendance:
+      type: object
+      required: [tickets, admitted]
+      properties:
+        tickets: { type: integer, description: Số vé còn hiệu lực của suất }
+        admitted: { type: integer, description: Số vé trong đó đã vào }
     SeatingPlan:
       type: object
       required: [sections, prices]

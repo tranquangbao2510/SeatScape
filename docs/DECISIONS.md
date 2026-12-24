@@ -435,3 +435,21 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 **Suất đã huỷ không được tính.** App chưa có chức năng huỷ suất hay hoàn tiền, nên khi thêm thì phải xem lại chỗ này.
 
 **Biểu đồ vẽ bằng HTML và CSS,** không thêm thư viện, vì chỉ có một loại cột. Kèm một bảng đủ số cho người dùng bàn phím và trình đọc màn hình.
+
+## 24/12/2026, soát vé
+
+**Kiểm tra và ghi "đã dùng" trong cùng một câu `UPDATE`** (`CheckInRepository.markUsed`), có điều kiện `used_at IS NULL`. Hai cửa quét một vé cùng lúc thì PostgreSQL bắt câu sau chờ câu trước rồi kiểm tra lại điều kiện, nên chỉ một câu ghi được. Đọc vé trước rồi mới ghi thì cả hai cửa đều thấy là chưa dùng.
+
+**Phải chọn suất trước khi quét.** Có vậy app mới biết vé nào là của suất khác, và không đốt nhầm vé của suất đó. Cái giá: nhân viên phải chọn lại khi đổi suất.
+
+**Quét xong thì dừng, bấm "Quét vé tiếp" mới đọc vé sau.** Tự đọc tiếp thì nhanh hơn, nhưng màu xanh của người trước còn trên màn hình lúc người sau đưa vé, dễ cho vào nhầm. Vé vừa quét còn nằm trước camera thì bị bỏ qua cho tới khi rời hình một giây, để không tự báo "đã dùng" cho chính nó.
+
+**Mất mạng thì báo là chưa rõ, không báo hợp lệ hay giả.** Backend có thể đã ghi rồi mà câu trả lời không về tới. Quét lại sẽ ra "đã dùng" kèm giờ tới từng giây, nhân viên so giờ là biết. Cái giá: một lần như vậy phải nhìn đồng hồ.
+
+**Chỉ tài khoản quản trị soát được vé.** Nhiều máy đăng nhập chung tài khoản này cùng lúc vẫn đúng. Cái giá: người đứng cửa thấy luôn doanh thu và đơn hàng. Muốn tách thì thêm vai trò "nhân viên" và trang cấp quyền.
+
+**Đọc mã QR bằng thư viện [qr](https://github.com/paulmillr/qr) 0.7.2,** ngay trong trình duyệt, không gửi hình đi đâu. Trình duyệt có sẵn `BarcodeDetector` nhưng [không phải máy nào cũng có](https://caniuse.com/mdn-api_barcodedetector), nên dùng một cách đọc cho mọi máy. Thư viện không kéo theo thư viện nào khác, giấy phép MIT hoặc Apache 2.0.
+
+**Có thêm nút chụp ảnh mã QR.** Trình duyệt chỉ cho trang dùng camera khi mở bằng https hoặc ngay trên máy chạy app ([MDN](https://developer.mozilla.org/docs/Web/API/MediaDevices/getUserMedia)). App chưa đưa lên mạng, nên điện thoại có mở được qua wifi thì cũng là http. Nút này mở ứng dụng camera của điện thoại rồi đọc tấm ảnh, nên không bị chặn.
+
+**In mã thành chữ dưới mã QR trên vé.** Màn hình vỡ hay camera hỏng thì vẫn gõ được. Ai thấy dòng này thì cũng như thấy mã QR, nên không lộ thêm gì.

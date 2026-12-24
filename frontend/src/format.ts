@@ -3,6 +3,12 @@ const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND
 // Khán phòng ở Việt Nam, nên giờ diễn luôn là giờ Việt Nam dù máy người xem đặt múi giờ khác.
 const timeZone = 'Asia/Ho_Chi_Minh'
 const time = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone })
+const exactTime = new Intl.DateTimeFormat('vi-VN', {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  timeZone,
+})
 const day = new Intl.DateTimeFormat('vi-VN', {
   weekday: 'long',
   day: '2-digit',
@@ -36,6 +42,10 @@ export const formatShortDay = (iso: string) => shortDay.format(new Date(iso))
 
 /** Ví dụ "19:30, Thứ Bảy, 26/12/2026". */
 export const formatWhen = (iso: string) => `${formatTime(iso)}, ${formatDay(iso)}`
+
+/** Ví dụ "19:30:05, Thứ Bảy, 26/12/2026". */
+export const formatExactWhen = (iso: string) =>
+  `${exactTime.format(new Date(iso))}, ${formatDay(iso)}`
 
 /** Ví dụ "9:41". Làm tròn lên, để chỉ hiện "0:00" khi thật sự đã hết giờ. */
 export function formatCountdown(ms: number): string {

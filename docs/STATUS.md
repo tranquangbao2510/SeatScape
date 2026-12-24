@@ -1,6 +1,6 @@
 # Tiến độ
 
-**Task hiện tại:** nâng cấp giao diện: ghế 3D, sân ngoài trời, trang chỉnh sơ đồ, phần giới hạn số lần gọi, phần sửa lỗi mua vé, phần mua vé thử như khách lạ, phần đo gợi ý ghế, giao diện mới của cả app và sáu chỗ sửa theo tài liệu gốc đã xong, đã kiểm tra trên máy Windows. So sánh hai ghế đã xong, cũng đã kiểm tra trên Windows. Còn thử trên điện thoại thật. T0 đến T9 đã đạt nghiệm thu.
+**Task hiện tại:** nâng cấp giao diện: ghế 3D, sân ngoài trời, trang chỉnh sơ đồ, phần giới hạn số lần gọi, phần sửa lỗi mua vé, phần mua vé thử như khách lạ, phần đo gợi ý ghế, giao diện mới của cả app và sáu chỗ sửa theo tài liệu gốc đã xong, đã kiểm tra trên máy Windows. So sánh hai ghế đã xong, cũng đã kiểm tra trên Windows. Soát vé bằng QR đã xong, chưa thử trên Windows và camera thật. Còn thử trên điện thoại thật. T0 đến T9 đã đạt nghiệm thu.
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
 
@@ -20,6 +20,30 @@ Test trên máy cloud: 267 test backend, 229 test giao diện, 40 test trên tr�
 **Chưa làm:** chưa test trên Windows, chưa thử điện thoại thật, chưa nhờ ChatGPT và Gemini soi chéo.
 
 **Biết trước:** số liệu không tự nhảy, phải bấm "Cập nhật". Suất đã huỷ không được tính, trong khi bảng suất diễn ở trang quản trị vẫn ghi doanh thu của suất đó.
+
+## Soát vé bằng QR, 24/12/2026
+
+Trang quản trị, bấm "Soát vé ở cửa", chọn suất rồi đưa mã QR vào camera.
+
+| Yêu cầu | Đã làm |
+|---|---|
+| Biết vé dùng được hay không | Năm kết quả: cho vào, vé đã dùng (kèm giờ vào tới từng giây), vé của suất khác, vé đã huỷ, vé giả hoặc sai mã. Khác nhau cả màu, dấu và chữ |
+| Một vé chỉ vào được một lần | Test cho 200 lượt cùng quét một vé cùng lúc trên PostgreSQL thật: đúng 1 lượt được vào, 199 lượt nhận "đã dùng" |
+| Không có camera vẫn soát được | Chụp hoặc chọn ảnh mã QR, gõ dòng chữ dưới mã QR, hoặc máy quét cầm tay |
+| Người mua biết vé đã dùng | Trang vé ghi "Đã dùng lúc ..." |
+| Chỉ quản trị soát được | Khách nhận 401, người mua nhận 403 |
+
+Database có thêm cột `tickets.used_at` (`V12__ticket_check_in.sql`). Giao diện có thêm thư viện `qr`, nên lấy code về phải chạy `npm.cmd ci` trong `frontend`.
+
+Test sau khi gộp với phần thống kê: 277 test backend, 243 test giao diện, đều qua. Trên trình duyệt: 40 test qua trước khi gộp, sau khi gộp chạy lại 9 test về mua vé, soát vé, sơ đồ sân và thống kê, đều qua. Tất cả chạy trên máy cloud (Linux). Camera được thử bằng thiết bị giả của Chromium, quay một mã QR nghiêng 12 độ.
+
+**Chưa làm:** chưa thử camera thật, điện thoại thật và máy Windows. Chưa có ChatGPT và Gemini soi chéo.
+
+**Biết trước:**
+- App mặc định chỉ mở được trên máy đang chạy nó, và trình duyệt chỉ cho trang `https` dùng camera. Muốn cầm điện thoại đi soát vé thì phải chờ đưa lên mạng (T10). Bây giờ dùng webcam của máy tính.
+- Chưa có vai trò nhân viên soát vé riêng, phải dùng tài khoản quản trị.
+- Quét nhầm thì chưa có nút trả vé về chưa dùng.
+- Số người đã vào chỉ cập nhật khi chính máy đó quét. Nhiều cửa thì tải lại trang để thấy tổng mới nhất.
 
 ## So sánh hai ghế, 24/12/2026
 
@@ -425,7 +449,7 @@ Test: 131 test backend, 90 test giao diện, 25 test trên trình duyệt, chạ
 **Đã xử lý từ T7:** có nút đi tiếp để thanh toán, bán ghế khoá theo đúng thứ tự của `HoldRepository`, đơn nhớ được ghế của nó.
 
 **Biết trước, chưa xử lý:**
-- Chưa có huỷ vé, hoàn tiền hay soát vé. Trạng thái vé `CANCELLED` có sẵn nhưng chưa có cách nào đặt.
+- Chưa có huỷ vé, hoàn tiền. Soát vé đã làm ngày 24/12. Trạng thái vé `CANCELLED` có sẵn nhưng chưa có cách nào đặt.
 - Một người mua được nhiều đơn trong cùng một suất, mỗi đơn tối đa 8 ghế.
 - Màn hình điện thoại tối thì máy quét có thể khó đọc mã, app chưa tự tăng độ sáng.
 

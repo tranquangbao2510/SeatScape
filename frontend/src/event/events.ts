@@ -1,4 +1,5 @@
 import { getJson } from '../api'
+import { formatDay } from '../format'
 import type { VenueLayout } from '../venue/venueLayout'
 import { fetchAvailability, type Availability } from './holds'
 
@@ -79,4 +80,14 @@ export async function fetchSession(id: string, signal: AbortSignal): Promise<Ses
     prices: new Map(prices.map(({ seatId, price }) => [seatId, price])),
     availability,
   }
+}
+
+/** Nhóm các suất theo ngày ở Việt Nam. Suất đã theo thứ tự thời gian thì các ngày cũng vậy. */
+export function groupByDay<S extends { startsAt: string }>(sessions: S[]): [string, S[]][] {
+  const days = new Map<string, S[]>()
+  for (const session of sessions) {
+    const day = formatDay(session.startsAt)
+    days.set(day, [...(days.get(day) ?? []), session])
+  }
+  return [...days]
 }

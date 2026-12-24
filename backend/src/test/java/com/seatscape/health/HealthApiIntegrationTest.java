@@ -24,7 +24,7 @@ class HealthApiIntegrationTest {
     assertThat(response).hasStatusOk();
     assertThat(response).bodyJson().extractingPath("$.status").isEqualTo("UP");
     assertThat(response).bodyJson().extractingPath("$.database").isEqualTo("UP");
-    assertThat(response).bodyJson().extractingPath("$.schemaVersion").isEqualTo("11");
+    assertThat(response).bodyJson().extractingPath("$.schemaVersion").isEqualTo("12");
     assertThat(response).bodyJson().extractingPath("$.databaseTime").asString().endsWith("Z");
   }
 }

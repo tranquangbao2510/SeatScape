@@ -49,6 +49,9 @@ export function AdminPage() {
       <p>
         <Link to="/admin/stats" className="button">
           Thống kê bán vé
+        </Link>{' '}
+        <Link to="/admin/check-in" className="button">
+          Soát vé ở cửa
         </Link>
       </p>
 

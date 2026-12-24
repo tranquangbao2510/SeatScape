@@ -18,7 +18,7 @@ flowchart TB
     account["account<br/>đăng nhập, phân quyền"]
     venue["venue<br/>sinh ghế, chấm điểm ghế"]
     event["event<br/>sự kiện, suất, giữ ghế, chỉnh sơ đồ"]
-    order["order<br/>đơn, vé, mã QR"]
+    order["order<br/>đơn, vé, mã QR, soát vé"]
     advisor["advisor<br/>tìm nhóm ghế theo bộ lọc"]
     order --> event
     event --> venue
@@ -112,6 +112,7 @@ erDiagram
   tickets {
     uuid qr_token UK
     text status
+    timestamptz used_at "lúc vào cửa"
   }
 ```
 

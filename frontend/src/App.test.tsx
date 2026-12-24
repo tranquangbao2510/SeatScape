@@ -241,7 +241,13 @@ function payFor({ seatIds, total, simulatedPayment }: PaymentBody): Response {
     },
     tickets:
       status === 'PAID'
-        ? seats.map((seat) => ({ id: seat.id, seat, price: 50_000, qrToken: `ma-${seat.id}` }))
+        ? seats.map((seat) => ({
+            id: seat.id,
+            seat,
+            price: 50_000,
+            qrToken: `ma-${seat.id}`,
+            usedAt: null,
+          }))
         : [],
   }
   orders!.unshift(bought)

@@ -20,6 +20,7 @@ Hai chỗ này có test. Hai mức giới hạn nằm trong `backend/src/main/re
 | Tự nâng quyền | Gửi kèm `role: ADMIN` lúc đăng ký thì vẫn là người dùng thường |
 | Sửa giá, mua ghế người khác đang giữ | Nhận 409, không có đơn nào được tạo |
 | Mã QR | Chỉ chủ đơn thấy. Danh sách đơn của quản trị không có mã này |
+| Soát vé | Khách nhận 401, người mua nhận 403, thiếu mã CSRF nhận 403, và vé không bị ghi là đã dùng. Mã QR lạ, rất dài hay có ký tự NUL thì chỉ báo là không có vé này |
 | Dò email qua thời gian đăng nhập | Email có thật 84,3 đến 85,2 ms, không có thật 84,3 ms |
 | Phiên đăng nhập | Mã phiên tự đặt không được chấp nhận. Đăng xuất xong thì phiên cũ hết dùng được. Cookie có `HttpOnly`, `SameSite=Lax` |
 | CSRF, CORS | Thiếu hoặc sai mã thì nhận 403. Backend không cho trang web khác đọc câu trả lời |

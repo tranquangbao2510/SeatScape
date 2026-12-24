@@ -62,8 +62,9 @@ class OrderRepository {
   /**
    * @param price đồng Việt Nam
    * @param qrToken nội dung mã QR. Ai có mã này là có vé, nên chỉ gửi cho chủ đơn.
+   * @param usedAt lúc được quét cho vào, {@code null} nếu chưa dùng
    */
-  record Ticket(long id, OrderedSeat seat, long price, UUID qrToken) {}
+  record Ticket(long id, OrderedSeat seat, long price, UUID qrToken, Instant usedAt) {}
 
   /**
    * @param tickets rỗng nếu đơn chưa trả tiền được
@@ -169,7 +170,7 @@ class OrderRepository {
   private List<Ticket> findTickets(long orderId) {
     return jdbc.sql(
             """
-            SELECT t.id, t.qr_token, ss.price, seats.section, seats.row_label, seats.seat_number
+            SELECT t.id, t.qr_token, t.used_at, ss.price, seats.section, seats.row_label, seats.seat_number
             FROM tickets t
             JOIN session_seats ss USING (session_id, seat_id)
             JOIN seats ON seats.id = t.seat_id
@@ -177,13 +178,16 @@ class OrderRepository {
             ORDER BY t.seat_id
             """)
         .param("orderId", orderId)
-        .query((rs, rowNum) ->
-            new Ticket(
-                rs.getLong("id"),
-                new OrderedSeat(
-                    rs.getString("section"), rs.getString("row_label"), rs.getInt("seat_number")),
-                rs.getLong("price"),
-                rs.getObject("qr_token", UUID.class)))
+        .query((rs, rowNum) -> {
+          var usedAt = rs.getObject("used_at", OffsetDateTime.class);
+          return new Ticket(
+              rs.getLong("id"),
+              new OrderedSeat(
+                  rs.getString("section"), rs.getString("row_label"), rs.getInt("seat_number")),
+              rs.getLong("price"),
+              rs.getObject("qr_token", UUID.class),
+              usedAt == null ? null : usedAt.toInstant());
+        })
         .list();
   }
 

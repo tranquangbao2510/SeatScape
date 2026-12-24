@@ -34,6 +34,10 @@
 |---|---|
 | ![Hộp tư vấn với ba lựa chọn](docs/anh/tu-van.jpg) | ![Thông báo ghế vừa có người khác lấy](docs/anh/mat-ghe.jpg) |
 
+**Soát vé ở cửa bằng camera.** Quản trị chọn suất rồi quét mã QR, app báo cho vào, vé đã dùng, vé của suất khác hay vé giả. Hai cửa cùng quét một vé thì chỉ một cửa được báo cho vào. Không có camera thì chụp ảnh mã, gõ mã, hoặc dùng máy quét cầm tay.
+
+![Camera đang quét, vé hợp lệ và vé đã dùng](docs/anh/soat-ve.jpg)
+
 **Ban tổ chức tự chỉnh sân ngoài trời:** số khu, số hàng, số ghế, lối đi, vị trí và giá, có xem trước. Sơ đồ bỏ mất ghế đang giữ hoặc đã bán thì không lưu được.
 
 | Trang chỉnh sơ đồ | Sân Bến Gió, 952 ghế |
@@ -180,7 +184,7 @@ Backend xong khi có dòng `Started SeatScapeApplication`. Tắt: bấm `Ctrl+C`
 | Đo lại gợi ý ghế | `D:\seatscape\backend` | `.\mvnw.cmd test "-Dtest=SeatAdvisorEvaluation"` |
 | Đo lại AI đọc câu (cần API key, tốn lượt gọi) | `D:\seatscape\backend` | `.\mvnw.cmd test "-Dtest=WishParserEvaluation"` |
 
-Test backend tự bật một PostgreSQL riêng rồi tắt, không đụng dữ liệu của app. Test trên trình duyệt thì dùng app đang chạy, mỗi lần chạy để lại vài tài khoản `e2e-...@example.com` và một ghế đã bán ở suất cuối của phim "Trạm Cuối Trên Mây".
+Test backend tự bật một PostgreSQL riêng rồi tắt, không đụng dữ liệu của app. Test trên trình duyệt thì dùng app đang chạy, mỗi lần chạy để lại vài tài khoản `e2e-...@example.com` và hai ghế đã bán ở suất cuối của phim "Trạm Cuối Trên Mây".
 
 ## Khi gặp lỗi
 
@@ -200,6 +204,7 @@ Test backend tự bật một PostgreSQL riêng rồi tắt, không đụng dữ
 | Trang đăng nhập báo nhập sai quá nhiều lần | Chờ đủ thời gian ghi trên trang. Trên máy mình thì khởi động lại backend là đếm lại từ đầu |
 | "Tư vấn ghế" không có ô gõ câu | Chưa bật AI, xem [cách bật](docs/TUY_CHINH.md#bật-ai-cho-phần-tư-vấn-ghế) |
 | Gõ câu mà báo AI không trả lời được | Xem dòng `Không đọc được câu bằng AI` ở cửa sổ backend hoặc trong `.run\backend.log`. Thường do key sai hoặc hết lượt miễn phí trong ngày. Bộ lọc vẫn dùng được |
-| Trang trắng hoặc báo không tìm thấy `react-router` | Thiếu thư viện mới, đứng ở `D:\seatscape\frontend` chạy lại `npm.cmd ci` |
+| Trang trắng hoặc báo không tìm thấy `react-router`, `qr` | Thiếu thư viện mới, đứng ở `D:\seatscape\frontend` chạy lại `npm.cmd ci` |
+| Trang soát vé trên điện thoại báo cần https | Trình duyệt không cho trang `http` dùng camera, trừ khi mở ngay trên máy chạy app. Bấm "Chụp hoặc chọn ảnh mã QR" vẫn soát được |
 | Trang báo không vẽ được 3D | Bật tăng tốc phần cứng trong cài đặt trình duyệt |
 | `Port 5173 is already in use` | Đổi `FRONTEND_PORT` trong `.env` |

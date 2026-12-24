@@ -217,6 +217,7 @@
 .session-list a {
   display: grid;
   gap: 0.1rem;
+  align-content: start;
   height: 100%;
   box-sizing: border-box;
   padding: 0.6rem 0.9rem 0.7rem;
@@ -553,6 +554,15 @@
   font-size: 0.9rem;
   color: #45434f;
   text-align: center;
+}
+
+/* Không để mã dài đẩy cuống vé rộng ra. */
+.page .ticket-code .ticket-token {
+  width: 13rem;
+  margin: 0.35rem auto 0;
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  line-height: 1.35;
 }
 
 .table-scroller {

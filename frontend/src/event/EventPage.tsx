@@ -1,25 +1,15 @@
 import { Link, useParams } from 'react-router'
 import type { CameFrom } from '../cameFrom'
-import { formatDay, formatMoney, formatTime } from '../format'
+import { formatMoney, formatTime } from '../format'
 import { LoadFailed } from '../LoadFailed'
 import { useLoaded } from '../useLoaded'
 import { usePageTitle } from '../usePageTitle'
-import { fetchEvent, TYPE_NAMES, type SessionSummary } from './events'
+import { fetchEvent, groupByDay, TYPE_NAMES, type SessionSummary } from './events'
 import { Poster } from './Poster'
 import { artOf } from './posters/art'
 
 /** Còn ít hơn chừng này thì chữ đổi màu. */
 const FEW_SEATS = 20
-
-/** Các suất backend trả về đã theo thứ tự thời gian, nên các ngày cũng vậy. */
-function groupByDay(sessions: SessionSummary[]): [string, SessionSummary[]][] {
-  const days = new Map<string, SessionSummary[]>()
-  for (const session of sessions) {
-    const day = formatDay(session.startsAt)
-    days.set(day, [...(days.get(day) ?? []), session])
-  }
-  return [...days]
-}
 
 export function EventPage() {
   const { id } = useParams<'id'>()
