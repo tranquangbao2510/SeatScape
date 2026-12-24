@@ -17,8 +17,8 @@ export function SelectedSeats({ seats, viewedSeatId, onView, onRemove }: Props) 
   useEffect(() => {
     const isOneMore = seats.length === countRef.current + 1
     countRef.current = seats.length
-    const list = listRef.current
-    if (list && isOneMore) list.scrollLeft = list.scrollWidth
+    if (isOneMore)
+      listRef.current?.lastElementChild?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [seats.length])
 
   if (seats.length === 0) return null

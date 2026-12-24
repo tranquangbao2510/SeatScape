@@ -49,6 +49,8 @@ type Props = {
   /** Đã ngừng bán: xem được, không chọn được. */
   isClosed?: boolean
   selectedIds: readonly number[]
+  /** Ghế bạn bè gửi mà mình chưa chọn. */
+  sharedIds?: readonly number[]
   /** Tô màu ghế theo giá hay theo điểm. Bỏ trống thì ghế có màu vải thật. */
   tintOf?: (seat: Seat) => string | undefined
   /** Ghi điểm trong ghế thay cho số ghế. */
@@ -78,6 +80,7 @@ export function SeatMap({
   taken,
   isClosed = false,
   selectedIds,
+  sharedIds,
   tintOf,
   showsScores,
   onHover,
@@ -107,7 +110,7 @@ export function SeatMap({
   const glideRef = useRef<Animation | null>(null)
   const dragRef = useRef<(Point & { isMoving: boolean }) | null>(null)
   /** Cả sơ đồ chỉ là một điểm dừng của phím Tab: ghế này. Phím mũi tên đi tiếp từ đây. */
-  const [lastId, setCurrentId] = useState(() => selectedIds.at(-1))
+  const [lastId, setCurrentId] = useState(() => selectedIds.at(-1) ?? sharedIds?.[0])
   // Ban tổ chức đang chỉnh sơ đồ thì ghế đó có thể vừa mất.
   const currentId = lastId !== undefined && seatsById.has(lastId) ? lastId : layout.seats[0]?.id
 
@@ -359,6 +362,7 @@ export function SeatMap({
                     status={taken?.get(seat.id)}
                     isDisabled={isClosed || taken?.has(seat.id) === true}
                     isSelected={selectedIds.includes(seat.id)}
+                    isShared={sharedIds?.includes(seat.id) === true}
                     isCurrent={seat.id === currentId}
                     showsScores={showsScores}
                     showsText={scale >= READABLE_SCALE}
@@ -390,6 +394,7 @@ type SeatProps = {
   status?: TakenStatus
   isDisabled: boolean
   isSelected: boolean
+  isShared: boolean
   isCurrent: boolean
   showsScores: boolean
   showsText: boolean
@@ -404,6 +409,7 @@ const MapSeat = memo(function MapSeat({
   status,
   isDisabled,
   isSelected,
+  isShared,
   isCurrent,
   showsScores,
   showsText,
@@ -411,7 +417,8 @@ const MapSeat = memo(function MapSeat({
   const { width, height, radius } = SEAT
   const name = `${seatName(seat)}, ${seat.view.score} điểm`
   const priced = price === undefined ? name : `${name}, ${formatMoney(price)}`
-  const label = status ? `${priced}, ${TAKEN_SEATS[status].label}` : priced
+  const known = status ? `${priced}, ${TAKEN_SEATS[status].label}` : priced
+  const label = isShared ? `${known}, bạn bè gửi` : known
   const color = status
     ? TAKEN_SEATS[status].color
     : isSelected
@@ -420,7 +427,7 @@ const MapSeat = memo(function MapSeat({
   return (
     <g
       role="gridcell"
-      className="map-seat"
+      className={isShared ? 'map-seat is-shared' : 'map-seat'}
       data-seat={seat.id}
       tabIndex={isCurrent ? 0 : -1}
       aria-selected={isSelected}

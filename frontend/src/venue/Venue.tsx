@@ -13,6 +13,8 @@ import { BackLink } from '../BackLink'
 import { HoldButton } from '../event/HoldButton'
 import { HoldStatus } from '../event/HoldStatus'
 import { SaleNotice } from '../event/SaleNotice'
+import { seatLink, type SeatLink } from '../event/seatLink'
+import { ShareButton } from '../event/ShareButton'
 import type { Sale } from '../event/useSale'
 import { formatMoney, formatPriceRange, formatWhen } from '../format'
 import { hasWebGL } from './hasWebGL'
@@ -28,6 +30,7 @@ import { SeatComparison } from './SeatComparison'
 import { SeatScore } from './SeatScore'
 import { SeatStatusLegend } from './SeatStatusLegend'
 import { SelectedSeats } from './SelectedSeats'
+import { SharedSeats } from './SharedSeats'
 import { scoreColor } from './seatView'
 import { TAKEN_SEATS } from './takenSeats'
 import { useViewedSeats } from './useViewedSeats'
@@ -55,7 +58,11 @@ type Props = {
   onSelect: (seatIds: readonly number[]) => void
   /** Bỏ trống khi chỉ xem phòng, không bán vé. */
   sale?: Sale
+  /** Ghế và góc nhìn bạn bè gửi. Phải là các mảng cố định. */
+  link?: SeatLink
 }
+
+const NO_LINK: SeatLink = { seatIds: [], viewedIds: [] }
 
 function saleSummary({ prices, selectedIds, hold, isHoldingSelection }: Sale): string {
   if (hold && isHoldingSelection) {
@@ -72,12 +79,21 @@ function saleSummary({ prices, selectedIds, hold, isHoldingSelection }: Sale): s
 type Tint = 'fabric' | 'price' | 'score'
 
 /** Chọn ghế bằng cảnh 3D hoặc sơ đồ 2D, và ngồi thử. */
-export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
+export function Venue({ layout, selectedIds, onSelect, sale, link = NO_LINK }: Props) {
   const [canDraw3D] = useState(hasWebGL)
   const [isTouch] = useState(() => window.matchMedia('(pointer: coarse)').matches)
   const [preferredMode, setPreferredMode] = useState(loadViewMode)
   const mode = canDraw3D ? preferredMode : '2d'
-  const { viewedIds, viewFrom, standUp } = useViewedSeats(selectedIds)
+  /** Ghế bạn bè gửi mà mình chưa chọn. */
+  const sharedIds = useMemo(
+    () => link.seatIds.filter((id) => !selectedIds.includes(id)),
+    [link, selectedIds],
+  )
+  const { viewedIds, viewFrom, standUp } = useViewedSeats(
+    [...sharedIds, ...selectedIds],
+    // Máy không vẽ được 3D thì không ngồi thử được, chỉ so sánh được bằng bảng số.
+    canDraw3D || link.viewedIds.length === 2 ? link.viewedIds : [],
+  )
   const [hoveredSeat, setHoveredSeat] = useState<Seat | null>(null)
   /** Vì sao cú bấm vừa rồi không chọn được ghế. */
   const [refusal, setRefusal] = useState<string | null>(null)
@@ -90,6 +106,12 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
     () => selectedIds.flatMap((id) => seatsById.get(id) ?? []),
     [selectedIds, seatsById],
   )
+  const sharedSeats = useMemo(
+    () => sharedIds.flatMap((id) => seatsById.get(id) ?? []),
+    [sharedIds, seatsById],
+  )
+  /** Ngồi thử và so sánh được các ghế này. */
+  const listedSeats = [...sharedSeats, ...selectedSeats]
   const viewedSeats = useMemo(
     () => viewedIds.flatMap((id) => seatsById.get(id) ?? []),
     [viewedIds, seatsById],
@@ -134,8 +156,8 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
     // Đang ở phần so sánh thì đừng nhảy tới nút giữ ghế, kẻo bấm Enter lần nữa là giữ ghế luôn.
     if (!nextFocusRef.current && lost?.isInComparison) {
       if (comparedSeats) next = '.compare-facts'
-      else if (selectedIds.length > 1) next = '.compare-button'
-      else next = selectedIds.length === 1 ? '.selected-seats button' : emptyFocus
+      else if (listedSeats.length > 1) next = '.compare-button'
+      else next = listedSeats.length === 1 ? '.seat-strip button' : emptyFocus
     }
     nextFocusRef.current = null
     if (next && document.activeElement === document.body) {
@@ -191,6 +213,22 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
     toggle(seat)
   }
 
+  const freeSharedSeats = sharedSeats.filter((seat) => !sale?.taken.has(seat.id))
+
+  function pickShared() {
+    const next = [...selectedIds, ...freeSharedSeats.map((seat) => seat.id)]
+    if (next.length > maxSeats) {
+      setRefusal(
+        `Chỉ chọn được tối đa ${maxSeats} ghế. Bỏ bớt ghế đang chọn để lấy ghế bạn bè gửi.`,
+      )
+      return
+    }
+    // Nút này sắp biến mất.
+    nextFocusRef.current = '.selected-seats button'
+    setRefusal(null)
+    onSelect(next)
+  }
+
   function hover(seat: Seat | null) {
     if (seat && seat !== hoveredSeat) setRefusal(null)
     setHoveredSeat(seat)
@@ -212,9 +250,9 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
       return
     }
     // Đang ngồi ở ghế nào thì so ghế đó với ghế chọn gần nhất, không thì so hai ghế chọn sau cùng.
-    const second = viewedSeat ?? selectedSeats.at(-1)
-    const first = selectedSeats.filter((seat) => seat !== second).at(-1)
-    const [left, right] = selectedSeats.filter((seat) => seat === first || seat === second)
+    const second = viewedSeat ?? listedSeats.at(-1)
+    const first = listedSeats.filter((seat) => seat !== second).at(-1)
+    const [left, right] = listedSeats.filter((seat) => seat === first || seat === second)
     if (left && right) viewFrom(left.id, right.id)
   }
 
@@ -270,7 +308,7 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
     }
     // Giữ được ghế rồi thì việc tiếp theo là trả tiền, nút nằm ngay bên cạnh.
     if (sale?.isHoldingSelection) return ''
-    if (selectedSeats.length === 1 && !isClosed) {
+    if (selectedSeats.length === 1 && sharedSeats.length === 0 && !isClosed) {
       return 'Đang phân vân? Chọn thêm một ghế bất kỳ rồi so sánh góc nhìn của hai ghế.'
     }
     if (showsMap) {
@@ -314,6 +352,7 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
             <VenueScene
               layout={layout}
               selectedSeats={selectedSeats}
+              sharedSeats={sharedSeats}
               taken={sale?.taken}
               // Đang ẩn sau sơ đồ thì khỏi tô lại cả phòng theo từng ghế con trỏ đi qua.
               hoveredSeat={showsMap ? null : hoveredSeat}
@@ -403,6 +442,7 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
             taken={sale?.taken}
             isClosed={isClosed}
             selectedIds={selectedIds}
+            sharedIds={sharedIds}
             tintOf={tintOf}
             showsScores={showsScores}
             onHover={hover}
@@ -414,7 +454,7 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
         <SeatComparison
           layout={layout}
           seats={comparedSeats}
-          choices={selectedSeats}
+          choices={listedSeats}
           prices={
             prices && [prices.get(comparedSeats[0].id) ?? 0, prices.get(comparedSeats[1].id) ?? 0]
           }
@@ -424,16 +464,30 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
           onChange={([left, right]) => viewFrom(left.id, right.id)}
         />
       )}
-      <footer className={selectedSeats.length > 0 ? 'venue-footer has-seats' : 'venue-footer'}>
+      <footer className={listedSeats.length > 0 ? 'venue-footer has-seats' : 'venue-footer'}>
         {sale && <SaleNotice sale={sale} />}
         <div className="dock-seats">
-          <SelectedSeats
-            seats={selectedSeats}
-            viewedSeatId={viewedSeat?.id ?? null}
-            onView={canDraw3D ? view : undefined}
-            onRemove={remove}
-          />
-          {selectedSeats.length > 1 && (
+          {listedSeats.length > 0 && (
+            <div className="seat-strip">
+              <SelectedSeats
+                seats={selectedSeats}
+                viewedSeatId={viewedSeat?.id ?? null}
+                onView={canDraw3D ? view : undefined}
+                onRemove={remove}
+              />
+              {sharedSeats.length > 0 && (
+                <SharedSeats
+                  seats={sharedSeats}
+                  taken={sale?.taken}
+                  viewedSeatId={viewedSeat?.id ?? null}
+                  onView={canDraw3D ? view : undefined}
+                  onPick={!isClosed && freeSharedSeats.length > 0 ? pickShared : undefined}
+                  freeCount={freeSharedSeats.length}
+                />
+              )}
+            </div>
+          )}
+          {listedSeats.length > 1 && (
             <button
               type="button"
               className="compare-button"
@@ -443,7 +497,15 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
               So sánh <span>góc nhìn</span>
             </button>
           )}
-          {selectedSeats.length === 0 && <p className="no-seats">Chưa chọn ghế nào.</p>}
+          {sale && selectedSeats.length > 0 && (
+            <ShareButton
+              title={sale.session.title}
+              url={seatLink(sale.session.id, { seatIds: selectedIds, viewedIds })}
+              isTouch={isTouch}
+              onRefuse={setRefusal}
+            />
+          )}
+          {listedSeats.length === 0 && <p className="no-seats">Chưa chọn ghế nào.</p>}
           {!isSeated && <SeatStatusLegend freeColor={freeColor} isOnSale={sale !== undefined} />}
         </div>
         <div className="dock-hint">

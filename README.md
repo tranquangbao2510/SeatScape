@@ -20,6 +20,8 @@
 
 ![So sánh ghế Sàn C15 giá 1.800.000 đồng với ghế Tầng 2 F3 giá 450.000 đồng](docs/anh/so-sanh.jpg)
 
+**Gửi ghế cho bạn bè.** Bấm một nút là có link, bạn bè mở ra thấy đúng các ghế và góc nhìn đang chọn, kể cả khi ghế đã được giữ. App chưa đưa lên mạng nên link mới mở được trên máy đang chạy app.
+
 **Sơ đồ 2D dùng chung dữ liệu với phòng 3D,** tô màu theo giá hoặc theo điểm, chọn ghế được chỉ bằng bàn phím.
 
 | Theo giá | Theo điểm |

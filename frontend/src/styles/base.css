@@ -16,6 +16,8 @@
   --mine: #35e0c8;
   --mine-hover: #7bf0df;
   --mine-ink: #06231f;
+  /* Ghế bạn bè gửi. */
+  --friend: #ff9fd2;
   --focus: #ffc98a;
   --warn: #ffc98a;
   --bad: #ffb3ab;
@@ -157,6 +159,19 @@ textarea:focus-visible,
 .queue-place strong {
   font-size: 1.75rem;
   font-variant-numeric: tabular-nums;
+}
+
+/* Chỉ hiện dưới màn hàng chờ thật, không chớp lên lúc trang còn đang tải. */
+.link-waiting {
+  display: none;
+}
+
+.queue + .link-waiting {
+  display: block;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 0 1.25rem 3rem;
+  color: var(--muted);
 }
 
 .site-bar {

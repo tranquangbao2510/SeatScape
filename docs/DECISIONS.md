@@ -519,3 +519,11 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 **Thu nhỏ hết cỡ là 95 độ ngang,** vừa đủ để ghế nào của rạp phim mẫu cũng thấy trọn màn chiếu. Rộng nữa thì hai mép hình bị kéo méo.
 
 **Đổi ghế thì giữ mức phóng, đứng dậy thì trở lại.** Hai ghế nhìn ở hai mức phóng khác nhau thì không so được ghế nào gần hơn.
+
+## 25/12/2026, gửi link ghế cho bạn bè
+
+**Link ghi thẳng số ghế, không lưu gì trong database.** Dạng `/sessions/12?seats=340,341&view=341`. Không cần đăng nhập, không có gì để dọn, và không lộ người gửi là ai. Cái giá: không thu hồi được link đã gửi, và ban tổ chức xoá ghế thì link trỏ vào chỗ trống, khi đó app nói rõ.
+
+**Ghế trong link không tự vào lựa chọn của người mở.** Người gửi thường đã giữ ghế đó, tự chọn thì bạn bè chỉ thấy báo "có người khác lấy" rồi mất luôn ghế cần xem. Người mở link cũng hay muốn chọn ghế bên cạnh hơn. Cái giá: muốn lấy đúng ghế đó thì phải bấm thêm một cái.
+
+**Bấm lùi hay đứng dậy thì bỏ phần `view` khỏi địa chỉ.** Không bỏ thì tải lại trang hay đăng nhập xong lại bị đưa vào ghế lần nữa.

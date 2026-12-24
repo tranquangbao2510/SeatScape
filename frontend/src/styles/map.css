@@ -98,6 +98,13 @@
   fill: var(--mine);
 }
 
+.map-seat.is-shared rect {
+  /* Tính bằng pixel, để ghế còn nhỏ xíu thì viền vẫn thấy rõ. */
+  stroke: var(--friend);
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+
 .map-seat:hover rect {
   stroke: #fff;
 }

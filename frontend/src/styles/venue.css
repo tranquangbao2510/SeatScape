@@ -56,6 +56,11 @@ body:has(.venue) .brand {
   border-radius: 0.3rem;
 }
 
+.seat-marker.is-shared {
+  color: var(--bg);
+  background: var(--friend);
+}
+
 /* Kéo chuột lên chữ vẫn xoay được phòng phía sau. */
 .venue-side,
 .venue-tools,
@@ -335,6 +340,11 @@ body:has(.venue) .brand {
   border-top: 1px solid var(--line);
 }
 
+.share-button {
+  flex: none;
+  white-space: nowrap;
+}
+
 /* Hai thứ thay chỗ nhau nên phải cao đúng bằng nhau, để chọn ghế thì sơ đồ không xê dịch. */
 .dock-seats {
   display: flex;
@@ -353,20 +363,41 @@ body:has(.venue) .brand {
   flex: none;
 }
 
-.selected-seats {
+.seat-strip {
   display: flex;
   flex: 1;
   /* Một dòng cuộn ngang: tám ghế trên điện thoại mà xuống dòng thì che gần hết phòng. */
   overflow-x: auto;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: 1rem;
+  min-width: 0;
   pointer-events: auto;
   scrollbar-width: none;
 }
 
-.selected-seats li {
+.shared-seats {
+  display: flex;
+  flex: none;
+  gap: 0.5rem;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.shared-seats > span {
+  color: var(--friend);
+}
+
+.selected-seats,
+.shared-seats ul {
+  display: flex;
+  flex: none;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.selected-seats li,
+.shared-seats li {
   display: flex;
   flex: none;
   align-items: center;
@@ -376,7 +407,12 @@ body:has(.venue) .brand {
   border-radius: var(--radius);
 }
 
-.selected-seats button {
+.shared-seats li {
+  border-color: var(--friend);
+}
+
+.selected-seats button,
+.shared-seats li button {
   min-height: calc(2.75rem - 2px);
   background: none;
   border: 0;
@@ -390,13 +426,25 @@ body:has(.venue) .brand {
   border-left: 1px solid var(--line-strong);
 }
 
-.selected-seats span {
+.selected-seats span,
+.shared-seats li span {
   padding: 0 0.8rem;
 }
 
-.selected-seats button:focus-visible {
+.seat-strip button:focus-visible {
   /* Viền nằm trong nút, vì khung cuộn sẽ cắt mất phần nằm ngoài. */
   outline-offset: -3px;
+}
+
+.shared-seats small {
+  color: var(--muted);
+}
+
+.shared-seats button[aria-pressed='true'],
+.shared-seats button[aria-pressed='true'] small {
+  font-weight: 600;
+  color: var(--bg);
+  background: var(--friend);
 }
 
 .selected-seats button[aria-pressed='true'] {
@@ -759,6 +807,15 @@ body:has(.venue) .brand {
   /* Chưa chọn ghế thì chỗ này là chú thích, chọn rồi thì là các ghế. */
   .dock-seats .no-seats,
   .has-seats .status-legend {
+    display: none;
+  }
+
+  /* Nhường chỗ cho tên các ghế. */
+  .dock-seats {
+    gap: 0.6rem;
+  }
+
+  .share-button span {
     display: none;
   }
 

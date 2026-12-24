@@ -16,6 +16,8 @@ import { useSeatModels } from './useSeatModels'
 type Props = Partial<SplitFrames> & {
   layout: VenueLayout
   selectedSeats: Seat[]
+  /** Ghế bạn bè gửi mà mình chưa chọn. */
+  sharedSeats?: Seat[]
   /** Ghế không chọn được. Bỏ trống khi chỉ xem phòng. */
   taken?: ReadonlyMap<number, TakenStatus>
   hoveredSeat: Seat | null
@@ -36,6 +38,7 @@ type Props = Partial<SplitFrames> & {
 export default function VenueScene({
   layout,
   selectedSeats,
+  sharedSeats = [],
   taken,
   hoveredSeat,
   viewedSeat,
@@ -83,6 +86,7 @@ export default function VenueScene({
         onToggle={onToggle}
       />
       {isReady && isStanding && <SeatMarkers seats={selectedSeats} />}
+      {isReady && isStanding && <SeatMarkers seats={sharedSeats} isShared />}
       <CameraRig
         layout={layout}
         room={room}

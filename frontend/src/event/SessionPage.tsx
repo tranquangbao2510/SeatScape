@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useParams } from 'react-router'
+import { useLocation, useParams } from 'react-router'
 import { LoadFailed } from '../LoadFailed'
 import { useLoaded } from '../useLoaded'
 import { usePageTitle } from '../usePageTitle'
 import { RoomLoading } from '../venue/RoomLoading'
+import { seatCode } from '../venue/seatSelection'
 import { Venue } from '../venue/Venue'
 import { visitSession, type SessionData } from './events'
 import { QueuePage } from './QueuePage'
+import { keepKnown, linkNotice, readSeatLink } from './seatLink'
 import { useSale } from './useSale'
 
 const CHANGED = 'Ban tổ chức vừa đổi sơ đồ hoặc giá vé. Hãy xem lại các ghế đang chọn.'
@@ -14,6 +16,7 @@ const CHANGED = 'Ban tổ chức vừa đổi sơ đồ hoặc giá vé. Hãy xe
 /** Chọn ghế cho một suất diễn. */
 export function SessionPage() {
   const { id } = useParams<'id'>()
+  const { search } = useLocation()
   const [visit, retry] = useLoaded(visitSession, id!)
   /** Suất vừa phải tải lại vì sơ đồ đổi. */
   const [changedId, setChangedId] = useState<string>()
@@ -52,16 +55,23 @@ export function SessionPage() {
   const { session, data } = visit.value
   if (!data) {
     return (
-      <QueuePage
-        key={session.id}
-        session={session}
-        isOver={overId === id}
-        onRejoin={() => setOverId(undefined)}
-        onEnter={() => {
-          setIsCalled(document.hidden)
-          retry()
-        }}
-      />
+      <>
+        <QueuePage
+          key={session.id}
+          session={session}
+          isOver={overId === id}
+          onRejoin={() => setOverId(undefined)}
+          onEnter={() => {
+            setIsCalled(document.hidden)
+            retry()
+          }}
+        />
+        {readSeatLink(search).seatIds.length > 0 && (
+          <p className="link-waiting">
+            Bạn bè gửi cho bạn vài ghế của suất này. Tới lượt là thấy ngay.
+          </p>
+        )}
+      </>
     )
   }
   return (
@@ -84,12 +94,24 @@ type Props = {
 }
 
 function SessionVenue({ data, notice, onOutdated, onOut }: Props) {
-  const sale = useSale(data, notice, onOut)
+  const { search } = useLocation()
+  const [link] = useState(() => {
+    const link = readSeatLink(search)
+    const nameOf = (id: number) => seatCode(data.layout.seats.find((seat) => seat.id === id)!)
+    return { ...keepKnown(link, data), notice: linkNotice(link, data, nameOf) }
+  })
+  const sale = useSale(data, notice ?? link.notice, onOut)
   const { isOutdated } = sale
   useEffect(() => {
     if (isOutdated) onOutdated()
   }, [isOutdated, onOutdated])
   return (
-    <Venue layout={data.layout} selectedIds={sale.selectedIds} onSelect={sale.select} sale={sale} />
+    <Venue
+      layout={data.layout}
+      selectedIds={sale.selectedIds}
+      onSelect={sale.select}
+      sale={sale}
+      link={link}
+    />
   )
 }

@@ -6,6 +6,24 @@
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
 
+## Gửi link ghế cho bạn bè, 25/12/2026
+
+Trang chọn ghế, chọn ít nhất một ghế rồi bấm "Gửi bạn bè". Máy tính thì chép link, điện thoại thì mở bảng chia sẻ của máy.
+
+| Trường hợp | Người mở link thấy gì |
+|---|---|
+| Người gửi đang ngồi thử hay so sánh | Mở ra là đúng ghế và góc nhìn đó. Chưa gửi kèm hướng đang kéo nhìn quanh và mức phóng to, nên luôn nhìn về sân khấu ở mức ban đầu |
+| Ghế còn trống | Ghế có màu hồng, ghi "Bạn bè gửi", bấm một cái là chọn hết. Không tự chọn giùm |
+| Ghế đang có người giữ hoặc đã bán | Nói rõ, và nhắc có thể chính người gửi đang giữ hay đã mua. Vẫn ngồi thử được |
+| Suất đã ngừng bán | Nói rõ, vẫn xem được ghế |
+| Suất có hàng chờ | Xếp hàng như mọi người, tới lượt thì thấy ghế bạn bè gửi |
+
+Link chỉ có số của suất và số của ghế. Không đổi backend, database, không thêm thư viện.
+
+Test trên cloud (Linux), đã ghép với phần phóng to khi ngồi thử: 282 test giao diện, 52 test trên trình duyệt, đều qua. Chưa nhờ ChatGPT và Gemini soi chéo.
+
+Biết trước, chưa xử lý: app còn chạy trên máy nên link chỉ mở được trên chính máy đó. Bảng chia sẻ của điện thoại chưa thử trên máy thật. Chưa chạy trên Windows.
+
 ## Phóng to, thu nhỏ khi ngồi thử, 25/12/2026
 
 Đo góc nhìn trên web so với mắt người trước, rồi mới sửa. Đo 12 ghế ở ba phòng, trên khung laptop 1536x864 và điện thoại dọc 390x844.
