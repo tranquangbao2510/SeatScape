@@ -1,6 +1,6 @@
 # Tiến độ
 
-**Task hiện tại:** nâng cấp giao diện: ghế 3D, sân ngoài trời, trang chỉnh sơ đồ, phần giới hạn số lần gọi, phần sửa lỗi mua vé, phần mua vé thử như khách lạ, phần đo gợi ý ghế, giao diện mới của cả app và sáu chỗ sửa theo tài liệu gốc đã xong, đã kiểm tra trên máy Windows. So sánh hai ghế đã xong, chưa chạy trên Windows. Còn thử trên điện thoại thật. T0 đến T9 đã đạt nghiệm thu.
+**Task hiện tại:** nâng cấp giao diện: ghế 3D, sân ngoài trời, trang chỉnh sơ đồ, phần giới hạn số lần gọi, phần sửa lỗi mua vé, phần mua vé thử như khách lạ, phần đo gợi ý ghế, giao diện mới của cả app và sáu chỗ sửa theo tài liệu gốc đã xong, đã kiểm tra trên máy Windows. So sánh hai ghế đã xong, cũng đã kiểm tra trên Windows. Còn thử trên điện thoại thật. T0 đến T9 đã đạt nghiệm thu.
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
 
@@ -16,7 +16,7 @@ Chọn từ hai ghế trở lên rồi bấm "So sánh góc nhìn". Hai ghế �
 | Thoát ra | Esc, nút lùi của trình duyệt, hoặc bấm lại nút. Bỏ chọn hay bị người khác lấy mất một ghế thì cũng thoát |
 | Máy không vẽ được 3D | Thay hai góc nhìn bằng sơ đồ nhỏ chỉ chỗ ghế, bảng số vẫn đủ |
 
-Test: 216 test giao diện, 39 test trên trình duyệt, đều qua, chạy trên máy cloud (Linux). Không đổi backend và database.
+Test trên Windows 11: 259 test backend, 218 test giao diện, 39 test trên trình duyệt (Chrome thật), đều qua. Không đổi backend và database.
 
 **ChatGPT soi chéo** được sáu lỗi, đã sửa:
 
@@ -27,9 +27,27 @@ Test: 216 test giao diện, 39 test trên trình duyệt, đều qua, chạy tr�
 - Đang kéo dở mà đổi ghế bằng bàn phím thì cú kéo cũ quay luôn ghế mới.
 - Suất đã ngừng bán vẫn gợi ý chọn thêm ghế để so.
 
-**Chưa làm:** chưa chạy xong test trên Windows, chưa đo FPS trên máy có card đồ hoạ (`perf/fps.mjs` đã đo thêm phần này), chưa thử điện thoại thật, chưa có Gemini soi chéo.
+**Gemini soi chéo** được mười điểm, đều đúng và đã sửa. Các điểm đáng kể:
 
-**Biết trước:** cảnh 3D là phòng trống, nên bị che nhiều hay ít phải đọc ở bảng chứ hình không cho thấy. Nhìn quanh trong khung chỉ làm được bằng chuột hoặc ngón tay, giống lúc ngồi thử.
+- Cửa sổ rộng mà thấp thì bảng số đẩy hai hình dẹp gần hết. Giờ bảng chiếm nhiều nhất một nửa rồi cuộn. Lời nhắc ở thanh dưới từng bị ép còn mỗi dòng một chữ ở cửa sổ hẹp hơn 900 điểm ảnh, giờ có dòng riêng.
+- Điện thoại xoay ngang thì giá tiền triệu tràn ra khỏi cột.
+- Trình đọc màn hình không đọc tên dòng cho cột bên trái, vì tên dòng nằm giữa bảng.
+- Ghế thứ ba bị người khác lấy lúc đang đứng ở ô đổi ghế thì bàn phím vẫn nhảy tới nút giữ ghế.
+- Suất ngừng bán giữa chừng thì bấm giữ ghế không thấy lý do.
+
+**FPS trên máy Windows** (nhà hát 2.059 ghế, vẽ 1920x1080), đo lúc máy đang mở trình duyệt khác chạy nặng nên số thấp hơn các lần đo trước:
+
+| Cảnh | Bản trước khi có so sánh | Bản này, hai lần đo |
+|---|---|---|
+| Xoay toàn cảnh | 39,1 | 43,0 và 41,7 |
+| Ngồi thử, nhìn quanh | 28,4 | 28,9 và 30,3 |
+| So sánh, kéo một bên | không có | 27,7 và 32,7 |
+
+So sánh mượt ngang ngồi thử dù vẽ gần gấp đôi số tam giác, và phần mới không làm cảnh cũ chậm đi. Lúc máy rảnh, bản cũ từng đo được 58 đến 60.
+
+**Chưa làm:** chưa thử điện thoại thật, chưa đo FPS lúc máy rảnh.
+
+**Biết trước:** điện thoại xoay ngang rất nhỏ (568x320) thì lời nhắc ở thanh dưới vẫn đè lên tên ghế. Cảnh 3D là phòng trống, nên bị che nhiều hay ít phải đọc ở bảng chứ hình không cho thấy. Nhìn quanh trong khung chỉ làm được bằng chuột hoặc ngón tay, giống lúc ngồi thử.
 
 ## Sửa các lỗi nhỏ còn nợ, 24/12/2026
 
