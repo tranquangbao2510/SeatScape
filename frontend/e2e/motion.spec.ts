@@ -49,6 +49,7 @@ test.describe('điện thoại', () => {
     }
     const chips = page.getByRole('list', { name: 'Ghế đang chọn' }).getByRole('listitem')
     await expect(chips).toHaveCount(4)
-    await expect(chips.last()).toBeInViewport({ ratio: 1 })
+    // Trên Windows bề rộng chữ có số lẻ, thanh cuộn làm tròn nên cuộn hết cỡ vẫn thiếu nửa điểm ảnh.
+    await expect(chips.last()).toBeInViewport({ ratio: 0.99 })
   })
 })
