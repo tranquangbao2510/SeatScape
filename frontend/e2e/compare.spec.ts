@@ -60,7 +60,9 @@ test('mỗi khung vẽ góc nhìn của một ghế, kéo bên nào thì chỉ b
   expect(errors).toEqual([])
 })
 
-test('trên điện thoại dọc và ngang, hai hình và bảng đều nằm trong màn hình', async ({ page }) => {
+test('trên điện thoại dọc, ngang và cửa sổ nhỏ, hai hình và bảng đều nằm trong màn hình', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 360, height: 640 })
   await compare(page, ['Sàn, hàng A, ghế 1', 'Tầng 1, hàng A, ghế 20', 'Tầng 2, hàng F, ghế 3'])
   const views = page.getByRole('img', { name: /^Góc nhìn ghế/ })
@@ -68,6 +70,7 @@ test('trên điện thoại dọc và ngang, hai hình và bảng đều nằm t
   for (const viewport of [
     { width: 360, height: 640 },
     { width: 667, height: 375 },
+    { width: 720, height: 620 },
   ]) {
     await page.setViewportSize(viewport)
     await expect(async () => {

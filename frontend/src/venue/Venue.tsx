@@ -120,14 +120,19 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
   const advisorRef = useRef<HTMLDialogElement>(null)
   /** Nút vừa bấm sắp biến mất thì người dùng bàn phím đi tiếp từ phần tử này. */
   const nextFocusRef = useRef<string | null>(null)
-  const focusedRef = useRef<Element | null>(null)
+  const focusedRef = useRef<{ element: Element; isInComparison: boolean } | null>(null)
+  /** Không còn ghế nào để bấm thì bàn phím về sơ đồ, hoặc về nút đổi cách xem. */
+  const emptyFocus =
+    mode === '2d' ? '.map-seat[tabindex="0"]' : '.view-switch [aria-pressed="false"]'
   useLayoutEffect(() => {
     // Nút cũng có thể tự biến mất, ví dụ hết giờ giữ hay ghế bị người khác lấy.
-    const lost = focusedRef.current?.isConnected === false ? focusedRef.current : null
+    const lost = focusedRef.current?.element.isConnected === false ? focusedRef.current : null
     let next = nextFocusRef.current ?? (lost ? '.venue-actions button' : null)
-    // Phần so sánh tự đóng thì đừng nhảy tới nút giữ ghế, kẻo bấm Enter lần nữa là giữ ghế luôn.
-    if (!nextFocusRef.current && lost?.closest('.compare')) {
-      next = selectedIds.length > 1 ? '.compare-button' : '.selected-seats button'
+    // Đang ở phần so sánh thì đừng nhảy tới nút giữ ghế, kẻo bấm Enter lần nữa là giữ ghế luôn.
+    if (!nextFocusRef.current && lost?.isInComparison) {
+      if (comparedSeats) next = '.compare-facts'
+      else if (selectedIds.length > 1) next = '.compare-button'
+      else next = selectedIds.length === 1 ? '.selected-seats button' : emptyFocus
     }
     nextFocusRef.current = null
     if (next && document.activeElement === document.body) {
@@ -140,6 +145,7 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
   const priceOf = (seat: Seat) => sale?.prices.get(seat.id)
 
   function leaveSeat() {
+    setRefusal(null)
     nextFocusRef.current = viewedSeat ? `[data-view="${viewedSeat.id}"]` : '.compare-button'
     standUp()
   }
@@ -178,12 +184,7 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
   function remove(seat: Seat) {
     const index = selectedIds.indexOf(seat.id)
     const neighbor = selectedIds[index + 1] ?? selectedIds[index - 1]
-    nextFocusRef.current =
-      neighbor === undefined
-        ? mode === '2d'
-          ? '.map-seat[tabindex="0"]'
-          : '.view-switch [aria-pressed="false"]'
-        : `[data-remove="${neighbor}"]`
+    nextFocusRef.current = neighbor === undefined ? emptyFocus : `[data-remove="${neighbor}"]`
     toggle(seat)
   }
 
@@ -247,12 +248,11 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
   const toggleTint = (next: Tint) => setChosenTint(tint === next ? 'fabric' : next)
 
   function hint(): string {
+    if (refusal) return refusal
     if (comparedSeats) {
-      const drop = 'Bấm × để bỏ một ghế.'
-      return canDraw3D ? `Kéo trong từng hình để nhìn quanh. ${drop}` : drop
+      return canDraw3D ? 'Kéo trong từng hình để nhìn quanh.' : 'Bấm × để bỏ một ghế.'
     }
     if (viewedSeat) return `${seatName(viewedSeat)}. Kéo để nhìn quanh.`
-    if (refusal) return refusal
     if (hoveredSeat) {
       const status = sale?.taken.get(hoveredSeat.id)
       if (status) return `${seatName(hoveredSeat)}: ${TAKEN_SEATS[status].label}`
@@ -281,7 +281,13 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
     <main
       ref={pageRef}
       className={`venue${showsMap ? ' is-map' : ''}${isSeated ? ' is-seated' : ''}${comparedSeats ? ' is-comparing' : ''}`}
-      onFocus={(event) => (focusedRef.current = event.target)}
+      onFocus={({ target }) => {
+        // Nhớ ngay lúc này: phần tử đã bị gỡ ra thì không tra được nó từng nằm ở đâu.
+        focusedRef.current = {
+          element: target,
+          isInComparison: target.closest('.compare') !== null,
+        }
+      }}
       onBlur={() => (focusedRef.current = null)}
     >
       {has3D && (
@@ -289,6 +295,8 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
           className={`venue-scene${sceneClass}`}
           // Chỉ ẩn chứ không gỡ ra: đứng yên thì cảnh 3D không vẽ lại nên không tốn máy.
           style={{ visibility: showsMap ? 'hidden' : 'visible' }}
+          // Đang so sánh thì mỗi khung có lời mô tả riêng, cả phòng không còn hiện ra nữa.
+          aria-hidden={comparedSeats !== undefined}
           role="img"
           aria-label={`Mô hình 3D của ${layout.name}`}
         >

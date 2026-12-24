@@ -452,6 +452,42 @@ test('có người lấy trước thì nói rõ ghế nào, và không giữ gh�
   expect(screen.queryByText(/vừa có người khác lấy/)).not.toBeInTheDocument()
 })
 
+test('đang so sánh mà ghế bị lấy thì bàn phím không nhảy tới nút giữ ghế', async () => {
+  openPage('/sessions/1')
+  await screen.findByRole('grid')
+  for (const name of ['Hàng A, ghế 1', 'Hàng B, ghế 2', 'Hàng C, ghế 1']) pick(name)
+  fireEvent.click(button('So sánh góc nhìn'))
+  screen.getByRole('combobox', { name: 'Ghế bên trái' }).focus()
+
+  // Mất ghế thứ ba: vẫn so sánh, nhưng hết cái để đổi nên ô chọn biến mất.
+  availability = { ...ALL_FREE, held: [1] }
+  fireEvent(document, new Event('visibilitychange'))
+  await vi.waitFor(() => expect(screen.queryByRole('combobox')).not.toBeInTheDocument())
+  expect(screen.getByRole('group', { name: 'Bảng so sánh' })).toHaveFocus()
+
+  // Mất luôn cả hai ghế đang so.
+  availability = { ...ALL_FREE, held: [1, 4, 5] }
+  fireEvent(document, new Event('visibilitychange'))
+  await vi.waitFor(() => expect(screen.queryByRole('table')).not.toBeInTheDocument())
+  expect(document.activeElement).toHaveAttribute('role', 'gridcell')
+})
+
+test('đang so sánh mà suất ngừng bán thì bấm giữ ghế vẫn thấy lý do', async () => {
+  openPage('/sessions/1')
+  await screen.findByRole('grid')
+  pick('Hàng A, ghế 1')
+  pick('Hàng B, ghế 2')
+  fireEvent.click(button('So sánh góc nhìn'))
+  availability = { ...ALL_FREE, onSale: false }
+  fireEvent(document, new Event('visibilitychange'))
+  await screen.findByText('Suất này đã ngừng bán.')
+
+  fireEvent.click(button('Đăng nhập để giữ ghế'))
+  expect(screen.getByRole('status')).toHaveTextContent('ngừng bán nên không giữ ghế được')
+  fireEvent.click(button('Về sơ đồ (Esc)'))
+  expect(screen.getByRole('status')).not.toHaveTextContent('ngừng bán nên không giữ ghế được')
+})
+
 test('hết phiên lúc bấm giữ thì đăng nhập lại rồi về đúng chỗ, ghế vẫn còn', async () => {
   account = { email: 'an@example.com', role: 'USER' }
   openPage('/sessions/1')

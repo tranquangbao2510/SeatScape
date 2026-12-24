@@ -537,6 +537,22 @@ body:has(.venue) .brand {
   }
 }
 
+/* Hẹp nữa thì lời nhắc chiếm riêng một dòng, không thì nó bị ép còn mỗi dòng một chữ. */
+@media (max-width: 900px) {
+  .venue-footer {
+    grid-template-areas: 'seats seats' 'hint hint' 'order actions';
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .dock-hint {
+    min-height: 3rem;
+  }
+
+  .dock-order {
+    text-align: left;
+  }
+}
+
 /*
  * Điện thoại và cửa sổ thấp: tên một dòng ở trên, các nút xem một dòng cuộn ngang, thanh mua vé cao cố
  * định ở dưới. Cảnh 3D chỉ vẽ trong khoảng giữa, nên phòng nằm giữa chỗ còn thấy được.
@@ -804,5 +820,10 @@ body:has(.venue) .brand {
     grid-template-areas: 'seats order actions' 'hint order actions';
     grid-template-rows: 2.75rem minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  /* Cho xuống dòng để lời nhắc bên trái có chỗ. */
+  .dock-order {
+    max-width: 9rem;
   }
 }

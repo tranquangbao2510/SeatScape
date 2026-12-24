@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { compareRows, verdict, type Pair } from './compareSeats'
 import { seatCode, seatName } from './seatSelection'
 import { SeatSpot } from './SeatSpot'
@@ -33,6 +34,7 @@ export function SeatComparison({
   rightFrameRef,
   onChange,
 }: Props) {
+  const id = useId()
   return (
     <section className="compare" aria-label="So sánh góc nhìn">
       {SIDES.map(({ side, label }) => {
@@ -85,28 +87,40 @@ export function SeatComparison({
           </colgroup>
           <thead className="visually-hidden">
             <tr>
-              <th scope="col">{seatCode(seats[0])}</th>
+              <th id={`${id}-seat-0`} scope="col">
+                {seatCode(seats[0])}
+              </th>
               <td />
-              <th scope="col">{seatCode(seats[1])}</th>
+              <th id={`${id}-seat-1`} scope="col">
+                {seatCode(seats[1])}
+              </th>
             </tr>
           </thead>
           <tbody>
-            {compareRows(seats, prices).map(({ name, cells, better }) => {
-              const cell = (side: 0 | 1) => (
-                <td className={better === side ? 'is-better' : undefined}>
-                  {cells[side].words}
-                  {cells[side].measure && <small>{cells[side].measure}</small>}
-                  {better === side && <span className="visually-hidden"> (hơn)</span>}
-                </td>
-              )
-              return (
-                <tr key={name}>
-                  {cell(0)}
-                  <th scope="row">{name}</th>
-                  {cell(1)}
-                </tr>
-              )
-            })}
+            {compareRows(seats, prices).map(
+              ({ name, cells, better, betterLabel = 'tốt hơn' }, row) => {
+                // Tên dòng nằm ở giữa. Không ghi `headers` thì trình đọc màn hình bỏ sót nó ở cột trái.
+                const cell = (side: 0 | 1) => (
+                  <td
+                    headers={`${id}-seat-${side} ${id}-row-${row}`}
+                    className={better === side ? 'is-better' : undefined}
+                  >
+                    {cells[side].words}
+                    {cells[side].measure && <small> {cells[side].measure}</small>}
+                    {better === side && <span className="visually-hidden"> ({betterLabel})</span>}
+                  </td>
+                )
+                return (
+                  <tr key={name}>
+                    {cell(0)}
+                    <th id={`${id}-row-${row}`} scope="row">
+                      {name}
+                    </th>
+                    {cell(1)}
+                  </tr>
+                )
+              },
+            )}
           </tbody>
         </table>
       </div>

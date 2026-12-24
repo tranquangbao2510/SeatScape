@@ -328,6 +328,11 @@ test('không có WebGL vẫn so sánh được bằng bảng số và chỗ ng�
 
   expect(screen.getByRole('img', { name: /^Vị trí ghế Hàng C, ghế 2:/ })).toBeInTheDocument()
   expect(screen.getByRole('table')).toHaveTextContent('cách 10,3 m')
+  // Tên dòng nằm giữa hai cột, trình đọc màn hình vẫn phải biết ô bên trái thuộc dòng nào.
+  const rowName = screen.getByRole('rowheader', { name: 'Khoảng cách' })
+  for (const td of within(rowName.closest('tr')!).getAllByRole('cell')) {
+    expect(td.getAttribute('headers')!.split(' ')).toContain(rowName.id)
+  }
   expect(screen.queryByText('cảnh 3D')).not.toBeInTheDocument()
   click('Về sơ đồ (Esc)')
   expect(screen.getByRole('grid')).toBeInTheDocument()

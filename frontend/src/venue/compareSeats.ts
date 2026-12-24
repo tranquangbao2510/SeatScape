@@ -13,6 +13,8 @@ export type ComparedRow = {
   cells: Pair<{ words: string; measure: string }>
   /** Ghế nào hơn ở dòng này. `null` là ngang nhau, hoặc dòng chỉ để biết thêm. */
   better: 0 | 1 | null
+  /** Hơn theo nghĩa nào, cho trình đọc màn hình. Bỏ trống là "tốt hơn". */
+  betterLabel?: string
 }
 
 function higher([a, b]: Pair<number>, noticeable = 1): 0 | 1 | null {
@@ -49,6 +51,7 @@ export function compareRows([a, b]: Pair<Seat>, prices?: Pair<number>): Compared
       name: 'Giá vé',
       cells: [cell(prices[0]), cell(prices[1])],
       better: higher([-prices[0], -prices[1]]),
+      betterLabel: 'rẻ hơn',
     })
   }
   return rows
