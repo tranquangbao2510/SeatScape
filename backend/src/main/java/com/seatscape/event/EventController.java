@@ -5,21 +5,22 @@ import com.seatscape.event.EventRepository.EventDetail;
 import com.seatscape.event.EventRepository.EventSummary;
 import com.seatscape.event.EventRepository.SeatPrice;
 import com.seatscape.event.EventRepository.SessionDetail;
-import com.seatscape.venue.VenueLayoutResponse;
-import com.seatscape.venue.VenueLayouts;
+import com.seatscape.venue.VenueLayoutCache;
 import java.util.List;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 class EventController {
 
   private final EventRepository events;
-  private final VenueLayouts layouts;
+  private final VenueLayoutCache layouts;
 
-  EventController(EventRepository events, VenueLayouts layouts) {
+  EventController(EventRepository events, VenueLayoutCache layouts) {
     this.events = events;
     this.layouts = layouts;
   }
@@ -44,8 +45,13 @@ class EventController {
    * một lần. Ghế nào còn trống thì hỏi lại liên tục, ở {@link HoldController}.
    */
   @GetMapping("/api/sessions/{id}/layout")
-  ResponseEntity<VenueLayoutResponse> layout(@PathVariable long id) {
-    return ResponseEntity.of(events.findVenueCode(id).flatMap(layouts::findByVenueCode));
+  ResponseEntity<byte[]> layout(
+      @PathVariable long id,
+      @RequestHeader(name = HttpHeaders.ACCEPT_ENCODING, required = false) String acceptEncoding) {
+    return events
+        .findVenueCode(id)
+        .map(code -> layouts.respond(code, acceptEncoding))
+        .orElseGet(() -> ResponseEntity.notFound().build());
   }
 
   @GetMapping("/api/sessions/{id}/prices")

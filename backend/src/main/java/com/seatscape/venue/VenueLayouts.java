@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Sơ đồ khán phòng để trả qua API, dùng chung cho phòng và cho suất diễn, và việc sửa sơ đồ. */
+/** Xem thử và sửa sơ đồ khán phòng. Sơ đồ cho người mua xem thì ở {@link VenueLayoutCache}. */
 @Service
 public class VenueLayouts {
 
@@ -33,10 +33,6 @@ public class VenueLayouts {
    */
   public record Preview(
       VenueLayoutResponse layout, List<Long> held, List<Long> sold, PlanImpact impact) {}
-
-  public Optional<VenueLayoutResponse> findByVenueCode(String code) {
-    return venues.findByCode(code).map(VenueLayouts::toResponse);
-  }
 
   public List<EditableVenue> findEditable() {
     return venues.findEditable();
@@ -117,7 +113,7 @@ public class VenueLayouts {
         new SeatingPlan(venue.layout().sections(), venue.sectionPrices()));
   }
 
-  private static VenueLayoutResponse toResponse(Venue venue) {
+  static VenueLayoutResponse toResponse(Venue venue) {
     LayoutConfig layout = venue.layout();
     return new VenueLayoutResponse(
         venue.code(),

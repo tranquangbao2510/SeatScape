@@ -5,9 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.seatscape.TestDatabase;
 import com.seatscape.venue.VenueRepository.Seat;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.zip.GZIPInputStream;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,7 +19,9 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
@@ -119,11 +123,52 @@ class VenueLayoutApiIntegrationTest {
   @Test
   void reportsTheFormulaThatProducedTheStoredScores() {
     jdbc.sql("UPDATE seat_views SET formula_version = 'cinema-0'").update();
+    // Điểm chỉ đổi khi lưu lại phòng. Không có dòng này thì API trả bản đang nhớ.
+    jdbc.sql("UPDATE venues SET name = name").update();
 
     assertThat(mvc.get().uri("/api/venues/cinema-01/layout"))
         .bodyJson()
         .extractingPath("$.formulaVersion")
         .isEqualTo("cinema-0");
+  }
+
+  @Test
+  void sendsTheCompressedLayoutOnlyToThoseWhoAskForIt() throws Exception {
+    byte[] plain = layout(null).getContentAsByteArray();
+
+    for (String asks : List.of("gzip", "gzip, deflate, br, zstd", "br;q=1, gzip;q=0.8")) {
+      MockHttpServletResponse response = layout(asks);
+      assertThat(response.getHeader("Content-Encoding")).isEqualTo("gzip");
+      byte[] compressed = response.getContentAsByteArray();
+      assertThat(compressed.length).isLessThan(plain.length / 5);
+      assertThat(new GZIPInputStream(new ByteArrayInputStream(compressed)).readAllBytes())
+          .isEqualTo(plain);
+    }
+    for (String refuses : List.of("br", "gzip;q=0", "gzip;q=0.0, br", "x-gzip")) {
+      MockHttpServletResponse response = layout(refuses);
+      assertThat(response.getHeader("Content-Encoding")).isNull();
+      assertThat(response.getContentAsByteArray()).isEqualTo(plain);
+    }
+  }
+
+  @Test
+  void aBrowserDownloadsTheLayoutAgainOnlyAfterItChanged() throws Exception {
+    String mark = layout("gzip").getHeader("ETag");
+    assertThat(layout("gzip").getHeader("Cache-Control")).isEqualTo("no-cache, private");
+    assertThat(layoutUnless(mark)).hasStatus(304).body().isEmpty();
+
+    // Khởi động lại thì phòng được lưu lại y như cũ.
+    seeder.load(new ClassPathResource("venues/cinema-01.json"));
+    assertThat(layoutUnless(mark)).hasStatus(304);
+
+    // Đổi tên thì số bản sơ đồ không tăng, nhưng vẫn phải thấy tên mới.
+    seeder.load(cinemaFileReplacing("\"name\": \"", "\"name\": \"Mới "));
+    assertThat(layoutUnless(mark))
+        .hasStatusOk()
+        .bodyJson()
+        .extractingPath("$.name")
+        .asString()
+        .startsWith("Mới ");
   }
 
   @Test
@@ -172,6 +217,16 @@ class VenueLayoutApiIntegrationTest {
         .hasMessageContaining("aisleAfterSeats");
     assertThatThrownBy(() -> seeder.load(cinemaFileReplacing("\"rows\": 10", "\"rows\": 10.9")))
         .hasMessageContaining("rows");
+  }
+
+  private MockHttpServletResponse layout(String acceptEncoding) {
+    var request = mvc.get().uri("/api/venues/cinema-01/layout");
+    if (acceptEncoding != null) request.header("Accept-Encoding", acceptEncoding);
+    return request.exchange().getResponse();
+  }
+
+  private MvcTestResult layoutUnless(String etag) {
+    return mvc.get().uri("/api/venues/cinema-01/layout").header("If-None-Match", etag).exchange();
   }
 
   private List<Seat> seats() {

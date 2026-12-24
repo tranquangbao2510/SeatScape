@@ -32,7 +32,30 @@ p95 là mức mà 95% số lần chờ không lâu hơn. Yêu cầu lâu nhất 
 **Nhận xét:**
 
 - **Đông hơn thì chậm hơn chứ không sai.** Từ 200 lên 400 người, số yêu cầu mỗi giây đứng yên ở khoảng 420 đến 460 còn thời gian chờ tăng gấp đôi, tức là máy đã chạy hết sức.
-- **Chỗ chậm nhất là tải sơ đồ, không phải giữ ghế.** Sơ đồ nhà hát nặng 676 KB và backend đọc lại từ database mỗi lần, dù hầu như không đổi. Muốn chịu đông hơn thì nên nhớ sẵn sơ đồ trong bộ nhớ trước. Chưa làm.
+- **Chỗ chậm nhất là tải sơ đồ, không phải giữ ghế.** Sơ đồ nhà hát nặng 676 KB và backend đọc lại từ database mỗi lần, dù hầu như không đổi. Đã sửa sau lần đo này, xem mục ngay dưới.
+
+## Sau khi nhớ sẵn sơ đồ
+
+Đo ngày 24/12/2026, sau hai lượt ở trên. Bản cũ và bản mới chạy lần lượt trên cùng một máy cloud, mỗi bản hai lượt, chỉ đo kịch bản mở bán. Mỗi ô ghi lượt 1 / lượt 2.
+
+| Số người | Tải sơ đồ p95, bản cũ (giây) | Bản mới (giây) | Mở trang tới lúc có vé p95, bản cũ (giây) | Bản mới (giây) |
+|---|---|---|---|---|
+| 50 | 0,8 / 1,1 | 0,4 / 0,5 | 1,3 / 1,6 | 0,8 / 1,0 |
+| 100 | 0,9 / 1,0 | 0,4 / 0,4 | 1,4 / 1,6 | 1,1 / 1,0 |
+| 200 | 1,6 / 1,7 | 0,7 / 0,7 | 2,7 / 2,9 | 1,8 / 2,1 |
+| 400 | 2,6 / 2,7 | 1,0 / 1,2 | 5,2 / 5,7 | 3,6 / 4,2 |
+
+Cả bốn lượt: 0 lỗi, 0 vé trùng, 0 đơn thừa.
+
+**Một người mở trang chọn ghế nhà hát** bằng Chromium:
+
+| | Bản cũ | Bản mới |
+|---|---|---|
+| Dữ liệu sơ đồ phải tải lần đầu | 677 KB | 56 KB |
+| Tải lại trang, sơ đồ chưa đổi | 677 KB | 0,3 KB |
+| Chờ sơ đồ khi mạng giả lập 4 Mbps, trễ 100 ms | 1,6 giây | 0,4 giây |
+
+**So với bảng ở trên thì bản cũ ở đây nhanh hơn,** vì chương trình đo đã sửa: trước đây nó tự đọc lại sơ đồ cho từng người mua giả, và thời gian chờ đo được có lẫn việc của chính nó. Chỉ so các số trong cùng một bảng.
 
 ## Đo thế nào
 
@@ -57,7 +80,7 @@ Máy ảo trên cloud: Intel Xeon 2,1 GHz, 4 nhân, 16 GB RAM, Linux, JDK 21, No
 ## Giới hạn
 
 - Chương trình đo, backend và database chạy chung một máy nên giành CPU của nhau. Chương trình đo dùng khoảng 0,35 nhân.
-- Không đi qua mạng thật. Người dùng ở xa còn phải chờ thêm thời gian tải 676 KB sơ đồ.
+- Không đi qua mạng thật. Người dùng ở xa còn phải chờ thêm thời gian tải sơ đồ, 56 KB từ khi được nén.
 - Người mua giả không dừng lại suy nghĩ. 400 người ở đây dồn dập hơn 400 người thật.
 - Mức 50 người chạy đầu tiên, lúc Java chưa chạy hết tốc độ, nên có thể chậm hơn thực tế.
 - Chưa đo trên máy Windows. Số ở máy khác sẽ khác.

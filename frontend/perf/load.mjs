@@ -12,7 +12,7 @@ import http from 'node:http'
 import { arch, cpus, platform, release, totalmem } from 'node:os'
 import { monitorEventLoopDelay } from 'node:perf_hooks'
 import { parseArgs } from 'node:util'
-import { gzipSync } from 'node:zlib'
+import { gunzipSync, gzipSync } from 'node:zlib'
 
 const { values: options } = parseArgs({
   options: {
@@ -41,6 +41,20 @@ const WATCHING = { levels: [1, 10, 50, 100, 200, 400], seconds: 8 }
 const calls = []
 let place = { scenario: 'chuan-bi', level: 0, round: 0 }
 
+/**
+ * Sơ đồ ai cũng nhận y như nhau, nên chỉ giải nén và đọc một lần. Không thì chương trình đo bận đọc
+ * 400 bản sơ đồ, và thời gian chờ đo được là của chính nó.
+ */
+let latestLayout = { content: Buffer.alloc(0), json: null }
+
+function parse(content, isCompressed) {
+  if (content.equals(latestLayout.content)) return latestLayout.json
+  const text = (isCompressed ? gunzipSync(content) : content).toString()
+  const json = text.startsWith('{') || text.startsWith('[') ? JSON.parse(text) : null
+  if (json?.tiers) latestLayout = { content, json }
+  return json
+}
+
 class Person {
   constructor(index) {
     this.index = index
@@ -56,12 +70,10 @@ class Person {
     const start = performance.now()
     const { scenario, level, round } = place
     return new Promise((resolve) => {
-      const done = (status, text = '') => {
+      const done = (status, content = Buffer.alloc(0), isCompressed = false) => {
         const ms = performance.now() - start
         calls.push({ scenario, level, round, person: this.index, step, start, ms, status })
-        let json = null
-        if (text.startsWith('{') || text.startsWith('[')) json = JSON.parse(text)
-        resolve({ status, json })
+        resolve({ status, json: parse(content, isCompressed) })
       }
       const isForm = body instanceof URLSearchParams
       const content = body && (isForm ? body.toString() : JSON.stringify(body))
@@ -74,6 +86,7 @@ class Person {
           method,
           path,
           headers: {
+            'Accept-Encoding': 'gzip',
             Cookie: [...this.cookies].map((pair) => pair.join('=')).join('; '),
             ...(method !== 'GET' && { 'X-XSRF-TOKEN': this.cookies.get('XSRF-TOKEN') ?? '' }),
             ...(content && {
@@ -90,7 +103,10 @@ class Person {
           }
           const parts = []
           response.on('data', (part) => parts.push(part))
-          response.on('end', () => done(response.statusCode, Buffer.concat(parts).toString()))
+          response.on('end', () => {
+            const isCompressed = response.headers['content-encoding'] === 'gzip'
+            done(response.statusCode, Buffer.concat(parts), isCompressed)
+          })
           response.on('error', () => done(0))
         },
       )

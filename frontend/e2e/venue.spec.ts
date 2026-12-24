@@ -16,6 +16,8 @@ test('dựng phòng chiếu, xoay được và về lại góc ban đầu', asyn
   const takeScene = () =>
     page.screenshot({ clip: { x: 300, y: 120, width: 680, height: 480 }, scale: 'css' })
   // Khung hình đầu tiên cần chút thời gian để biên dịch shader.
+  // Màn còn trống cũng đứng yên, nhưng ảnh một màu nền chỉ vài KB, có phòng thì hơn trăm KB.
+  await expect.poll(async () => (await takeScene()).length).toBeGreaterThan(20_000)
   let initial = await takeScene()
   await expect(async () => {
     const next = await takeScene()

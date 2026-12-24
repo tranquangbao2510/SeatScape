@@ -23,6 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
 class VenueRepository {
 
   private static final int BATCH_SIZE = 500;
+  private static final String ROW_VERSION = "xmin::text || ctid::text";
   private static final TypeReference<Map<String, Long>> PRICES = new TypeReference<>() {};
 
   private final JdbcClient jdbc;
@@ -48,6 +49,7 @@ class VenueRepository {
   /**
    * @param sectionPrices {@code null} nếu ban tổ chức không được tự chỉnh phòng này
    * @param formulaVersion bản công thức đã chấm số điểm đang lưu, có thể cũ hơn bản đang chạy
+   * @param rowVersion xem {@link #findRowVersion}
    */
   record Venue(
       long id,
@@ -57,11 +59,12 @@ class VenueRepository {
       LayoutConfig layout,
       Map<String, Long> sectionPrices,
       String formulaVersion,
+      String rowVersion,
       List<Seat> seats) {
 
     Venue withLayout(LayoutConfig newLayout, List<Seat> newSeats) {
       return new Venue(
-          id, code, name, revision, newLayout, sectionPrices, formulaVersion, newSeats);
+          id, code, name, revision, newLayout, sectionPrices, formulaVersion, rowVersion, newSeats);
     }
   }
 
@@ -133,7 +136,8 @@ class VenueRepository {
   }
 
   private Optional<Venue> findVenue(String condition, String code) {
-    return jdbc.sql("SELECT * FROM venues WHERE " + condition)
+    return jdbc.sql(
+            "SELECT *, %s AS row_version FROM venues WHERE %s".formatted(ROW_VERSION, condition))
         .param("code", code)
         .query((rs, rowNum) -> {
           long id = rs.getLong("id");
@@ -146,8 +150,22 @@ class VenueRepository {
               json.readValue(rs.getString("layout_config"), LayoutConfig.class),
               prices == null ? null : json.readValue(prices, PRICES),
               findFormulaVersion(id),
+              rs.getString("row_version"),
               findSeats(id));
         })
+        .optional();
+  }
+
+  /**
+   * Dấu của lần lưu gần nhất: giao dịch nào ghi dòng này và ghi ở đâu, PostgreSQL tự giữ. {@link
+   * #save} lần nào cũng ghi lại dòng của phòng, nên dấu còn nguyên là phòng, ghế và điểm còn
+   * nguyên. {@code layout_revision} thì không đủ, vì chấm lại điểm hay đổi tên phòng không làm nó
+   * tăng.
+   */
+  Optional<String> findRowVersion(String code) {
+    return jdbc.sql("SELECT %s FROM venues WHERE code = :code".formatted(ROW_VERSION))
+        .param("code", code)
+        .query(String.class)
         .optional();
   }
 

@@ -146,7 +146,8 @@ paths:
     get:
       summary: Hình phòng, vị trí và điểm của ghế. Chỉ tải lại khi `layoutRevision` của `/availability` khác `revision` ở đây
       responses:
-        '200': { description: 'Giống hệt `/api/venues/{code}/layout`, xem `VenueLayoutResponse.java`' }
+        '200': { description: 'Giống hệt `/api/venues/{code}/layout`, xem `VenueLayoutResponse.java`. Kèm `ETag`, và nén gzip nếu yêu cầu cho phép' }
+        '304': { description: '`If-None-Match` đúng bản hiện tại. Trình duyệt tự gửi và tự dùng lại bản đã cất' }
         '404': { description: Không có suất này }
   /api/sessions/{id}/prices:
     parameters: [{ $ref: '#/components/parameters/Id' }]

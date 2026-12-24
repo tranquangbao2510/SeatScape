@@ -453,3 +453,13 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 **Có thêm nút chụp ảnh mã QR.** Trình duyệt chỉ cho trang dùng camera khi mở bằng https hoặc ngay trên máy chạy app ([MDN](https://developer.mozilla.org/docs/Web/API/MediaDevices/getUserMedia)). App chưa đưa lên mạng, nên điện thoại có mở được qua wifi thì cũng là http. Nút này mở ứng dụng camera của điện thoại rồi đọc tấm ảnh, nên không bị chặn.
 
 **In mã thành chữ dưới mã QR trên vé.** Màn hình vỡ hay camera hỏng thì vẫn gõ được. Ai thấy dòng này thì cũng như thấy mã QR, nên không lộ thêm gì.
+
+## 24/12/2026, nhớ sẵn sơ đồ ghế
+
+**Backend nhớ sẵn sơ đồ đã đổi thành JSON và đã nén, nhưng lần nào cũng hỏi database một câu xem phòng có vừa được lưu lại không.** Bỏ luôn câu hỏi đó thì nhanh hơn một chút, nhưng phải tự xoá bản nhớ mỗi khi lưu, quên một chỗ hay chạy hai backend là người mua thấy sơ đồ cũ.
+
+**Nhận ra phòng vừa được lưu bằng dấu của PostgreSQL** (`xmin` và `ctid` của dòng trong bảng `venues`), không dùng `layout_revision`. Số đó không tăng khi đổi tên phòng hay chấm lại điểm. Cái giá: sửa thẳng bảng `seats` hay `seat_views` bằng SQL thì API vẫn trả bản cũ, tới khi phòng được lưu lại hoặc backend khởi động lại.
+
+**Trình duyệt được cất sơ đồ nhưng phải hỏi lại mỗi lần (`no-cache` và `ETag`).** Chưa đổi thì backend chỉ trả lời "vẫn vậy" (304). Cho dùng luôn trong vài phút khỏi hỏi thì ban tổ chức chỉnh xong người mua chưa thấy.
+
+**Chỉ nén sơ đồ, vì nén được một lần dùng mãi.** Đã thử bật nén cho mọi API: câu trả lời ghế trống có 81 byte cũng bị nén, thành 98 byte, và backend tốn sức hơn. Bảng giá 63 KB vẫn gửi nguyên.

@@ -45,6 +45,14 @@ Test sau khi gộp với phần thống kê: 277 test backend, 243 test giao di�
 - Quét nhầm thì chưa có nút trả vé về chưa dùng.
 - Số người đã vào chỉ cập nhật khi chính máy đó quét. Nhiều cửa thì tải lại trang để thấy tổng mới nhất.
 
+## Tải sơ đồ nhà hát nhanh hơn, 24/12/2026
+
+Backend nhớ sẵn sơ đồ đã nén, trình duyệt cất lại và chỉ tải khi sơ đồ đổi. Lần đầu tải 56 KB thay vì 677 KB, tải lại trang thì gần như không tải gì. 400 người vào cùng lúc thì chờ sơ đồ khoảng 1 giây thay vì 2,7 giây. Số đo: [danh-gia-tai.md](danh-gia-tai.md). Ban tổ chức chỉnh sơ đồ thì người mua vẫn thấy bản mới ngay.
+
+Test trên cloud (Linux), sau khi ghép với phần thống kê và soát vé: 279 test backend, 243 test giao diện, 41 test trên trình duyệt, đều qua. Một test trên trình duyệt thỉnh thoảng rớt vì chụp lúc phòng chưa kịp vẽ, đã sửa test. Không đổi database. Chưa chạy trên Windows, chưa có ChatGPT và Gemini soi chéo.
+
+**Biết trước:** bảng giá của nhà hát (63 KB) chưa nén và vẫn đọc database mỗi lần. Sửa thẳng bảng ghế bằng SQL thì phải khởi động lại backend mới thấy.
+
 ## So sánh hai ghế, 24/12/2026
 
 Chọn từ hai ghế trở lên rồi bấm "So sánh góc nhìn". Hai ghế ở đâu trong phòng cũng được, miễn là cùng suất.
