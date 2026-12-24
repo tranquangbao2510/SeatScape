@@ -124,6 +124,15 @@ class AccountRepository implements UserDetailsService {
         .list();
   }
 
+  /** Vai trò ngay lúc này, không phải vai trò đã chép vào phiên. */
+  boolean hasRole(long id, Role role) {
+    return jdbc.sql("SELECT EXISTS (SELECT 1 FROM users WHERE id = :id AND role = :role)")
+        .param("id", id)
+        .param("role", role.name())
+        .query(Boolean.class)
+        .single();
+  }
+
   private void logOut(List<String> emails) {
     jdbc.sql("DELETE FROM spring_session WHERE principal_name = ANY(:emails)")
         .param("emails", emails.toArray(String[]::new))

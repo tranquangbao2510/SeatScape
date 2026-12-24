@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.seatscape.TestDatabase;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -125,6 +126,41 @@ class StaffApiIntegrationTest {
     // Quản trị không bị đăng xuất vì hai lần gọi trên.
     assertThat(admin.send(mvc.get().uri(STAFF))).hasStatusOk();
     assertThat(roleOf("binh@example.com")).isEqualTo("USER");
+  }
+
+  /** Như khi gỡ quyền lúc người đó đang đăng nhập dở: phiên ghi sau nên không bị xoá. */
+  @Test
+  void aSessionThatOutlivesTheRoleIsClosed() {
+    makeStaff();
+    jdbc.sql("UPDATE users SET role = 'USER' WHERE email = 'binh@example.com'").update();
+
+    assertThat(binh.send(mvc.get().uri(AT_DOOR))).hasStatus(401);
+    assertThat(binh.me()).bodyJson().extractingPath("$.user").isNull();
+    assertThat(
+            jdbc.sql(
+                    "SELECT count(*) FROM spring_session WHERE principal_name = 'binh@example.com'")
+                .query(Integer.class)
+                .single())
+        .isZero();
+    assertThat(binh.login("binh@example.com", PASSWORD))
+        .bodyJson()
+        .extractingPath("$.role")
+        .isEqualTo("USER");
+  }
+
+  /** Gỡ quyền ở nhiều thời điểm khác nhau trong lúc đăng nhập, không lần nào được giữ quyền. */
+  @Test
+  void revokingDuringALoginAlwaysWins() throws Exception {
+    for (int delay = 0; delay <= 120; delay += 10) {
+      assertThat(grant(admin, "binh@example.com")).hasStatusOk();
+      var login = CompletableFuture.supplyAsync(() -> binh.login("binh@example.com", PASSWORD));
+      Thread.sleep(delay);
+      assertThat(revoke(admin, "binh@example.com")).hasStatusOk();
+      assertThat(login.get()).hasStatusOk();
+
+      int status = binh.send(mvc.get().uri(AT_DOOR)).getResponse().getStatus();
+      assertThat(status).as("gỡ sau %d ms", delay).isIn(401, 403);
+    }
   }
 
   @Test

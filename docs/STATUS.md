@@ -37,7 +37,7 @@ Trang quản trị, nút "Nhân viên soát vé" (`/admin/staff`).
 
 Database có thêm vai trò `STAFF` (`V13__staff_role.sql`). Không thêm thư viện nào.
 
-Test trên cloud (Linux): 286 test backend, 254 test giao diện, 45 test trên trình duyệt, đều qua.
+Test trên cloud (Linux): 289 test backend, 254 test giao diện, 45 test trên trình duyệt, đều qua.
 
 **Chưa làm:** chưa test trên Windows và điện thoại thật, chưa nhờ ChatGPT và Gemini soi chéo.
 

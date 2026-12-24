@@ -18,6 +18,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
@@ -32,7 +33,8 @@ class SecurityConfig {
   private static final String LOGIN = "/api/auth/login";
 
   @Bean
-  SecurityFilterChain securityFilterChain(HttpSecurity http, JsonMapper json, LoginLimits limits) {
+  SecurityFilterChain securityFilterChain(
+      HttpSecurity http, JsonMapper json, LoginLimits limits, AccountRepository accounts) {
     var attempts = new LoginAttempts(limits, InstantSource.system());
     http.authorizeHttpRequests(requests ->
             requests
@@ -83,6 +85,7 @@ class SecurityConfig {
             new LoginAttemptFilter(
                 PathPatternRequestMatcher.pathPattern(HttpMethod.POST, LOGIN), attempts, json),
             UsernamePasswordAuthenticationFilter.class)
+        .addFilterBefore(new CurrentRoleFilter(accounts), AnonymousAuthenticationFilter.class)
         .logout(logout ->
             logout
                 .logoutUrl("/api/auth/logout")

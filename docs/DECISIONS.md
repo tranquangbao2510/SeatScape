@@ -486,6 +486,6 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 
 **Nhân viên tự tạo tài khoản, quản trị nhập email để cấp quyền.** Quản trị không phải đặt rồi gửi mật khẩu cho ai. Email chưa có tài khoản thì từ chối, không giữ quyền chờ sẵn, vì app không xác minh email: người lạ đăng ký trước bằng email đó là thành nhân viên. Cũng vì vậy, quản trị chỉ nên cấp sau khi nhân viên báo đã tạo xong.
 
-**Cấp hay gỡ quyền đều đăng xuất người đó.** Vai trò được chép vào phiên lúc đăng nhập, giống cách đang làm với quản trị. Cái giá: vừa được cấp quyền thì phải đăng nhập lại. Còn một khe rất hẹp: ai đang đăng nhập đúng vào khoảnh khắc bị gỡ (chưa tới một giây) thì phiên mới có thể vẫn mang quyền cũ.
+**Cấp hay gỡ quyền đều đăng xuất người đó.** Vai trò được chép vào phiên lúc đăng nhập, giống cách đang làm với quản trị. Cái giá: vừa được cấp quyền thì phải đăng nhập lại. Người đang đăng nhập dở lúc bị gỡ thì chưa có phiên để xoá, nên mỗi lần nhân viên hay quản trị gọi, `CurrentRoleFilter` hỏi lại vai trò trong database, khác đi thì đăng xuất. Tốn thêm một câu hỏi theo khoá chính, người mua thì không tốn.
 
 **Không cấp được quyền quản trị ở trang này.** Quản trị vẫn chỉ lấy từ `.env`.
