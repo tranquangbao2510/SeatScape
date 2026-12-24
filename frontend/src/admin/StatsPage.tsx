@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { formatMoney, formatTime, formatWhen } from '../format'
 import { LoadFailed } from '../LoadFailed'
+import { Loading } from '../Loading'
 import { useLoaded } from '../useLoaded'
 import { usePageTitle } from '../usePageTitle'
 import { DailyRevenue } from './DailyRevenue'
@@ -28,7 +29,7 @@ export function StatsPage() {
   if (data.kind === 'failed') {
     return <LoadFailed what="thống kê" error={data.error} onRetry={reload} />
   }
-  if (!shown) return <main className="notice">Đang tính…</main>
+  if (!shown) return <Loading />
 
   const { stats, loadedAt } = shown
   const isLoading = data.kind === 'loading'
@@ -68,7 +69,7 @@ export function StatsPage() {
           </select>
         </label>
         <button type="button" onClick={reload} disabled={isLoading}>
-          {isLoading ? 'Đang tính…' : 'Cập nhật'}
+          Cập nhật
         </button>
         <span role="status">Số liệu lúc {formatTime(loadedAt)}</span>
       </div>
@@ -117,7 +118,6 @@ function Results({ stats, isOneEvent }: { stats: SalesStats; isOneEvent: boolean
       </dl>
 
       <h2 id="stats-sections">Khu bán chạy</h2>
-      <p>Xếp theo tỉ lệ ghế đã bán, cao nhất đứng trên.</p>
       <SalesTable
         labelledBy="stats-sections"
         what="Khu"
@@ -153,7 +153,8 @@ function Results({ stats, isOneEvent }: { stats: SalesStats; isOneEvent: boolean
             : byEvent(sessions).map(({ id, title, sessionCount, ...sales }) => ({
                 ...sales,
                 key: id,
-                name: <Link to={linkTo(id)}>{title}</Link>,
+                name: title,
+                to: linkTo(id),
                 note: `${sessionCount} suất`,
               }))
         }

@@ -75,7 +75,7 @@ describe('lời giải thích', () => {
     expect(optionTitle({ ...best, reasons: ['BEST_VIEW', 'CHEAPEST'] }, WISHES, prices)).toBe(
       'Nhìn đẹp nhất',
     )
-    expect(optionTitle({ ...best, reasons: ['CHEAPEST'] }, WISHES, prices)).toBe('Lựa chọn khác')
+    expect(optionTitle({ ...best, reasons: ['CHEAPEST'] }, WISHES, prices)).toBeNull()
   })
 
   test('nói giá, điểm, ghế kém nhất và so với lựa chọn đầu', () => {

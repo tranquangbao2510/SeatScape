@@ -1,0 +1,47 @@
+/*
+ * Màn chờ. Mỗi trang chỉ có một: các thanh xám nằm đúng chỗ tiêu đề và các dòng sắp hiện ra. Trang chọn
+ * ghế chiếm cả màn hình nên dùng một dòng chữ ở giữa. Cả hai nằm sẵn trong SiteLayout.
+ */
+.loading-bars,
+.loading-room {
+  display: none;
+}
+
+.loading ~ .loading-bars {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.loading-bars span,
+.event-list.is-loading .poster,
+.event-list.is-loading div {
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+
+.loading-bars span {
+  height: 3.5rem;
+}
+
+/* Tiêu đề của trang. */
+.loading-bars span:first-child {
+  width: min(20rem, 70%);
+  height: 2.75rem;
+  margin: 1rem 0 0.6rem;
+}
+
+.event-list.is-loading div {
+  height: 6rem;
+  margin-top: 0.8rem;
+}
+
+.venue.is-loading ~ .loading-room,
+.venue:not(.is-map):has(.is-building) ~ .loading-room {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  color: var(--muted);
+  pointer-events: none;
+}

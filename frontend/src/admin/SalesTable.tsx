@@ -1,10 +1,13 @@
-import type { ReactNode } from 'react'
+import type { MouseEvent } from 'react'
+import { Link } from 'react-router'
 import { formatMoney } from '../format'
 import { formatFill, type Sales } from './stats'
 
 export type SalesRow = Sales & {
   key: string | number
-  name: ReactNode
+  name: string
+  /** Bấm vào dòng thì đi đâu. */
+  to?: string
   /** Dòng nhỏ dưới tên, ví dụ tên phòng. */
   note: string
 }
@@ -15,6 +18,13 @@ type Props = {
   /** Mỗi dòng là gì, ví dụ "Khu". */
   what: string
   rows: SalesRow[]
+}
+
+/** Bấm chỗ nào trên dòng cũng như bấm vào link trong dòng đó. */
+function followLink({ currentTarget, target }: MouseEvent<HTMLTableRowElement>) {
+  // Đang bôi đen để chép số thì không chuyển trang.
+  if ((target as Element).closest('a') || getSelection()?.toString()) return
+  currentTarget.querySelector('a')?.click()
 }
 
 /** Bảng có thanh lấp đầy ở từng dòng, để lướt mắt là thấy dòng nào bán tốt. */
@@ -31,10 +41,10 @@ export function SalesTable({ labelledBy, what, rows }: Props) {
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ key, name, note, ...sales }) => (
-            <tr key={key}>
+          {rows.map(({ key, name, to, note, ...sales }) => (
+            <tr key={key} onClick={to === undefined ? undefined : followLink}>
               <th scope="row">
-                {name}
+                {to === undefined ? name : <Link to={to}>{name}</Link>}
                 <small>{note}</small>
               </th>
               <td>

@@ -5,6 +5,7 @@ import { ApiError } from '../api'
 import { BackLink } from '../BackLink'
 import { formatWhen } from '../format'
 import { LoadFailed } from '../LoadFailed'
+import { Loading } from '../Loading'
 import { useLoaded } from '../useLoaded'
 import { usePageTitle } from '../usePageTitle'
 import { checkIn, fetchDoor, type Attendance, type CheckIn } from './checkIns'
@@ -29,7 +30,7 @@ export function CheckInPage() {
   const cameraRef = useRef<HTMLDivElement>(null)
   usePageTitle(door.kind === 'loaded' ? `Soát vé ${door.value.session.title}` : 'Soát vé')
 
-  if (door.kind === 'loading') return <main className="notice">Đang tải suất…</main>
+  if (door.kind === 'loading') return <Loading />
   if (door.kind === 'failed') {
     return <LoadFailed what="suất diễn" error={door.error} onRetry={retry} />
   }

@@ -3,6 +3,7 @@ import { useParams } from 'react-router'
 import { LoadFailed } from '../LoadFailed'
 import { useLoaded } from '../useLoaded'
 import { usePageTitle } from '../usePageTitle'
+import { RoomLoading } from '../venue/RoomLoading'
 import { Venue } from '../venue/Venue'
 import { fetchSession, type SessionData } from './events'
 import { useSale } from './useSale'
@@ -21,7 +22,7 @@ export function SessionPage() {
   }, [id, retry])
   usePageTitle(data.kind === 'loaded' ? data.value.session.title : undefined)
 
-  if (data.kind === 'loading') return <main className="notice">Đang tải khán phòng…</main>
+  if (data.kind === 'loading') return <RoomLoading />
   if (data.kind === 'failed') {
     return <LoadFailed what="suất diễn" error={data.error} onRetry={retry} />
   }

@@ -2,11 +2,15 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { forgetSelections } from '../event/savedSelection'
 import { OrderList } from '../order/OrderList'
+import { fetchMyOrders } from '../order/orders'
+import { Loading } from '../Loading'
+import { useLoaded } from '../useLoaded'
 import { usePageTitle } from '../usePageTitle'
 import { logOut, useAccount } from './account'
 
 export function AccountPage() {
   const { account, setAccount } = useAccount()
+  const [orders, retry] = useLoaded(fetchMyOrders, null)
   const [isLeaving, setIsLeaving] = useState(false)
   const [hasFailed, setHasFailed] = useState(false)
   usePageTitle('Tài khoản')
@@ -26,11 +30,12 @@ export function AccountPage() {
     setAccount(null)
   }
 
+  if (orders.kind === 'loading') return <Loading />
   return (
     <main className="page">
       <h1>Tài khoản</h1>
       <div className="account-bar">
-        <p>Đang đăng nhập bằng {account?.email}.</p>
+        <p>{account?.email}</p>
         {account?.role === 'ADMIN' && <Link to="/admin">Trang quản trị</Link>}
         <button type="button" disabled={isLeaving} onClick={leave}>
           Đăng xuất
@@ -38,7 +43,7 @@ export function AccountPage() {
       </div>
       {hasFailed && <p role="alert">Chưa đăng xuất được. Hãy thử lại.</p>}
       <h2>Vé của tôi</h2>
-      <OrderList />
+      <OrderList orders={orders} onRetry={retry} />
     </main>
   )
 }

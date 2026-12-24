@@ -354,7 +354,7 @@ test('bảng điểm nói về ghế vừa chọn, khi ngồi thử thì nói v�
   click('A1')
   click('B2')
   expect(screen.getByRole('region', { name: 'Điểm ghế B2' })).toHaveTextContent(
-    'Lý do: màn hình vừa tầm mắt, hơi lệch trái, ít bị che.',
+    'Màn hình vừa tầm mắt, hơi lệch trái, ít bị che.',
   )
   const details = () => screen.getByText('Chi tiết điểm').closest('details')
   expect(details()).toHaveAttribute('open')

@@ -146,6 +146,55 @@
   }
 }
 
+/* Bảng và danh sách trong trang quản trị */
+
+/* Đơn tám ghế thì xuống dòng, để cột tổng tiền không bị đẩy ra khỏi màn hình. */
+.table-scroller .is-long {
+  min-width: 12rem;
+  white-space: normal;
+}
+
+.is-unusual {
+  font-weight: 600;
+  color: var(--warn);
+}
+
+.link-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link-rows a {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+
+.link-rows strong {
+  flex: 1;
+  color: var(--text);
+}
+
+.link-rows a::after {
+  content: '›' / '';
+}
+
+/* Bấm chỗ nào trên dòng cũng được. */
+.sales-table tr:has(a) {
+  cursor: pointer;
+}
+
+.link-rows a:hover,
+.sales-table tr:has(a):hover {
+  background: var(--raised);
+}
+
 /* Thống kê bán vé */
 
 .stats-filter {

@@ -204,17 +204,35 @@ textarea:focus-visible,
   text-underline-offset: 0.45em;
 }
 
+/* Rộng bằng nhau, để đăng nhập xong thì link "Sự kiện" bên cạnh không xê dịch. */
+.site-nav > :last-child {
+  box-sizing: border-box;
+  justify-content: center;
+  min-width: 6.6rem;
+}
+
+/*
+ * Nằm dưới đáy, trong tầm ngón cái. Phải hỏi máy chủ xong mới biết có dòng này hay không, nên nằm trên
+ * đầu thì cả trang bị đẩy xuống.
+ */
 .hold-reminder {
-  position: sticky;
+  position: fixed;
   z-index: 3;
-  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding-bottom: env(safe-area-inset-bottom);
   color: var(--mine-ink);
   background: var(--mine);
 }
 
+body:has(.hold-reminder) {
+  padding-bottom: 4rem;
+}
+
 .hold-reminder p {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
   gap: 0 1rem;
   align-items: center;
   justify-content: space-between;
@@ -226,12 +244,29 @@ textarea:focus-visible,
 }
 
 .hold-reminder a {
+  flex: none;
   font-weight: 600;
   color: inherit;
 }
 
+/* Bấm chỗ nào trên dòng cũng được. */
+.hold-reminder a::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.hold-reminder a:hover {
+  text-decoration-thickness: 2px;
+}
+
 .hold-reminder a:focus-visible {
-  outline-color: var(--mine-ink);
+  outline: none;
+}
+
+.hold-reminder a:focus-visible::after {
+  outline: 2px solid var(--mine-ink);
+  outline-offset: -4px;
 }
 
 .countdown {

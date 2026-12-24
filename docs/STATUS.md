@@ -4,6 +4,25 @@
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
 
+## Dọn giao diện, 24/12/2026
+
+Soi cả app theo mười mẹo trong một clip về giao diện, sửa chỗ nào còn vướng.
+
+| Mẹo | Kết quả |
+|---|---|
+| Không viền màu bên trái thẻ | App không có |
+| Bỏ chữ thừa, viết đơn giản | Trang vé không lặp tên, giờ, chỗ ở đầu trang. Rút gọn chữ ở trang chủ, tài khoản, thanh toán, quản trị, thống kê, chọn ghế |
+| Không chồng hộp thoại | App không có |
+| Nhãn chỉ cho ngoại lệ | Chỉ ghi số ghế khi còn dưới 20. Trạng thái đơn và suất chỉ hiện khi khác thường |
+| Trang không nhảy lúc tải | Cho API chậm 0,7 giây rồi đo độ nhảy (CLS) của chín trang, ở cỡ máy tính và điện thoại: cao nhất 0,262, nay đều là 0 |
+| Bấm được cả dòng | Bảng từng sự kiện ở trang thống kê, sân ở trang quản trị, dòng nhắc giữ ghế, thẻ gợi ý ghế |
+| Theo app thật | Tổng tiền nằm ngay trên nút thanh toán |
+| Một màn chờ | Trang cần đăng nhập trước đây hiện hai màn chờ nối nhau, nay một |
+
+Test trên cloud (Linux): 244 test giao diện, 44 test trên trình duyệt, đều qua. Không đổi backend và database.
+
+**Chưa làm:** chưa chạy trên Windows và điện thoại thật, chưa nhờ ChatGPT và Gemini soi chéo. Vài ảnh trong README (tư vấn ghế, điện thoại) chụp trước lần dọn này nên khác vài chữ.
+
 ## Thống kê bán vé, 24/12/2026
 
 Trang quản trị, nút "Thống kê bán vé" (`/admin/stats`). Chỉ quản trị xem được.

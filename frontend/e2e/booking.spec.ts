@@ -38,7 +38,7 @@ test('tạo tài khoản, tải lại trang vẫn còn đăng nhập, rồi đă
 
   await page.getByRole('link', { name: 'Tài khoản' }).click()
   await page.reload()
-  await expect(page.getByText(`Đang đăng nhập bằng ${email}.`)).toBeVisible()
+  await expect(page.getByText(email)).toBeVisible()
 
   await page.goto('/admin')
   await expect(page.getByText('Tài khoản này không xem được trang này')).toBeVisible()
@@ -57,7 +57,7 @@ test('đăng nhập giữa lúc chọn ghế thì ghế còn nguyên, bấm lùi
 }) => {
   await page.goto('/')
   await page.getByRole('link', { name: 'Trạm Cuối Trên Mây' }).click()
-  await page.getByRole('link', { name: /còn/ }).last().click()
+  await page.getByRole('link', { name: /Từ/ }).last().click()
   await page.getByRole('button', { name: 'Sơ đồ 2D' }).click()
   await page.getByRole('gridcell', { disabled: false }).first().click()
   await page.getByRole('button', { name: 'Đăng nhập để giữ ghế' }).click()
@@ -112,7 +112,7 @@ test('hai người giành ghế: người sau được báo ghế nào đã mấ
   const [an, binh] = [await newPerson(browser), await newPerson(browser)]
   await an.goto('/')
   await an.getByRole('link', { name: 'Trạm Cuối Trên Mây' }).click()
-  await an.getByRole('link', { name: /còn/ }).last().click()
+  await an.getByRole('link', { name: /Từ/ }).last().click()
   await expect(an).toHaveURL(/\/sessions\/\d+$/)
   const path = new URL(an.url()).pathname
   await openMap(an, path)
@@ -155,7 +155,7 @@ test('mua vé: bị từ chối thì thử lại được, xong thì có mã QR,
   const [an, binh] = [await newPerson(browser), await newPerson(browser)]
   await an.goto('/')
   await an.getByRole('link', { name: 'Trạm Cuối Trên Mây' }).click()
-  await an.getByRole('link', { name: /còn/ }).last().click()
+  await an.getByRole('link', { name: /Từ/ }).last().click()
   await expect(an).toHaveURL(/\/sessions\/\d+$/)
   const path = new URL(an.url()).pathname
   await openMap(an, path)
@@ -183,7 +183,7 @@ test('mua vé: bị từ chối thì thử lại được, xong thì có mã QR,
   await openMap(binh, path)
   await expect(seatIn(binh, seat)).toHaveAccessibleName(/đã bán$/)
   await an.getByRole('link', { name: 'Tất cả vé của tôi' }).click()
-  await expect(an.getByRole('link', { name: /Đã thanh toán$/ })).toHaveCount(1)
+  await expect(an.getByRole('link', { name: /^Trạm Cuối Trên Mây.*₫$/ })).toHaveCount(1)
   await expect(an.getByRole('link', { name: /Thanh toán lỗi$/ })).toHaveCount(1)
   await an.context().close()
   await binh.context().close()

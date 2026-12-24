@@ -67,12 +67,11 @@ export function AdviceResult({
             // Trong lúc đang đọc các gợi ý thì người khác vẫn mua được ghế.
             const isGone = option.seatIds.some((id) => taken.has(id))
             const name = groupName(seats)
+            const title = optionTitle(option, wishes, prices)
             return (
               <li key={option.seatIds.join()}>
-                <h3>{optionTitle(option, wishes, prices)}</h3>
-                <p>
-                  <strong>{name}</strong>
-                </p>
+                {title && <p className="advice-title">{title}</p>}
+                <h3>{name}</h3>
                 {explainOption(option, seats, prices, options[0]!).map((line) => (
                   <p key={line}>{line}</p>
                 ))}
@@ -82,6 +81,7 @@ export function AdviceResult({
                 {/* Một nút đổi việc chứ không phải hai nút, để người đang đứng ở đó không bị mất chỗ. */}
                 <button
                   type="button"
+                  className={isGone ? undefined : 'advice-pick'}
                   aria-label={isGone ? undefined : `Xem chỗ này: ${name}`}
                   onClick={isGone ? onSearchAgain : () => onPick(seats)}
                 >

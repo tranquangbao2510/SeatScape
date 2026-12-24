@@ -5,14 +5,14 @@ import { Poster } from '../event/Poster'
 import { artOf } from '../event/posters/art'
 import { formatDay, formatExactWhen, formatMoney, formatTime, formatWhen } from '../format'
 import { LoadFailed } from '../LoadFailed'
+import { Loading } from '../Loading'
 import { useLoaded } from '../useLoaded'
 import { usePageTitle } from '../usePageTitle'
 import { seatCode } from '../venue/seatSelection'
-import { fetchOrder, ORDER_STATUS, seatCodes, type Order } from './orders'
+import { fetchOrder, seatCodes, type Order } from './orders'
 
-const EXPLANATIONS: Record<Order['status'], string> = {
+const NO_TICKET: Record<Exclude<Order['status'], 'PAID'>, string> = {
   PENDING: 'Đơn này đang chờ thanh toán.',
-  PAID: 'Mỗi người đưa một mã QR ở cửa vào.',
   FAILED: 'Thanh toán bị từ chối nên đơn này không có vé.',
   EXPIRED: 'Quá thời gian thanh toán nên các ghế đã được trả lại. Đơn này không có vé.',
 }
@@ -32,23 +32,30 @@ export function OrderPage() {
     if (isLoaded && isNew) headingRef.current?.focus()
   }, [isLoaded, isNew])
 
-  if (data.kind === 'loading') return <main className="notice">Đang tải vé…</main>
+  if (data.kind === 'loading') return <Loading />
   if (data.kind === 'failed') return <LoadFailed what="đơn" error={data.error} onRetry={retry} />
   const { order, tickets } = data.value
   return (
     <main className="page">
+      {/* Có vé thì tên, giờ và chỗ đã nằm trên từng vé, không nhắc lại ở đây. */}
       <h1 ref={headingRef} tabIndex={-1}>
-        {isNew && 'Đã có vé: '}
-        {order.title}
+        {order.status !== 'PAID' ? order.title : isNew ? 'Đã có vé' : 'Vé của bạn'}
       </h1>
-      <p>
-        {formatWhen(order.startsAt)}, {order.venueName}
-      </p>
-      <p>
-        Đơn số {order.id}: {ORDER_STATUS[order.status]}, {formatMoney(order.total)}, ghế{' '}
-        {seatCodes(order.seats)}
-      </p>
-      <p>{EXPLANATIONS[order.status]}</p>
+      {order.status === 'PAID' ? (
+        <p>
+          {tickets.length > 1 ? 'Mỗi người đưa một mã QR ở cửa vào.' : 'Đưa mã QR này ở cửa vào.'}
+        </p>
+      ) : (
+        <>
+          <p>
+            {formatWhen(order.startsAt)}, {order.venueName}
+          </p>
+          <p>
+            Ghế {seatCodes(order.seats)}, {formatMoney(order.total)}
+          </p>
+          <p>{NO_TICKET[order.status]}</p>
+        </>
+      )}
       <p className="simulation-note">
         <strong>Đơn mô phỏng.</strong> Sự kiện không có thật và không có tiền nào bị trừ.
       </p>
@@ -91,6 +98,10 @@ export function OrderPage() {
           ))}
         </ul>
       )}
+      <p>
+        Đơn số {order.id}
+        {tickets.length > 1 && `, tổng cộng ${formatMoney(order.total)}`}
+      </p>
       <p className="screen-only">
         <Link to="/account">Tất cả vé của tôi</Link>
       </p>

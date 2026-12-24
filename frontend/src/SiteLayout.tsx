@@ -27,6 +27,10 @@ export function SiteLayout() {
           <NavLink to="/" end>
             Sự kiện
           </NavLink>
+          {account === undefined && (
+            // Chừa sẵn chỗ cho link này, không thì link bên cạnh bị đẩy đi lúc biết ai đang đăng nhập.
+            <span className="nav-pending" aria-hidden="true" />
+          )}
           {account === null && (
             <NavLink to="/login" state={loginState}>
               Đăng nhập
@@ -38,6 +42,15 @@ export function SiteLayout() {
       {/* Đổi người thì dựng lại từ đầu, để không thoáng thấy dòng nhắc của người trước. */}
       <HoldReminder key={account?.email} />
       <Outlet />
+      {/* Hai màn chờ, chỉ hiện khi trang đang tải. Xem Loading và RoomLoading. */}
+      <div className="loading-bars page" aria-hidden="true">
+        {Array.from({ length: 6 }, (_, i) => (
+          <span key={i} />
+        ))}
+      </div>
+      <p className="loading-room" aria-hidden="true">
+        Đang tải khán phòng…
+      </p>
       <ScrollRestoration />
     </>
   )

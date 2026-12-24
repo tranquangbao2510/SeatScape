@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { getJson } from '../api'
 import { formatMoney, formatWhen } from '../format'
 import { LoadFailed } from '../LoadFailed'
+import { Loading } from '../Loading'
 import { ORDER_STATUS, seatCodes, type Order } from '../order/orders'
 import { useLoaded } from '../useLoaded'
 import { usePageTitle } from '../usePageTitle'
@@ -19,6 +20,8 @@ type AdminSession = {
   revenue: number
 }
 
+const ON_SALE = 'Đang bán'
+
 const fetchAll = async (_: null, signal: AbortSignal) => {
   const [sessions, orders, venues] = await Promise.all([
     getJson<AdminSession[]>('/api/admin/sessions', signal),
@@ -34,14 +37,14 @@ export function AdminPage() {
   const [data, retry] = useLoaded(fetchAll, null)
   usePageTitle('Quản trị')
 
-  if (data.kind === 'loading') return <main className="notice">Đang tải…</main>
+  if (data.kind === 'loading') return <Loading />
   if (data.kind === 'failed') {
     return <LoadFailed what="trang quản trị" error={data.error} onRetry={retry} />
   }
   const { sessions, orders, venues, loadedAt } = data.value
   const statusOf = ({ status, startsAt }: AdminSession) => {
     if (status === 'CANCELLED') return 'Đã huỷ'
-    return Date.parse(startsAt) <= loadedAt ? 'Đã diễn' : 'Đang bán'
+    return Date.parse(startsAt) <= loadedAt ? 'Đã diễn' : ON_SALE
   }
   return (
     <main className="page wide">
@@ -57,12 +60,14 @@ export function AdminPage() {
 
       {venues.length > 0 && (
         <>
-          <h2>Sân tự chỉnh sơ đồ</h2>
-          <ul>
+          <h2>Chỉnh sơ đồ sân</h2>
+          <ul className="link-rows">
             {venues.map((venue) => (
               <li key={venue.code}>
-                <Link to={`/admin/venues/${venue.code}`}>{venue.name}</Link>,{' '}
-                {venue.seatCount.toLocaleString('vi-VN')} ghế
+                <Link to={`/admin/venues/${venue.code}`}>
+                  <strong>{venue.name}</strong>
+                  <span>{venue.seatCount.toLocaleString('vi-VN')} ghế</span>
+                </Link>
               </li>
             ))}
           </ul>
@@ -93,8 +98,10 @@ export function AdminPage() {
                   <td>{order.email}</td>
                   <td>{order.title}</td>
                   <td>{formatWhen(order.startsAt)}</td>
-                  <td>{seatCodes(order.seats)}</td>
-                  <td>{ORDER_STATUS[order.status]}</td>
+                  <td className="is-long">{seatCodes(order.seats)}</td>
+                  <td>
+                    <Status text={ORDER_STATUS[order.status]} isUsual={order.status === 'PAID'} />
+                  </td>
                   <td>{formatMoney(order.total)}</td>
                 </tr>
               ))}
@@ -104,7 +111,7 @@ export function AdminPage() {
       )}
 
       <h2 id="sessions">Suất diễn</h2>
-      <p>Gồm các suất sắp tới và các suất trong bảy ngày qua.</p>
+      <p>Các suất sắp tới và trong bảy ngày qua.</p>
       <div className="table-scroller" role="region" aria-labelledby="sessions" tabIndex={0}>
         <table>
           <thead>
@@ -125,7 +132,9 @@ export function AdminPage() {
                 <th scope="row">{session.title}</th>
                 <td>{formatWhen(session.startsAt)}</td>
                 <td>{session.venueName}</td>
-                <td>{statusOf(session)}</td>
+                <td>
+                  <Status text={statusOf(session)} isUsual={statusOf(session) === ON_SALE} />
+                </td>
                 <td>{session.availableSeats}</td>
                 <td>{session.heldSeats}</td>
                 <td>{session.soldSeats}</td>
@@ -137,4 +146,9 @@ export function AdminPage() {
       </div>
     </main>
   )
+}
+
+/** Dòng nào cũng ghi "Đã thanh toán" thì không ai đọc nữa, nên chỉ hiện chữ ở dòng khác thường. */
+function Status({ text, isUsual }: { text: string; isUsual: boolean }) {
+  return <span className={isUsual ? 'visually-hidden' : 'is-unusual'}>{text}</span>
 }

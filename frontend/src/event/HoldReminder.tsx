@@ -59,7 +59,7 @@ export function HoldReminder() {
           <span>
             Đang giữ {seatCount} ghế của {title}, còn <Countdown endsAt={endsAt} />
           </span>
-          <Link to={`/sessions/${id}`}>Quay lại các ghế này</Link>
+          <Link to={`/sessions/${id}`}>Quay lại</Link>
         </p>
       ))}
     </aside>

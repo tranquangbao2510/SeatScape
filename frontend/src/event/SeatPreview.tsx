@@ -28,10 +28,7 @@ export function SeatPreview() {
       ))}
       <div className="hero-text">
         <h1>Ngồi thử rồi hãy mua vé</h1>
-        <p>
-          Chọn một ghế trong phòng 3D là thấy ngay sân khấu trông ra sao từ đúng chỗ đó, trước khi
-          trả tiền.
-        </p>
+        <p>Bấm một ghế để thấy sân khấu từ chỗ đó.</p>
         <div className="hero-seats" role="group" aria-label="Xem thử góc nhìn ở Nhà hát Sóng Đêm">
           {VIEWS.map(({ seat }, i) => (
             <button key={seat} type="button" aria-pressed={i === shown} onClick={() => setShown(i)}>

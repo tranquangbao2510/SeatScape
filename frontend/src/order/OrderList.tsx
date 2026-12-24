@@ -3,13 +3,17 @@ import { Link } from 'react-router'
 import { useAccount } from '../account/account'
 import { ApiError } from '../api'
 import { formatMoney, formatWhen } from '../format'
-import { useLoaded } from '../useLoaded'
+import type { Loaded } from '../useLoaded'
 import { Poster } from '../event/Poster'
-import { fetchMyOrders, ORDER_STATUS, seatCodes, type Order } from './orders'
+import { ORDER_STATUS, seatCodes, type Order } from './orders'
+
+type Props = {
+  orders: Exclude<Loaded<Order[]>, { kind: 'loading' }>
+  onRetry: () => void
+}
 
 /** Các đơn của mình, mới nhất lên trước. Lỗi thì chỉ phần này báo, phần còn lại của trang vẫn dùng được. */
-export function OrderList() {
-  const [orders, retry] = useLoaded(fetchMyOrders, null)
+export function OrderList({ orders, onRetry }: Props) {
   const { setAccount } = useAccount()
   const isLoggedOut =
     orders.kind === 'failed' && orders.error instanceof ApiError && orders.error.status === 401
@@ -18,12 +22,11 @@ export function OrderList() {
     if (isLoggedOut) setAccount(null)
   }, [isLoggedOut, setAccount])
 
-  if (orders.kind === 'loading') return <p>Đang tải vé…</p>
   if (orders.kind === 'failed') {
     return (
       <>
         <p role="alert">Không tải được vé.</p>
-        <button type="button" onClick={retry}>
+        <button type="button" onClick={onRetry}>
           Tải lại
         </button>
       </>
@@ -38,7 +41,7 @@ export function OrderList() {
       {others.length > 0 && (
         <>
           <h2>Đơn chưa mua được</h2>
-          <p>Các đơn này không có vé, và không có tiền nào bị trừ.</p>
+          <p>Không có tiền nào bị trừ.</p>
           <Orders orders={others} />
         </>
       )}
@@ -62,7 +65,7 @@ function Orders({ orders }: { orders: Order[] }) {
               <span>
                 Ghế {seatCodes(order.seats)}, {formatMoney(order.total)}
               </span>
-              <span className="order-status">{ORDER_STATUS[order.status]}</span>
+              {!isPaid && <span>{ORDER_STATUS[order.status]}</span>}
             </Link>
           </li>
         )

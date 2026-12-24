@@ -11,6 +11,7 @@ import { Poster } from '../event/Poster'
 import { artOf } from '../event/posters/art'
 import { formatMoney, formatWhen } from '../format'
 import { LoadFailed } from '../LoadFailed'
+import { Loading } from '../Loading'
 import { useLoaded } from '../useLoaded'
 import { usePageTitle } from '../usePageTitle'
 import { seatCode } from '../venue/seatSelection'
@@ -51,7 +52,7 @@ export function CheckoutPage() {
     return <LoadFailed what="suất diễn" error={checkout.error} onRetry={retry} />
   }
   if (checkout.kind === 'loading' || !account) {
-    return <main className="notice">Đang tải…</main>
+    return <Loading />
   }
   const { data } = checkout.value
   const { session, availability } = data
@@ -195,18 +196,11 @@ function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
               </tr>
             ))}
           </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row">Tổng cộng</th>
-              <td>{formatMoney(hold.total)}</td>
-            </tr>
-          </tfoot>
         </table>
       </section>
       <form className="checkout-form" onSubmit={pay}>
         <p className="simulation-note">
-          <strong>Đây là thanh toán mô phỏng.</strong> Không có tiền thật nào bị trừ, và app không
-          hỏi số thẻ hay tài khoản ngân hàng.
+          <strong>Đây là thanh toán mô phỏng.</strong> Không có tiền thật nào bị trừ.
         </p>
         <fieldset>
           <legend>Chọn kết quả muốn thử</legend>
@@ -223,8 +217,11 @@ function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
           ))}
         </fieldset>
         <p role="alert">{problem}</p>
+        <p className="checkout-total">
+          Tổng cộng <strong>{formatMoney(hold.total)}</strong>
+        </p>
         <button type="submit" className="primary" aria-disabled={isSending}>
-          {isSending ? 'Đang xử lý…' : `Thanh toán mô phỏng ${formatMoney(hold.total)}`}
+          {isSending ? 'Đang xử lý…' : 'Thanh toán mô phỏng'}
         </button>
         <p>
           <BackLink to={`/sessions/${session.id}`}>Quay lại chọn ghế</BackLink>
@@ -234,14 +231,7 @@ function Checkout({ data, hold }: { data: SessionData; hold: Hold }) {
   )
 }
 
-type NothingProps = {
-  sessionId: number
-  reason: string
-  /** Vừa mất các ghế nào. Bỏ trống khi từ đầu đã không giữ ghế nào. */
-  lost?: string
-}
-
-function NothingToPay({ sessionId, reason, lost }: NothingProps) {
+function NothingToPay({ sessionId, reason }: { sessionId: number; reason: string }) {
   const headingRef = useRef<HTMLHeadingElement>(null)
   // Nút vừa bấm đã biến mất, nên đưa người dùng bàn phím và trình đọc màn hình tới đây.
   useEffect(() => headingRef.current?.focus(), [])
@@ -250,12 +240,6 @@ function NothingToPay({ sessionId, reason, lost }: NothingProps) {
       <h1 ref={headingRef} tabIndex={-1}>
         {reason}
       </h1>
-      {lost && (
-        <p>
-          {lost} đã được trả lại cho người khác chọn. Bạn chưa mua các ghế này và không có tiền nào
-          bị trừ.
-        </p>
-      )}
       <p>
         <BackLink to={`/sessions/${sessionId}`} className="button">
           Chọn ghế

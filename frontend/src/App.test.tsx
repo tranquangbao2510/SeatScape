@@ -34,7 +34,7 @@ const EVENT: EventDetail = {
       venueName: 'Phòng thử',
       minPrice: 50_000,
       maxPrice: 80_000,
-      availableSeats: 6,
+      availableSeats: 150,
     },
   ],
 }
@@ -275,6 +275,8 @@ test('đi từ danh sách sự kiện tới sơ đồ ghế của một suất, 
   expect(await screen.findByText('Mô tả phim')).toBeInTheDocument()
   const late = screen.getByRole('heading', { name: 'Chủ Nhật, 27/12/2026' }).parentElement!
   expect(within(late).getByRole('link')).toHaveTextContent('01:00')
+  // Chỉ suất sắp hết mới ghi còn mấy ghế.
+  expect(screen.getAllByText(/^còn/).map((it) => it.textContent)).toEqual(['còn 6 ghế'])
   await clickLink(/14:00/)
 
   expect(await screen.findByRole('heading', { name: 'Phim thử' })).toBeInTheDocument()
@@ -432,7 +434,7 @@ test('đăng xuất thì người đăng nhập sau không thấy ghế của ng
   // Ghế An chọn giờ có người giữ.
   availability = { ...ALL_FREE, held: [1] }
   fillIn('binh@example.com', PASSWORD, 'Đăng nhập')
-  await screen.findByText('Đang đăng nhập bằng binh@example.com.')
+  await screen.findByText('binh@example.com')
   await router.navigate('/sessions/1')
   await screen.findByRole('grid')
   expect(screen.queryByText(/người khác lấy/)).not.toBeInTheDocument()
@@ -537,26 +539,27 @@ describe('trả tiền', () => {
     account = { email: 'an@example.com', role: 'USER' }
     availability = { ...ALL_FREE, myHold: { seatIds: [1, 2], total: 100_000, msLeft: 600_000 } }
   })
-  const payButton = () => screen.findByRole('button', { name: /^Thanh toán mô phỏng 100\.000/ })
+  const payButton = () => screen.findByRole('button', { name: 'Thanh toán mô phỏng' })
 
   test('từ ghế đang giữ tới vé có mã QR, rồi xem lại vé ở trang tài khoản', async () => {
     const router = openPage('/sessions/1')
     fireEvent.click(await screen.findByRole('button', { name: 'Thanh toán' }))
     expect(await screen.findByText('Đây là thanh toán mô phỏng.')).toBeInTheDocument()
     expect(screen.getByRole('row', { name: /^Ghế A1 50\.000/ })).toBeInTheDocument()
+    expect(screen.getByText(/^Tổng cộng/)).toHaveTextContent(/100\.000/)
     expect(screen.getByRole('timer')).toHaveTextContent('10:00')
     fireEvent.click(await payButton())
 
     expect(await screen.findByTitle('Mã QR của vé ghế A1')).toBeInTheDocument()
     expect(screen.getByTitle('Mã QR của vé ghế A2')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/orders/1')
-    expect(screen.getByRole('heading', { name: 'Đã có vé: Phim thử' })).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'Đã có vé' })).toHaveFocus()
     expect(payments()).toMatchObject([
       { sessionId: 1, seatIds: [1, 2], total: 100_000, simulatedPayment: 'SUCCESS' },
     ])
 
     await clickLink('Tất cả vé của tôi')
-    await clickLink(/^Phim thử.*Ghế A1, A2.*Đã thanh toán$/)
+    await clickLink(/^Phim thử.*Ghế A1, A2/)
     expect(await screen.findByTitle('Mã QR của vé ghế A1')).toBeInTheDocument()
 
     // Quay lại trang chọn ghế thì không báo nhầm là ghế vừa mua bị người khác lấy.
@@ -848,7 +851,7 @@ test('đăng ký thì vào luôn tài khoản mới, đăng xuất thì về tra
   await screen.findByRole('heading', { name: 'Đang mở bán' })
 
   await clickLink('Tài khoản')
-  expect(await screen.findByText('Đang đăng nhập bằng an@example.com.')).toBeInTheDocument()
+  expect(await screen.findByText('an@example.com')).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Trang quản trị' })).not.toBeInTheDocument()
 
   fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }))
@@ -899,7 +902,10 @@ test('khách vào trang quản trị thì phải đăng nhập, xong thì về �
 
   expect(await screen.findByRole('heading', { name: 'Quản trị' })).toBeInTheDocument()
   expect(router.state.location.pathname).toBe('/admin')
-  expect(screen.getByRole('link', { name: 'Sân thử' })).toHaveAttribute('href', '/admin/venues/san')
+  expect(screen.getByRole('link', { name: /^Sân thử/ })).toHaveAttribute(
+    'href',
+    '/admin/venues/san',
+  )
   expect(screen.getByText('Chưa có đơn nào.')).toBeInTheDocument()
   const row = screen.getByRole('rowheader', { name: 'Phim thử' }).parentElement!
   expect(row).toHaveTextContent('80.000')

@@ -2,13 +2,14 @@ import { Link, useParams } from 'react-router'
 import type { CameFrom } from '../cameFrom'
 import { formatMoney, formatTime } from '../format'
 import { LoadFailed } from '../LoadFailed'
+import { Loading } from '../Loading'
 import { useLoaded } from '../useLoaded'
 import { usePageTitle } from '../usePageTitle'
 import { fetchEvent, groupByDay, TYPE_NAMES, type SessionSummary } from './events'
 import { Poster } from './Poster'
 import { artOf } from './posters/art'
 
-/** Còn ít hơn chừng này thì chữ đổi màu. */
+/** Còn ít hơn chừng này mới ghi số ghế. Suất nào cũng ghi thì không ai để ý suất sắp hết. */
 const FEW_SEATS = 20
 
 export function EventPage() {
@@ -16,7 +17,7 @@ export function EventPage() {
   const [event, retry] = useLoaded(fetchEvent, id!)
   usePageTitle(event.kind === 'loaded' ? event.value.title : undefined)
 
-  if (event.kind === 'loading') return <main className="notice">Đang tải sự kiện…</main>
+  if (event.kind === 'loading') return <Loading />
   if (event.kind === 'failed') {
     return <LoadFailed what="sự kiện" error={event.error} onRetry={retry} />
   }
@@ -73,13 +74,9 @@ function SessionItem({ session, cameFrom, showsVenue }: ItemProps) {
       <Link to={`/sessions/${id}`} state={cameFrom} className={isFull ? 'is-full' : undefined}>
         <strong>{formatTime(startsAt)}</strong>
         {showsVenue && <span>{venueName}</span>}
-        <span>Từ {formatMoney(minPrice)}</span>
-        {isFull ? (
-          <span>Hết ghế</span>
-        ) : (
-          <span className={availableSeats < FEW_SEATS ? 'is-few' : undefined}>
-            còn {availableSeats.toLocaleString('vi-VN')} ghế
-          </span>
+        {isFull ? <span>Hết ghế</span> : <span>Từ {formatMoney(minPrice)}</span>}
+        {!isFull && availableSeats < FEW_SEATS && (
+          <span className="is-few">còn {availableSeats} ghế</span>
         )}
       </Link>
     </li>

@@ -21,6 +21,8 @@ type Props = {
   isSeated: boolean
 }
 
+const upperFirst = (text: string) => text.charAt(0).toLocaleUpperCase('vi-VN') + text.slice(1)
+
 /** Điểm của một ghế và lý do. */
 export function SeatScore({ seat, price, isSeated }: Props) {
   const [isRoomy] = useState(hasSideColumn)
@@ -39,7 +41,7 @@ export function SeatScore({ seat, price, isSeated }: Props) {
         </span>
       </h2>
       {price !== undefined && <p>Giá vé: {formatMoney(price)}</p>}
-      <p>Lý do: {summarize(view)}.</p>
+      <p>{upperFirst(summarize(view))}.</p>
       <details key={String(isSeated)} open={isRoomy && !isSeated}>
         <summary>Chi tiết điểm</summary>
         <table>

@@ -3,6 +3,7 @@ import type { CameFrom } from '../cameFrom'
 import { groupByDay } from '../event/events'
 import { formatTime } from '../format'
 import { LoadFailed } from '../LoadFailed'
+import { Loading } from '../Loading'
 import { useLoaded } from '../useLoaded'
 import { usePageTitle } from '../usePageTitle'
 import { fetchSessionsAtDoor } from './checkIns'
@@ -14,7 +15,7 @@ export function CheckInListPage() {
   const [sessions, retry] = useLoaded(fetchSessionsAtDoor, null)
   usePageTitle('Soát vé')
 
-  if (sessions.kind === 'loading') return <main className="notice">Đang tải các suất…</main>
+  if (sessions.kind === 'loading') return <Loading />
   if (sessions.kind === 'failed') {
     return <LoadFailed what="các suất" error={sessions.error} onRetry={retry} />
   }
@@ -32,7 +33,7 @@ export function CheckInListPage() {
                   <strong>{formatTime(startsAt)}</strong>
                   <span>{title}</span>
                   <span>{venueName}</span>
-                  <span>Đã bán {soldSeats} vé</span>
+                  {soldSeats > 0 && <span>Đã bán {soldSeats} vé</span>}
                 </Link>
               </li>
             ))}

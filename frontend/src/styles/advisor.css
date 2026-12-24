@@ -163,6 +163,7 @@
 }
 
 .advice li {
+  position: relative;
   display: grid;
   gap: 0.35rem;
   justify-items: start;
@@ -179,13 +180,28 @@
 .advice h3 {
   margin: 0;
   font-size: 1rem;
+}
+
+.advice li .advice-title {
+  font-weight: 600;
   color: var(--mine);
+}
+
+/* Bấm chỗ nào của thẻ cũng được. */
+.advice-pick::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.5rem;
+  content: '';
+}
+
+/* Chạm bằng ngón tay thì trạng thái rê chuột bị kẹt lại, nên chỉ dành cho chuột. */
+@media (hover: hover) {
+  .advice li:has(.advice-pick:hover) {
+    border-color: var(--mine);
+  }
 }
 
 .advice li p {
   color: var(--muted);
-}
-
-.advice li strong {
-  color: var(--text);
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
+import { Loading } from '../Loading'
 import { NoPermission } from '../NoPermission'
 import { useAccount, type Account } from './account'
 
@@ -13,7 +14,7 @@ export function RequireAccount({ role, children }: Props) {
   const { account } = useAccount()
   const { pathname } = useLocation()
 
-  if (account === undefined) return <main className="notice">Đang tải…</main>
+  if (account === undefined) return <Loading />
   if (account === null) return <Navigate to="/login" state={{ from: pathname }} replace />
   if (role && account.role !== role) return <NoPermission />
   return children

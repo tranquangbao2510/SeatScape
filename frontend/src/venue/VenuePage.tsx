@@ -3,6 +3,7 @@ import { useParams } from 'react-router'
 import { LoadFailed } from '../LoadFailed'
 import { useLoaded } from '../useLoaded'
 import { usePageTitle } from '../usePageTitle'
+import { RoomLoading } from './RoomLoading'
 import { Venue } from './Venue'
 import { fetchVenueLayout, type VenueLayout } from './venueLayout'
 
@@ -12,7 +13,7 @@ export function VenuePage() {
   const [layout, retry] = useLoaded(fetchVenueLayout, code!)
   usePageTitle(layout.kind === 'loaded' ? layout.value.name : undefined)
 
-  if (layout.kind === 'loading') return <main className="notice">Đang tải khán phòng…</main>
+  if (layout.kind === 'loading') return <RoomLoading />
   if (layout.kind === 'failed') {
     return <LoadFailed what="khán phòng" error={layout.error} onRetry={retry} />
   }

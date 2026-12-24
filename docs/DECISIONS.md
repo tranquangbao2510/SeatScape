@@ -404,7 +404,7 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 
 **Ngắn, từ 0,14 tới 0,4 giây.** App này để mua vé, chuyển động chỉ để mắt theo kịp cái gì vừa đổi chứ không bắt người dùng chờ.
 
-**Chỉ đổi độ mờ, dời và phóng.** Cảnh 3D phía sau không phải vẽ lại. Đổi chiều cao chỉ dùng cho phần gập và dòng nhắc giữ ghế.
+**Chỉ đổi độ mờ, dời và phóng.** Cảnh 3D phía sau không phải vẽ lại. Đổi chiều cao chỉ dùng cho phần gập.
 
 **Chuyển trang không dùng `<ViewTransition>` của React.** [React Router](https://reactrouter.com/how-to/view-transitions) khuyên dùng, nhưng nó có thể không chạy khi bấm nút lùi. Trang nào ở đây cũng tải dữ liệu sau khi mở, nên cho nội dung tự hiện dần thì đi tới hay lùi lại đều giống nhau.
 
@@ -463,3 +463,15 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 **Trình duyệt được cất sơ đồ nhưng phải hỏi lại mỗi lần (`no-cache` và `ETag`).** Chưa đổi thì backend chỉ trả lời "vẫn vậy" (304). Cho dùng luôn trong vài phút khỏi hỏi thì ban tổ chức chỉnh xong người mua chưa thấy.
 
 **Chỉ nén sơ đồ, vì nén được một lần dùng mãi.** Đã thử bật nén cho mọi API: câu trả lời ghế trống có 81 byte cũng bị nén, thành 98 byte, và backend tốn sức hơn. Bảng giá 63 KB vẫn gửi nguyên.
+
+## 24/12/2026, dọn giao diện
+
+**Nhãn chỉ dành cho cái khác thường.** Suất nào cũng ghi "còn 150 ghế", đơn nào cũng ghi "Đã thanh toán" thì mắt lướt qua luôn cả dòng cần để ý. Nên suất còn từ 20 ghế trở lên không ghi số ghế, và bảng quản trị chỉ ghi trạng thái ở đơn lỗi, suất đã diễn, suất đã huỷ. Trình đọc màn hình vẫn đọc đủ. Cái giá: người mua không biết suất nào còn thật nhiều ghế cho tới khi mở sơ đồ.
+
+**Mỗi trang một màn chờ, đặt sẵn ở `SiteLayout`.** Trang cần đăng nhập phải chờ hai lần: hỏi xem ai đang đăng nhập, rồi tải dữ liệu. Để mỗi lần chờ tự vẽ thì màn hình chớp hai kiểu. Nay trang chỉ báo "đang tải" (`Loading`, `RoomLoading`), còn hình thì nằm một chỗ nên đứng yên. Trang chọn ghế tải luôn phần vẽ 3D trong lúc chờ dữ liệu.
+
+**Dòng nhắc giữ ghế nằm dưới đáy màn hình, không nằm trên đầu.** Phải hỏi máy chủ mới biết có dòng này hay không, nên nằm trên đầu thì cả trang bị đẩy xuống. Cái giá: nó che một dải ở đáy, nên cuối trang chừa thêm chỗ trống.
+
+**Bấm được cả dòng trong bảng thống kê bằng một hàm nhỏ, không phủ link lên dòng.** Cách phủ link cần `position: relative` trên `<tr>`, thứ mà Safari từng làm sai ([WebKit 240961](https://bugs.webkit.org/show_bug.cgi?id=240961)). Link ở tên sự kiện vẫn còn cho bàn phím và mở tab mới.
+
+**Tổng tiền nằm ngay trên nút thanh toán, và chỉ ghi một lần.** Trước đó nó nằm ở cuối danh sách ghế và lặp lại trong nút. Trên điện thoại hai chỗ cách nhau gần nửa màn hình.

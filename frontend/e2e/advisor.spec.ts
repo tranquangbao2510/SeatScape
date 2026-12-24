@@ -71,6 +71,6 @@ test('gõ một câu, dùng AI giả để không tốn lượt', async ({ page 
   await expect(dialog.getByText('Số tiền này là cho cả nhóm hay cho mỗi vé?')).toBeInViewport()
   await dialog.getByLabel('Mỗi vé').check()
   await dialog.getByRole('button', { name: 'Tìm ghế' }).click()
-  await expect(dialog.getByRole('heading', { name: /^Hợp ý nhất/ })).toBeInViewport()
+  await expect(dialog.getByText(/^Hợp ý nhất/)).toBeInViewport()
   await expect(dialog.getByRole('listitem')).toHaveCount(3)
 })

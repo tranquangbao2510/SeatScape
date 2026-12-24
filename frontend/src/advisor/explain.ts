@@ -8,7 +8,7 @@ import type { AdviceProblem, Reason, SeatOption, SeatWishes } from './advisor'
 const hasTaste = ({ distancePreference, priorities }: SeatWishes) =>
   distancePreference !== 'ANY' || priorities.length > 0
 
-function reasonName(reason: Reason, wishes: SeatWishes): string {
+function reasonName(reason: Exclude<Reason, 'ALTERNATIVE'>, wishes: SeatWishes): string {
   switch (reason) {
     case 'BEST_VIEW':
       return hasTaste(wishes) ? 'Hợp ý nhất' : 'Nhìn đẹp nhất'
@@ -16,23 +16,21 @@ function reasonName(reason: Reason, wishes: SeatWishes): string {
       return 'Đáng tiền nhất'
     case 'CHEAPEST':
       return 'Rẻ nhất'
-    case 'ALTERNATIVE':
-      return 'Lựa chọn khác'
   }
 }
 
-/** Ví dụ "Đáng tiền nhất, rẻ nhất". Cả phòng một giá thì không khen rẻ. */
+/** Ví dụ "Đáng tiền nhất, rẻ nhất". Cả phòng một giá thì không khen rẻ. `null` là không có gì để khen. */
 export function optionTitle(
   { reasons }: SeatOption,
   wishes: SeatWishes,
   prices: ReadonlyMap<number, number>,
-): string {
+): string | null {
   const hasOnePrice = new Set(prices.values()).size === 1
-  const told = hasOnePrice
-    ? reasons.filter((reason) => reason !== 'BEST_VALUE' && reason !== 'CHEAPEST')
-    : reasons
-  const shown: Reason[] = told.length > 0 ? told : ['ALTERNATIVE']
-  const [first, ...rest] = shown.map((reason) => reasonName(reason, wishes))
+  const [first, ...rest] = reasons
+    .filter((reason) => reason !== 'ALTERNATIVE')
+    .filter((reason) => !hasOnePrice || reason === 'BEST_VIEW')
+    .map((reason) => reasonName(reason, wishes))
+  if (first === undefined) return null
   return [first, ...rest.map((name) => name.toLocaleLowerCase('vi-VN'))].join(', ')
 }
 

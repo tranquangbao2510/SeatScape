@@ -12,7 +12,7 @@ async function buyTicket(browser: Browser) {
   const page = await (await browser.newContext()).newPage()
   await page.goto('/')
   await page.getByRole('link', { name: 'Trạm Cuối Trên Mây' }).click()
-  await page.getByRole('link', { name: /còn/ }).last().click()
+  await page.getByRole('link', { name: /Từ/ }).last().click()
   await expect(page).toHaveURL(/\/sessions\/\d+$/)
   const sessionId = Number(new URL(page.url()).pathname.split('/').at(-1))
 

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useBlocker, useParams } from 'react-router'
 import { ApiError } from '../api'
 import { LoadFailed } from '../LoadFailed'
+import { Loading } from '../Loading'
 import { useLoaded } from '../useLoaded'
 import { usePageTitle } from '../usePageTitle'
 import {
@@ -29,7 +30,7 @@ export function PlanPage() {
   const [plan, reload] = useLoaded(fetchPlan, code!)
   usePageTitle(plan.kind === 'loaded' ? `Sơ đồ ${plan.value.name}` : undefined)
 
-  if (plan.kind === 'loading') return <main className="notice">Đang tải sơ đồ…</main>
+  if (plan.kind === 'loading') return <Loading />
   if (plan.kind === 'failed') return <LoadFailed what="sơ đồ" error={plan.error} onRetry={reload} />
   return <PlanEditor key={code} loaded={plan.value} onReload={reload} />
 }
@@ -178,7 +179,7 @@ function PlanEditor({ loaded, onReload }: { loaded: CurrentPlan; onReload: () =>
               }}
             />
           ) : (
-            !previewError && <p>Đang dựng sơ đồ…</p>
+            !previewError && <div className="plan-drawing is-waiting" />
           )}
         </section>
 
@@ -190,7 +191,9 @@ function PlanEditor({ loaded, onReload }: { loaded: CurrentPlan; onReload: () =>
                 ? 'Chưa dựng được, hình đang là bản trước đó.'
                 : isDrawn
                   ? `Tổng cộng ${total.toLocaleString('vi-VN')} ghế, ${zones.length} khu.`
-                  : 'Đang dựng lại…'}
+                  : preview
+                    ? 'Đang dựng lại…'
+                    : 'Đang dựng sơ đồ…'}
           </p>
           {previewError !== null && (
             <>

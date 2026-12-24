@@ -107,6 +107,14 @@ test('bấm tên sự kiện trong bảng là xem riêng sự kiện đó, giữ
   expect(screen.getByLabelText('Sự kiện')).toHaveValue('2')
 })
 
+test('bấm chỗ nào trên dòng của sự kiện cũng được, không phải nhắm vào cái tên', async () => {
+  const router = openPage('/admin/stats')
+  const name = await screen.findByRole('link', { name: 'Phim Thử' })
+  const [firstCell] = within(name.closest('tr')!).getAllByRole('cell')
+  fireEvent.click(firstCell!)
+  await waitFor(() => expect(router.state.location.search).toBe('?eventId=2'))
+})
+
 test('chưa bán được gì, và không có suất nào', async () => {
   answer = (url) =>
     Response.json(

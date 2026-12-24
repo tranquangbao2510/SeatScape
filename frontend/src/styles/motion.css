@@ -2,8 +2,8 @@
  * Mọi chuyển động của giao diện nằm ở file này. Máy đang bật "giảm chuyển động" thì bỏ hết, mọi thứ đổi
  * ngay như không có file này. Chuyển động của camera 3D nằm ở venue/scene/CameraRig.tsx.
  *
- * Chỉ đổi opacity, dời và phóng, để cảnh 3D phía sau không phải vẽ lại. Ngoại lệ: phần gập và dòng nhắc
- * đang giữ ghế đổi cả chiều cao, để nội dung bên dưới trượt theo chứ không nhảy.
+ * Chỉ đổi opacity, dời và phóng, để cảnh 3D phía sau không phải vẽ lại. Ngoại lệ: phần gập đổi cả chiều
+ * cao, để nội dung bên dưới trượt theo chứ không nhảy.
  */
 @media (prefers-reduced-motion: no-preference) {
   :root {
@@ -26,7 +26,8 @@
       scale var(--quick) var(--ease-out);
   }
 
-  :is(button, .button):active:not(:disabled, [aria-disabled='true']) {
+  /* Vùng bấm của .advice-pick trải ra cả thẻ. Nút lún thì vùng đó co theo, bấm chỗ khác trên thẻ không ăn. */
+  :is(button, .button):active:not(:disabled, [aria-disabled='true'], .advice-pick) {
     scale: 0.96;
   }
 
@@ -57,16 +58,22 @@
 
   .hero,
   .notice,
-  .venue {
+  .venue,
+  .loading-bars,
+  .loading-room,
+  .event-list.is-loading {
     animation: fade var(--slow) ease backwards;
   }
 
-  /* Thường tải xong trước lúc này, khi đó dòng "Đang tải" không kịp chớp lên. */
-  .notice:not(:has(h1)) {
+  /* Thường tải xong trước lúc này, khi đó màn chờ không kịp chớp lên. */
+  .notice:not(:has(h1)),
+  .loading-bars,
+  .loading-room,
+  .event-list.is-loading {
     animation-delay: 200ms;
   }
 
-  .event-card,
+  .event-list:not(.is-loading) .event-card,
   .ticket-list li,
   .advice li {
     animation: rise var(--slow) var(--ease-out) backwards;
@@ -216,7 +223,7 @@
     }
   }
 
-  /* Phần gập và dòng nhắc */
+  /* Phần gập và dòng nhắc giữ ghế */
 
   details::details-content {
     height: 0;
@@ -238,8 +245,7 @@
   }
 
   .hold-reminder {
-    overflow: clip;
-    animation: unfold var(--slow) var(--ease-out);
+    animation: rise var(--slow) var(--ease-out);
   }
 
   @keyframes fade {
@@ -259,12 +265,6 @@
     from {
       opacity: 0;
       scale: 0.8;
-    }
-  }
-
-  @keyframes unfold {
-    from {
-      height: 0;
     }
   }
 

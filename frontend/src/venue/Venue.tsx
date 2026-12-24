@@ -19,6 +19,7 @@ import { hasWebGL } from './hasWebGL'
 import { SeatMap } from './map/SeatMap'
 import { loadViewMode, saveViewMode, type ViewMode } from './viewMode'
 import { MAX_SELECTED_SEATS, seatName, toggleSeat } from './seatSelection'
+import { loadScene } from './scene/loadScene'
 import { PriceLegend } from './PriceLegend'
 import { ScoreLegend } from './ScoreLegend'
 import { seatPrices } from './seatPrices'
@@ -31,8 +32,7 @@ import { TAKEN_SEATS } from './takenSeats'
 import { useViewedSeats } from './useViewedSeats'
 import { FABRIC_COLORS, type Seat, type VenueLayout } from './venueLayout'
 
-// Three.js nặng, nên chỉ tải khi thật sự cần vẽ.
-const VenueScene = lazy(() => import('./scene/VenueScene'))
+const VenueScene = lazy(loadScene)
 
 function summary({ seats, tiers }: VenueLayout): string {
   const sections = [...new Set(seats.map((seat) => seat.section))]
@@ -260,13 +260,15 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
       const text = `${seatName(hoveredSeat)}: ${hoveredSeat.view.score} điểm`
       return price === undefined ? text : `${text}, ${formatMoney(price)}`
     }
+    // Giữ được ghế rồi thì việc tiếp theo là trả tiền, nút nằm ngay bên cạnh.
+    if (sale?.isHoldingSelection) return ''
     if (selectedSeats.length === 1 && !isClosed) {
       return 'Đang phân vân? Chọn thêm một ghế bất kỳ rồi so sánh góc nhìn của hai ghế.'
     }
     if (showsMap) {
       return isTouch
         ? 'Chạm vào ghế để chọn. Ghế còn nhỏ thì chạm lần đầu để phóng to.'
-        : 'Bấm vào ghế để chọn. Lăn chuột hoặc bấm + để phóng to, kéo để dời. Bàn phím: mũi tên và phím cách.'
+        : 'Bấm vào ghế để chọn. Lăn chuột để phóng to, kéo để dời. Bàn phím: mũi tên và phím cách.'
     }
     return isTouch
       ? 'Chạm vào ghế để chọn. Kéo để xoay, hai ngón để phóng to và dời phòng.'
@@ -300,7 +302,7 @@ export function Venue({ layout, selectedIds, onSelect, sale }: Props) {
           role="img"
           aria-label={`Mô hình 3D của ${layout.name}`}
         >
-          <Suspense fallback={<p className="notice">Đang dựng phòng 3D…</p>}>
+          <Suspense fallback={<span className="is-building" />}>
             <VenueScene
               layout={layout}
               selectedSeats={selectedSeats}

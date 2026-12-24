@@ -360,12 +360,8 @@
 }
 
 .order-list .poster {
-  grid-row: 1 / 5;
+  grid-row: 1 / 4;
   align-self: center;
-}
-
-.is-ticket .order-status {
-  color: var(--mine);
 }
 
 /* Trả tiền */
@@ -440,10 +436,18 @@
   white-space: nowrap;
 }
 
-.bill tfoot * {
+.bill tr:last-child > * {
+  border-bottom: 0;
+}
+
+.page .checkout-total {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  margin: 1rem 0 0.75rem;
   font-size: 1.15rem;
   font-weight: 600;
-  border-bottom: 0;
+  color: var(--text);
 }
 
 .simulation-note {
@@ -566,6 +570,8 @@
 }
 
 .table-scroller {
+  /* Chữ chỉ dành cho trình đọc màn hình trong bảng phải nằm trong khung cuộn này. */
+  position: relative;
   overflow-x: auto;
 }
 
