@@ -12,7 +12,7 @@
 
 **Tìm và lọc sự kiện ở trang chủ** theo tên, loại, ngày, giá. Gõ không dấu vẫn ra, bộ lọc nằm trên link nên gửi được cho người khác.
 
-**Thấy trước góc nhìn từ mọi ghế.** Cùng một phòng phim, ghế G8 được 100 điểm, ghế A1 được 74 điểm. Điểm tính từ khoảng cách hoặc cỡ màn hình, độ lệch, độ ngước và độ che khuất, luôn kèm lý do.
+**Thấy trước góc nhìn từ mọi ghế.** Cùng một phòng phim, ghế G8 được 100 điểm, ghế A1 được 74 điểm. Điểm tính từ khoảng cách hoặc cỡ màn hình, độ lệch, độ ngước và độ che khuất, luôn kèm lý do. Đang ngồi thử thì kéo để nhìn quanh, lăn chuột hoặc chụm hai ngón để phóng to, thu nhỏ.
 
 | Ghế G8, 100 điểm | Ghế A1, 74 điểm |
 |---|---|
@@ -38,13 +38,13 @@
 |---|---|
 | ![Hộp tư vấn với ba lựa chọn](docs/anh/tu-van.jpg) | ![Thông báo ghế vừa có người khác lấy](docs/anh/mat-ghe.jpg) |
 
-**Giờ mở bán.** Quản trị hẹn giờ cho từng suất. Trước giờ đó khách xem được phòng, chọn sẵn ghế và thấy đồng hồ đếm ngược, nhưng backend chưa cho giữ ghế, tính theo giờ của database. Suất có hàng chờ thì xếp hàng trước được, tới giờ thì bốc thăm số thứ tự.
+**Mã giảm giá.** Quản trị tạo mã giảm theo phần trăm hoặc số tiền, đặt hạn dùng và số lượt. Người mua nhập lúc thanh toán, mỗi người dùng mỗi mã một lần. Nhiều người dùng cùng lúc cũng không vượt số lượt.
 
 **Huỷ vé và huỷ suất.** Khách tự huỷ vé tới 2 tiếng trước giờ diễn, ghế bán lại được ngay. Quản trị huỷ suất thì mọi vé được hoàn, ai đang chọn ghế, xếp hàng hay trả tiền cũng thấy lý do sau vài giây. Hoàn tiền là mô phỏng, giống lúc thanh toán.
 
-**Hàng chờ lúc mở bán.** Quản trị bật cho từng suất và chọn cho bao nhiêu người vào chọn ghế cùng lúc. Người tới sau thấy còn mấy người trước mình, tới lượt là tự vào. Chưa tới lượt thì backend không cho giữ ghế. Mặc định tắt, bật thế nào xem [ở đây](docs/TUY_CHINH.md#bật-hàng-chờ-lúc-mở-bán).
+**Giờ mở bán.** Quản trị hẹn giờ cho từng suất. Trước giờ đó khách xem được phòng, chọn sẵn ghế và thấy đồng hồ đếm ngược, nhưng backend chưa cho giữ ghế, tính theo giờ của database. Suất có hàng chờ thì xếp hàng trước được, tới giờ thì bốc thăm số thứ tự.
 
-**Mã giảm giá.** Quản trị tạo mã giảm theo phần trăm hoặc số tiền, đặt hạn dùng và số lượt. Người mua nhập lúc thanh toán, mỗi người dùng mỗi mã một lần. Nhiều người dùng cùng lúc cũng không vượt số lượt.
+**Hàng chờ lúc mở bán.** Quản trị bật cho từng suất và chọn cho bao nhiêu người vào chọn ghế cùng lúc. Người tới sau thấy còn mấy người trước mình, tới lượt là tự vào. Chưa tới lượt thì backend không cho giữ ghế. Mặc định tắt, bật thế nào xem [ở đây](docs/TUY_CHINH.md#bật-hàng-chờ-lúc-mở-bán).
 
 **Soát vé ở cửa bằng camera.** Quản trị hoặc nhân viên chọn suất rồi quét mã QR, app báo cho vào, vé đã dùng, vé của suất khác hay vé giả. Hai cửa cùng quét một vé thì chỉ một cửa được báo cho vào. Không có camera thì chụp ảnh mã, gõ mã, hoặc dùng máy quét cầm tay. Quản trị cấp quyền cho nhân viên ở "Trang quản trị", "Nhân viên soát vé": họ chỉ soát được vé, không thấy doanh thu và đơn hàng. Quét nhầm thì quản trị trả vé về chưa dùng, có ghi lại ai trả và vì sao.
 
@@ -91,7 +91,7 @@ Backend sinh ghế từ một file cấu hình, chấm điểm rồi lưu vào d
 | `backend/` | API, migration database, cấu hình phòng, sự kiện và công thức điểm |
 | `models/` | Script Blender dựng ghế |
 | `scripts/` | Bật, tắt app trên máy, trả dữ liệu về ban đầu |
-| `khao-sat/` | Khảo sát người dùng soạn sẵn, chưa hỏi ai |
+| `khao-sat/` | Khảo sát người dùng và cách đo thời gian chọn ghế ở 3D so với 2D bằng trang `/study` của app. Chưa hỏi, chưa đo ai |
 | `docs/` | Sơ đồ, quyết định kỹ thuật, tiến độ, kết quả đo |
 
 ## Kết quả đo
@@ -101,10 +101,12 @@ Backend sinh ghế từ một file cấu hình, chấm điểm rồi lưu vào d
 | 200 người cùng lúc giành một ghế | Đúng 1 người được, 199 người nhận 409 | Test qua API, PostgreSQL thật |
 | Một yêu cầu trả tiền gửi 200 lần cùng lúc | 1 đơn | Như trên |
 | 200 lượt cùng quét một vé ở cửa | Đúng 1 lượt được vào, 199 lượt nhận "đã dùng" | Như trên |
+| 60 người cùng trả tiền bằng một mã giảm giá có 7 lượt | Đúng 7 người được giảm, 53 người còn lại được báo hết lượt và vẫn giữ ghế | Như trên |
+| 50 lượt cùng trả một vé quét nhầm | Đúng 1 lượt trả được | Như trên |
 | Tới 400 người mua vé cùng lúc qua HTTP | 0 vé trùng trên 12.994 vé, 0 yêu cầu lỗi | Máy cloud 4 nhân, không qua mạng thật. [Chi tiết](docs/danh-gia-tai.md) |
 | 400 người cùng vào mua, 95% có vé trong bao lâu | 3,6 đến 4,2 giây, trước khi nhớ sẵn sơ đồ là 5,2 đến 5,7 giây | Như trên, mỗi bản đo hai lượt |
 | Hàng chờ, 400 người, cho 50 người vào cùng lúc | Không lúc nào quá 50 người ở trong, hơn 900 lần giữ ghế khi chưa tới lượt đều bị chặn. Từ lúc được vào tới lúc có vé: 95% trong 1,1 đến 1,3 giây. Đổi lại cả 400 người mua xong sau khoảng 22 giây thay vì 4 đến 5 giây | Như trên |
-| Dữ liệu sơ đồ nhà hát phải tải | Lần đầu 56 KB, trước đây 677 KB. Tải lại trang 0,3 KB | Chromium trên máy cloud |
+| Dữ liệu sơ đồ và giá của nhà hát phải tải | Lần đầu 56 KB, trước đây 677 KB. Bảng giá 5 KB, trước đây 63 KB. Mỗi thứ tải lại chỉ 0,3 KB | Chromium trên máy cloud |
 | Độ mượt cảnh 3D, ba phòng, tới 2.059 ghế | 58 đến 60 FPS, màn hình 60 Hz nên 60 là mức trần | Laptop Ryzen 5 3450U, đồ hoạ tích hợp, 1920 x 1080 |
 | AI hiểu câu tiếng Việt | Đo hai lần: 58 rồi 59 trên 60 câu đúng hết mọi trường | `gemini-3.5-flash-lite`. Câu do ChatGPT và Gemini viết. [Chi tiết](docs/danh-gia-ai.md) |
 | Điểm ghế app gợi ý so với chọn ngẫu nhiên cùng giá | Hơn 6,7 đến 11,7 điểm trên 100 | 300 phòng giả lập, nhóm ngồi liền. [Chi tiết](docs/danh-gia-goi-y.md) |
@@ -112,12 +114,18 @@ Backend sinh ghế từ một file cấu hình, chấm điểm rồi lưu vào d
 
 **Đọc các số này cần nhớ:**
 
-- **Các phần thêm tối 24/12/2026 mới thử trên máy cloud,** chưa chạy trên Windows: soát vé, nhân viên soát vé, thống kê, hàng chờ, tải sơ đồ nhanh và lần dọn giao diện. Lần chạy đủ trên Windows 11 gần nhất là bản ngay trước đó (có so sánh hai ghế): 259 test backend, 218 test giao diện, 39 test trên trình duyệt, đều qua.
+- **Mọi phần thêm từ tối 24/12/2026 mới thử trên máy cloud (Linux),** chưa chạy trên Windows:
+  - Người mua: phóng to khi ngồi thử, gửi ghế cho bạn bè, tìm và lọc sự kiện, mã giảm giá, tự huỷ vé.
+  - Quản trị: tạo sự kiện và suất, giờ mở bán, hàng chờ, huỷ suất, soát vé, trả vé quét nhầm, nhân viên soát vé, thống kê và file Excel.
+  - Phần chung: tải sơ đồ và giá nhanh hơn, dọn giao diện, trang đo 3D so với 2D.
+- Lần chạy đủ trên Windows 11 gần nhất là bản ngay trước đó, đã có so sánh hai ghế: 259 test backend, 218 test giao diện, 39 test trên trình duyệt, đều qua.
+- File Excel mới mở thử bằng LibreOffice, chưa mở bằng Excel.
+- Chưa đo người nào ở trang so sánh thời gian chọn ghế 3D với 2D, nên chưa biết cách nào nhanh hơn.
 - Soát vé mới thử bằng camera giả lập, chưa thử webcam, điện thoại và máy quét cầm tay thật.
 - So sánh hai ghế đo được 28 đến 33 FPS lúc máy đang bận chạy chương trình khác, cùng lúc đó ngồi thử một ghế được 28 đến 30. Chưa đo lại lúc máy rảnh.
 - App chọn ghế theo chính công thức điểm của nó nên có lợi sẵn khi so điểm. Trọng số do dự án tự chọn, chưa khảo sát người xem thật.
 - Cảm ứng và khổ điện thoại mới thử trên trình duyệt giả lập, chưa thử trên điện thoại thật.
-- Góc nhìn là mô phỏng từ kích thước phòng, không xét khán giả đứng dậy, loa hay cột che.
+- Góc nhìn là mô phỏng từ kích thước phòng. Phòng trong hình không có khán giả, không xét người đứng dậy, loa hay cột che. Lúc mới ngồi xuống, mọi thứ trên laptop 15,6 inch nhỏ hơn ngoài đời khoảng 3,5 lần, phóng hết cỡ còn khoảng 1,5 lần. Đây là số tính ra, không phải đo trên máy thật.
 - Các việc còn nợ khác nằm trong [docs/STATUS.md](docs/STATUS.md).
 
 ## AI được dùng thế nào khi làm dự án
@@ -174,9 +182,9 @@ Khi hiện dòng `Mở được rồi`, mở địa chỉ đi kèm, thường l�
 
 **Không có mạng vẫn bật được,** nếu máy đã bật thành công ít nhất một lần khi có mạng. Lần đầu, và mỗi lần `git pull` có code backend mới, lệnh bật đóng gói lại backend trước. Phần đóng gói có thể phải tải thêm thư viện, nên trước hôm demo hãy pull rồi bật thử một lần lúc còn mạng.
 
-**`reset` xoá hẳn** mọi tài khoản, lượt giữ ghế, đơn, vé, sự kiện và suất tạo trên web, sơ đồ sân ngoài trời đã chỉnh, không lấy lại được. Lệnh này cho xem số lượng sắp xoá rồi mới xoá khi gõ `XOA`. Phòng, sự kiện mẫu, suất diễn mẫu và tài khoản quản trị trong `.env` được tạo lại. Chỉ database của dự án bị đụng tới, PostgreSQL cài sẵn trên máy thì không.
+**`reset` xoá hẳn** mọi tài khoản, lượt giữ ghế, đơn, vé, mã giảm giá, sự kiện và suất tạo trên web, sơ đồ sân ngoài trời đã chỉnh, không lấy lại được. Lệnh này cho xem số lượng sắp xoá rồi mới xoá khi gõ `XOA`. Phòng, sự kiện mẫu, suất diễn mẫu và tài khoản quản trị trong `.env` được tạo lại. Chỉ database của dự án bị đụng tới, PostgreSQL cài sẵn trên máy thì không.
 
-Muốn thử cảnh giành ghế thì mở thêm một cửa sổ ẩn danh và đăng nhập bằng tài khoản khác. Muốn vào trang quản trị thì đăng nhập bằng `ADMIN_EMAIL`, vào "Tài khoản", "Trang quản trị". Trang này có sự kiện và suất diễn, soát vé, nhân viên soát vé, hàng chờ, thống kê bán vé và sơ đồ sân.
+Muốn thử cảnh giành ghế thì mở thêm một cửa sổ ẩn danh và đăng nhập bằng tài khoản khác. Muốn vào trang quản trị thì đăng nhập bằng `ADMIN_EMAIL`, vào "Tài khoản", "Trang quản trị". Trang này có sự kiện và suất diễn, thống kê bán vé, soát vé, hàng chờ, mã giảm giá, nhân viên soát vé và sơ đồ sân.
 
 ### Chạy tay từng phần
 
@@ -204,7 +212,7 @@ Backend xong khi có dòng `Started SeatScapeApplication`. Tắt: bấm `Ctrl+C`
 | Đo lại gợi ý ghế | `D:\seatscape\backend` | `.\mvnw.cmd test "-Dtest=SeatAdvisorEvaluation"` |
 | Đo lại AI đọc câu (cần API key, tốn lượt gọi) | `D:\seatscape\backend` | `.\mvnw.cmd test "-Dtest=WishParserEvaluation"` |
 
-Test backend tự bật một PostgreSQL riêng rồi tắt, không đụng dữ liệu của app. Test trên trình duyệt thì dùng app đang chạy, mỗi lần chạy để lại vài tài khoản `e2e-...@example.com` và hai ghế đã bán ở suất cuối của phim "Trạm Cuối Trên Mây".
+Test backend tự bật một PostgreSQL riêng rồi tắt, không đụng dữ liệu của app. Test trên trình duyệt thì dùng app đang chạy, mỗi lần chạy để lại vài tài khoản `e2e-...@example.com`, vài ghế đã bán ở suất cuối của phim "Trạm Cuối Trên Mây", vài sự kiện và mã giảm giá thử trong trang quản trị.
 
 ## Khi gặp lỗi
 

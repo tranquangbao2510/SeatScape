@@ -1,6 +1,6 @@
 # Sơ đồ hệ thống
 
-Vẽ theo code ngày 24/12/2026, database ở bản V14. Lý do của từng lựa chọn nằm trong [DECISIONS.md](DECISIONS.md).
+Vẽ theo code ngày 25/12/2026, database ở bản V19. Lý do của từng lựa chọn nằm trong [DECISIONS.md](DECISIONS.md).
 
 ## Kiến trúc
 
@@ -17,8 +17,8 @@ flowchart TB
   subgraph backend["Backend Spring Boot"]
     account["account<br/>đăng nhập, phân quyền"]
     venue["venue<br/>sinh ghế, chấm điểm ghế"]
-    event["event<br/>sự kiện, suất, hàng chờ, giữ ghế, chỉnh sơ đồ"]
-    order["order<br/>đơn, vé, mã QR, soát vé"]
+    event["event<br/>sự kiện, suất, giờ mở bán, hàng chờ, giữ ghế, chỉnh sơ đồ"]
+    order["order<br/>đơn, vé, mã QR, mã giảm giá, huỷ vé, soát vé"]
     advisor["advisor<br/>tìm nhóm ghế theo bộ lọc"]
     order --> event
     event --> venue

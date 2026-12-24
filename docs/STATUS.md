@@ -1,10 +1,26 @@
 # Tiến độ
 
-**Hiện tại:** T0 đến T9 đã đạt nghiệm thu. Sau đó đã thêm sân ngoài trời tự chỉnh, so sánh hai ghế, soát vé bằng QR, nhân viên soát vé, thống kê bán vé, hàng chờ lúc mở bán, tải sơ đồ nhanh, dọn giao diện, phóng to khi ngồi thử, tìm, lọc sự kiện, mã giảm giá, tạo sự kiện, suất diễn trên web, giờ mở bán, huỷ vé và huỷ suất.
+**Hiện tại:** T0 đến T9 đã đạt nghiệm thu. Các phần làm thêm sau đó đều đã vào `main`:
 
-**Còn nợ:** các phần từ soát vé trở đi chưa chạy trên Windows và chưa có ChatGPT, Gemini soi chéo. Cả app chưa thử trên điện thoại thật. Chưa khảo sát người xem thật.
+- **Người mua:** so sánh hai ghế, phóng to khi ngồi thử, gửi link ghế cho bạn bè, tìm và lọc sự kiện, mã giảm giá, tự huỷ vé.
+- **Quản trị:** chỉnh sơ đồ sân ngoài trời, tạo sự kiện, suất và giá, giờ mở bán, hàng chờ, huỷ suất, soát vé QR, trả vé quét nhầm, nhân viên soát vé, thống kê và xuất Excel.
+- **Phần chung:** tải sơ đồ và bảng giá nhanh hơn, dọn giao diện, trang đo thời gian chọn ghế 3D so với 2D.
+
+**Còn nợ:**
+
+- **Windows:** mọi phần thêm từ tối 24/12/2026 (từ soát vé trở đi) mới chạy trên cloud. Lấy code về thì chạy `npm.cmd ci` trong `frontend` rồi bật lại app, database tự nâng lên bản V19.
+- **Thiết bị thật:** chưa thử điện thoại, webcam, máy quét cầm tay, bộ gõ tiếng Việt, và chưa mở file xuất ra bằng Excel.
+- **Soi chéo:** ChatGPT và Gemini chưa soi các phần trên.
+- **Người thật:** chưa khảo sát ai về điểm ghế, chưa đo ai ở trang 3D so với 2D.
+- **Bảo mật:** đợt rà ngày 24/12 làm trước mã giảm giá, tạo sự kiện, huỷ vé và xuất Excel. Thư viện `fastexcel` thêm sau đó, chưa đối chiếu lỗ hổng.
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
+
+## Cập nhật hồ sơ sau chín phần mới, 25/12/2026
+
+README, sơ đồ hệ thống và file này đã khớp với app ở bản 7344861. Chụp lại bảy ảnh cũ trong README: ngồi thử, hai ảnh rạp phim, so sánh, sơ đồ theo giá, thống kê, điện thoại. Ảnh thống kê dùng số liệu giả.
+
+Đã chạy trọn kịch bản demo 5 phút bằng script trên cloud, từ chọn ghế, tư vấn, giành ghế, trả tiền tới soát vé, thống kê, chỉnh sân và hàng chờ: mọi bước, ghế và số tiền đều đúng như kịch bản. Không đổi code nên không chạy lại bộ test.
 
 ## Huỷ vé và huỷ suất, 25/12/2026
 
@@ -239,7 +255,7 @@ Test trên cloud (Linux): 308 test backend, 289 test giao diện, 50 test trên 
 - Bấm vào sự kiện thì trang sự kiện vẫn liệt kê mọi suất, không chỉ những suất vừa lọc.
 - Trên màn hình rộng 320, thanh trên cùng tràn ra ngoài 2 điểm ảnh khi chưa đăng nhập. Không phải do phần này, chưa sửa.
 
-## Cập nhật hồ sơ theo app mới, 25/12/2026
+## Cập nhật hồ sơ lần trước, 25/12/2026
 
 README có số đo mới (soát vé, tải sơ đồ, hàng chờ), tách rõ phần nào đã chạy trên Windows, phần nào mới chạy trên cloud. Chụp lại bốn ảnh đã cũ: ngồi thử, sơ đồ theo giá, tư vấn ghế, điện thoại. Không đổi code.
 
