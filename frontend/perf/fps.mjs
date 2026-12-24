@@ -34,11 +34,10 @@ try {
     window.draws_ = 0
     window.triangles_ = 0
     const prototype = WebGL2RenderingContext.prototype
-    // Three.js xoá khung hình đúng một lần trước khi vẽ cảnh.
+    // Lần vẽ nào Three.js cũng xoá trước, nên có xoá là có vẽ.
     const clear = prototype.clear
     prototype.clear = function (...args) {
       window.draws_++
-      window.triangles_ = 0
       return clear.apply(this, args)
     }
     // Vị trí của số đỉnh, rồi của số bản sao trong tham số của từng lệnh vẽ.
@@ -94,34 +93,48 @@ try {
   await viewButton.click()
   await page.waitForTimeout(2500)
   await measure(page, `Ngồi nhìn quanh (${await viewButton.textContent()})`)
+
+  // So ghế hàng cuối với ghế đầu tiên của phòng. Nặng hơn vì mỗi khung hình vẽ phòng hai lần.
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Sơ đồ 2D' }).click()
+  await page.getByRole('gridcell').first().focus()
+  await page.keyboard.press('Space')
+  await page.getByRole('button', { name: /^So sánh/ }).click()
+  await page.waitForTimeout(1000)
+  await measure(page, 'So sánh hai ghế, kéo một bên', '.compare-view')
 } finally {
   await browser.close()
 }
 
-async function measure(page, name) {
-  await page.mouse.move(width / 2, height / 2)
+async function measure(page, name, target = 'canvas') {
+  const box = await page.locator(target).first().boundingBox()
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.mouse.down()
   // Chuột do Playwright gửi tới chậm hơn 60 lần một giây, nên lần dời chuột phải phát ngay trong
   // trang, mỗi khung hình một lần.
   const times = await page.evaluate(
-    ({ width, height, duration }) =>
+    ({ box, target, duration }) =>
       new Promise((resolve) => {
-        const canvas = document.querySelector('canvas')
+        const dragged = document.querySelector(target)
         const frames = []
         const start = performance.now()
         let drawn = window.draws_
         const next = (now) => {
-          if (window.draws_ > drawn) frames.push(now)
+          if (window.draws_ > drawn) {
+            frames.push(now)
+            window.lastTriangles_ = window.triangles_
+          }
           drawn = window.draws_
+          window.triangles_ = 0
           const turn = (performance.now() - start) / 1000
-          canvas.dispatchEvent(
+          dragged.dispatchEvent(
             new PointerEvent('pointermove', {
               bubbles: true,
               pointerId: window.pointer_,
               pointerType: 'mouse',
               buttons: 1,
-              clientX: width * (0.5 + 0.2 * Math.sin(turn)),
-              clientY: height * (0.5 + 0.05 * Math.sin(turn * 1.7)),
+              clientX: box.x + box.width * (0.5 + 0.2 * Math.sin(turn)),
+              clientY: box.y + box.height * (0.5 + 0.05 * Math.sin(turn * 1.7)),
             }),
           )
           if (turn * 1000 < duration) requestAnimationFrame(next)
@@ -129,7 +142,7 @@ async function measure(page, name) {
         }
         requestAnimationFrame(next)
       }),
-    { width, height, duration: SECONDS * 1000 },
+    { box, target, duration: SECONDS * 1000 },
   )
   await page.mouse.up()
   if (times.length < 10) throw new Error(`${name}: chỉ thấy ${times.length} khung có vẽ cảnh`)
@@ -137,7 +150,9 @@ async function measure(page, name) {
   gaps.sort((a, b) => a - b)
   const at = (share) => gaps[Math.floor((gaps.length - 1) * share)].toFixed(1)
   const fps = ((gaps.length * 1000) / (times.at(-1) - times[0])).toFixed(1)
-  const triangles = Math.round(await page.evaluate(() => window.triangles_)).toLocaleString('vi-VN')
+  const triangles = Math.round(await page.evaluate(() => window.lastTriangles_)).toLocaleString(
+    'vi-VN',
+  )
   console.log(
     `${name}: ${fps} FPS, giữa ${at(0.5)} ms, 95% dưới ${at(0.95)} ms, ${triangles} tam giác`,
   )

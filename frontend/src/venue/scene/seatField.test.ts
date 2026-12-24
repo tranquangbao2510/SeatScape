@@ -58,24 +58,34 @@ test('ghế càng gần mắt càng dùng hình kỹ, và ghế nào cũng đư�
   expect(counts(field, 0)).toEqual([0, 0, 6])
 
   // Ghế 1 đến 3 cách không quá 2,4 m. Ghế 4 đến 6 cách từ 3,2 m đến 4,4 m.
-  field.update(beside(row[0]!, 1))
+  field.update([beside(row[0]!, 1)])
   expect(counts(field, 0)).toEqual([3, 3, 0])
   expect(xs(meshOf(field, 0, 0))).toEqual([0, 0.6, 1.2])
   expect(xs(meshOf(field, 1, 0))).toEqual([3, 3.6, 4.2])
 
-  field.update(beside(row[0]!, 50))
+  field.update([beside(row[0]!, 50)])
   expect(counts(field, 0)).toEqual([0, 0, 6])
+})
+
+test('nhìn từ hai mắt thì ghế nào gần một trong hai mắt cũng dùng hình kỹ', () => {
+  const field = new SeatField(row, model)
+  field.update([beside(row[0]!, 1), beside(row[5]!, 1)])
+  expect(counts(field, 0)).toEqual([6, 0, 0])
+
+  // Hình nhỏ đi một nửa thì ghế cách 2,4 m chỉ cần nét như ghế cách 4,8 m.
+  field.update([beside(row[0]!, 2.4)], 2)
+  expect(counts(field, 0)[0]).toBe(0)
 })
 
 test('lùi qua ranh giới một chút thì chưa đổi hình', () => {
   const field = new SeatField([row[0]!], model)
-  field.update(beside(row[0]!, 2.6))
+  field.update([beside(row[0]!, 2.6)])
   expect(counts(field, 0)).toEqual([0, 1, 0])
-  field.update(beside(row[0]!, 2.4))
+  field.update([beside(row[0]!, 2.4)])
   expect(counts(field, 0)).toEqual([1, 0, 0])
-  field.update(beside(row[0]!, 2.6))
+  field.update([beside(row[0]!, 2.6)])
   expect(counts(field, 0)).toEqual([1, 0, 0])
-  field.update(beside(row[0]!, 3))
+  field.update([beside(row[0]!, 3)])
   expect(counts(field, 0)).toEqual([0, 1, 0])
 })
 
@@ -95,7 +105,7 @@ test('màu đi theo ghế khi ghế đổi mức chi tiết', () => {
   const red = new Color(1, 0, 0)
   const blue = new Color(0, 0, 1)
   field.setColors((seat) => (seat.id === 1 ? red : blue))
-  field.update(beside(row[0]!, 2.45))
+  field.update([beside(row[0]!, 2.45)])
 
   const near = meshOf(field, 0, 0)
   const color = new Color()

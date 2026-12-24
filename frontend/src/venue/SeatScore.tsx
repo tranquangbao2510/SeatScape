@@ -44,10 +44,10 @@ export function SeatScore({ seat, price, isSeated }: Props) {
         <summary>Chi tiết điểm</summary>
         <table>
           <tbody>
-            {reasons(view).map(({ name, detail, score }) => (
+            {reasons(view).map(({ name, words, measure, score }) => (
               <tr key={name}>
                 <th scope="row">
-                  {name} <small>{detail}</small>
+                  {name} <small>{measure ? `${words}, ${measure}` : words}</small>
                 </th>
                 <td>{score}</td>
               </tr>

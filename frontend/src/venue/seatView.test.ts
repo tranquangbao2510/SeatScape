@@ -33,19 +33,20 @@ test('nêu đúng bên lệch, cỡ màn hình và hướng nhìn', () => {
 
 test('mỗi tiêu chí có lời, số đo và điểm', () => {
   expect(reasons(testView)).toEqual([
-    { name: 'Cỡ màn hình', detail: 'màn hình vừa tầm mắt, chiếm 45,5°', score: 100 },
-    { name: 'Độ lệch', detail: 'hơi lệch trái, 18,8°', score: 78 },
-    { name: 'Ngước hay cúi', detail: 'ngước nhẹ, lên 4,4°', score: 94 },
+    { name: 'Cỡ màn hình', words: 'màn hình vừa tầm mắt', measure: 'chiếm 45,5°', score: 100 },
+    { name: 'Độ lệch', words: 'hơi lệch trái', measure: '18,8°', score: 78 },
+    { name: 'Ngước hay cúi', words: 'ngước nhẹ', measure: 'lên 4,4°', score: 94 },
     {
       name: 'Che khuất',
-      detail: 'ít bị che, tầm nhìn cao hơn mắt người trước 176 mm',
+      words: 'ít bị che',
+      measure: 'tầm nhìn cao hơn mắt người trước 176 mm',
       score: 81,
     },
   ])
   const blocked = viewWith({ cValueMm: -77 }, { cValueMm: 0 })
-  expect(reasons(blocked)[3]?.detail).toBe('dễ bị che, tầm nhìn thấp hơn mắt người trước 77 mm')
+  expect(reasons(blocked)[3]?.measure).toBe('tầm nhìn thấp hơn mắt người trước 77 mm')
   const level = viewWith({ cValueMm: 0, elevationAngle: 0 }, { cValueMm: 0, elevationAngle: 100 })
-  expect(reasons(level).map(({ detail }) => detail)).toEqual([
+  expect(reasons(level).map(({ words, measure }) => `${words}, ${measure}`)).toEqual([
     'màn hình vừa tầm mắt, chiếm 45,5°',
     'hơi lệch trái, 18,8°',
     'gần ngang tầm mắt, 0°',
@@ -57,7 +58,8 @@ test('phòng concert chấm khoảng cách thay cho cỡ màn hình', () => {
   const far = viewWith({ distance: 31.25 }, { distance: 52, horizontalAngle: null })
   expect(reasons(far)[0]).toEqual({
     name: 'Khoảng cách',
-    detail: 'xa sân khấu, cách 31,25 m',
+    words: 'xa sân khấu',
+    measure: 'cách 31,25 m',
     score: 52,
   })
   expect(reasons(far)).toHaveLength(4)

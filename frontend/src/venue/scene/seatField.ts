@@ -157,11 +157,19 @@ export class SeatField {
     this.fill()
   }
 
-  /** Chọn mức chi tiết cho từng ghế theo chỗ mắt đang đứng. */
-  update(eye: Vector3) {
+  /**
+   * Chọn mức chi tiết cho từng ghế theo mắt gần nó nhất. Vẽ từ nhiều mắt trong một khung hình thì đưa
+   * hết vào một lần, để khỏi đổi qua đổi lại giữa hai lần vẽ. `shrink` là hình nhỏ đi mấy lần so với
+   * lúc vẽ kín trang: hình nhỏ thì mắt không thấy được chi tiết, như khi nhìn từ xa hơn.
+   */
+  update(eyes: readonly Vector3[], shrink = 1) {
     let isChanged = false
     this.seats.forEach((seat, i) => {
-      const distance = Math.hypot(seat.x - eye.x, seat.y + SEAT_MIDDLE - eye.y, seat.z - eye.z)
+      let distance = Infinity
+      for (const { x, y, z } of eyes) {
+        distance = Math.min(distance, Math.hypot(seat.x - x, seat.y + SEAT_MIDDLE - y, seat.z - z))
+      }
+      distance *= shrink
       const current = this.levels[i]!
       const level = this.ranges.findIndex(
         (range, candidate) => distance < (current <= candidate ? range * STICKINESS : range),

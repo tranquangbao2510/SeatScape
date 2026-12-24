@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, type ComponentRef } from 'react'
 import { OrbitControls } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Euler, MathUtils, PerspectiveCamera, Quaternion, Vector3 } from 'three'
+import { MathUtils, PerspectiveCamera, type Quaternion, type Vector3 } from 'three'
 import { prefersStill } from '../../motion'
 import type { Seat, VenueLayout } from '../venueLayout'
+import { trackDrag } from './drag'
 import { flightLift } from './flight'
-import { lookAt, seatFov, turn, type Look } from './look'
+import { eyeOf, lookAt, seatFov, toQuaternion, turn, type Look } from './look'
 import { farthestDistance, OVERVIEW_FOV, overviewView, type OrbitView } from './overview'
 import { closestDistance, lowestCameraAngle, type RoomSize } from './roomSize'
 
@@ -13,10 +14,6 @@ const FLIGHT_MS = 1400
 
 type Pose = { position: Vector3; quaternion: Quaternion; fov: number }
 type Flight = { from: Pose; to: Pose; lift: number; startedAt: number | null }
-
-function toQuaternion({ yaw, pitch }: Look): Quaternion {
-  return new Quaternion().setFromEuler(new Euler(pitch, yaw, 0, 'YXZ'))
-}
 
 function applyPose(camera: PerspectiveCamera, { position, quaternion, fov }: Pose) {
   camera.position.copy(position)
@@ -69,7 +66,6 @@ export function CameraRig({ layout, room, overviewRequests, viewedSeat }: Props)
   const seatYawRef = useRef(0)
   /** Chỗ đứng trước khi vào ghế, để quay lại đúng chỗ đó. */
   const returnRef = useRef<(OrbitView & { isPortrait: boolean }) | null>(null)
-  const dragRef = useRef<{ id: number; x: number; y: number } | null>(null)
   const getThree = useThree((three) => three.get)
   const canvas = useThree((three) => three.gl.domElement)
   const { width, height } = useThree((three) => three.size)
@@ -110,7 +106,7 @@ export function CameraRig({ layout, room, overviewRequests, viewedSeat }: Props)
         }
       }
       controls.enabled = false
-      const eye = new Vector3(viewedSeat.x, viewedSeat.y + eyeHeight, viewedSeat.z)
+      const eye = eyeOf(viewedSeat, eyeHeight)
       lookRef.current = lookAt(eye, focus)
       seatYawRef.current = MathUtils.degToRad(viewedSeat.yaw)
       to = {
@@ -131,7 +127,6 @@ export function CameraRig({ layout, room, overviewRequests, viewedSeat }: Props)
       }
       to = orbitPose(returnRef.current)
     }
-    dragRef.current = null
     flightRef.current = {
       from: {
         position: camera.position.clone(),
@@ -189,41 +184,20 @@ export function CameraRig({ layout, room, overviewRequests, viewedSeat }: Props)
   })
 
   useEffect(() => {
-    function start(event: PointerEvent) {
-      if (event.button !== 0 || dragRef.current || !lookRef.current || flightRef.current) return
-      dragRef.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
-      canvas.setPointerCapture(event.pointerId)
-    }
-    function move(event: PointerEvent) {
-      const last = dragRef.current
-      if (last?.id !== event.pointerId || !lookRef.current || flightRef.current) return
-      const { camera, size, invalidate } = getThree()
-      if (!(camera instanceof PerspectiveCamera)) return
-      // Kéo cảnh đi bao nhiêu thì cảnh đi theo ngón tay bấy nhiêu.
-      const perPixel = MathUtils.degToRad(camera.fov) / size.height
-      const yaw = (event.clientX - last.x) * perPixel
-      const pitch = (event.clientY - last.y) * perPixel
-      dragRef.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
-      lookRef.current = turn(lookRef.current, yaw, pitch, seatYawRef.current)
-      camera.quaternion.copy(toQuaternion(lookRef.current))
-      invalidate()
-    }
-    function end(event: PointerEvent) {
-      if (dragRef.current?.id === event.pointerId) dragRef.current = null
-    }
-    canvas.addEventListener('pointerdown', start)
-    canvas.addEventListener('pointermove', move)
-    canvas.addEventListener('pointerup', end)
-    canvas.addEventListener('pointercancel', end)
-    // Chuyển cửa sổ khi đang giữ chuột thì không có pointerup, chỉ có sự kiện này.
-    canvas.addEventListener('lostpointercapture', end)
-    return () => {
-      canvas.removeEventListener('pointerdown', start)
-      canvas.removeEventListener('pointermove', move)
-      canvas.removeEventListener('pointerup', end)
-      canvas.removeEventListener('pointercancel', end)
-      canvas.removeEventListener('lostpointercapture', end)
-    }
+    const canLook = () => lookRef.current !== null && flightRef.current === null
+    return trackDrag(
+      canvas,
+      (dx, dy) => {
+        const { camera, size, invalidate } = getThree()
+        if (!lookRef.current || !canLook() || !(camera instanceof PerspectiveCamera)) return
+        // Kéo cảnh đi bao nhiêu thì cảnh đi theo ngón tay bấy nhiêu.
+        const perPixel = MathUtils.degToRad(camera.fov) / size.height
+        lookRef.current = turn(lookRef.current, dx * perPixel, dy * perPixel, seatYawRef.current)
+        camera.quaternion.copy(toQuaternion(lookRef.current))
+        invalidate()
+      },
+      canLook,
+    )
   }, [canvas, getThree])
 
   /** Dời điểm nhìn tới đâu cũng không ra khỏi phòng, và camera không chui xuống bậc ghế. */

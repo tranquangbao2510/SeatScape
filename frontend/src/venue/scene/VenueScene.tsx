@@ -3,15 +3,17 @@ import { Canvas, useThree } from '@react-three/fiber'
 import type { TakenStatus } from '../takenSeats'
 import type { Seat, VenueLayout } from '../venueLayout'
 import { CameraRig } from './CameraRig'
+import { eyeOf } from './look'
 import { drawDistance, OVERVIEW_FOV } from './overview'
 import { Room } from './Room'
 import { roomSize } from './roomSize'
 import { SKY } from './roomStyle'
 import { SeatMarkers } from './SeatMarkers'
 import { Seats } from './Seats'
+import { SplitView, type SplitFrames } from './SplitView'
 import { useSeatModels } from './useSeatModels'
 
-type Props = {
+type Props = Partial<SplitFrames> & {
   layout: VenueLayout
   selectedSeats: Seat[]
   /** Ghế không chọn được. Bỏ trống khi chỉ xem phòng. */
@@ -19,6 +21,8 @@ type Props = {
   hoveredSeat: Seat | null
   /** Ghế đang ngồi thử, `null` là đang đứng nhìn toàn cảnh. */
   viewedSeat: Seat | null
+  /** Hai ghế đang so sánh góc nhìn. Phải là mảng cố định, giống `tintOf`. */
+  comparedSeats?: readonly Seat[]
   /** Tô màu ghế theo giá hay theo điểm. Phải là hàm cố định, đổi hàm là tô lại cả phòng. */
   tintOf?: (seat: Seat) => string | undefined
   /** Tăng số này lên một thì camera về góc ban đầu. */
@@ -33,12 +37,20 @@ export default function VenueScene({
   taken,
   hoveredSeat,
   viewedSeat,
+  comparedSeats,
+  leftFrameRef,
+  rightFrameRef,
   tintOf,
   overviewRequests,
   onHover,
   onToggle,
 }: Props) {
   const room = useMemo(() => roomSize(layout), [layout])
+  const eyes = useMemo(
+    () => comparedSeats?.map((seat) => eyeOf(seat, layout.eyeHeight)),
+    [comparedSeats, layout],
+  )
+  const isStanding = viewedSeat === null && !comparedSeats
   const seatModels = useSeatModels(layout.sections)
   // Ghế có thể đã chọn sẵn từ sơ đồ 2D. Nhãn gắn vào lúc khung vẽ chưa xong thì không bao giờ hiện.
   const [isReady, setIsReady] = useState(false)
@@ -61,18 +73,28 @@ export default function VenueScene({
         taken={taken}
         hoveredSeat={hoveredSeat}
         tintOf={tintOf}
+        eyes={eyes}
         // Ngồi trong ghế thì kéo để nhìn quanh, không chọn ghế, tránh chạm nhầm.
-        interactive={viewedSeat === null}
+        interactive={isStanding}
         onHover={onHover}
         onToggle={onToggle}
       />
-      {isReady && viewedSeat === null && <SeatMarkers seats={selectedSeats} />}
+      {isReady && isStanding && <SeatMarkers seats={selectedSeats} />}
       <CameraRig
         layout={layout}
         room={room}
         overviewRequests={overviewRequests}
         viewedSeat={viewedSeat}
       />
+      {comparedSeats && leftFrameRef && rightFrameRef && (
+        <SplitView
+          layout={layout}
+          room={room}
+          seats={comparedSeats}
+          leftFrameRef={leftFrameRef}
+          rightFrameRef={rightFrameRef}
+        />
+      )}
       <RedrawAfterContextLoss />
     </Canvas>
   )

@@ -413,3 +413,13 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 ## 24/12/2026, giá niêm yết tách khỏi giá đã chốt
 
 **Mỗi ghế của một suất có hai giá:** `list_price` là giá đang niêm yết, `price` là giá chốt lúc bắt đầu giữ. Ban tổ chức đổi giá thì người đang giữ vẫn trả giá họ đã thấy, còn ghế nhả ra là bán theo giá mới. Trước đây chỉ có một cột nên ghế nhả ra vẫn mang giá cũ. Cái giá: đọc giá thì phải qua view `session_seat_states`, đọc thẳng cột `price` của ghế trống là sai.
+
+## 24/12/2026, so sánh hai ghế
+
+**Hai góc nhìn vẽ trong một khung vẽ, bằng hai camera.** Trang chừa hai khung trống, cảnh 3D nằm dưới và vẽ đúng vào hai chỗ đó. Mở hai cảnh 3D riêng thì đơn giản hơn nhưng phải nạp phòng và 2.000 ghế hai lần. Cái giá: mỗi khung hình phải vẽ phòng hai lần, nên ghế dùng hình nhẹ sớm hơn. Hình chỉ cao chừng nửa trang nên mắt không thấy khác.
+
+**So trong số ghế đang chọn, không có chế độ chọn riêng để so.** Người mua chỉ phải học một cách bấm ghế. Cái giá: so xong phải bỏ bớt ghế không lấy, và ghế người khác đang giữ thì không so được.
+
+**App nói ghế nào đắt hơn, hơn mấy điểm, chứ không nói "đáng" hay "không đáng".** Đáng hay không tuỳ túi tiền từng người. Câu tóm tắt chỉ đặt giá và điểm của backend cạnh nhau. Từng tiêu chí phải lệch từ 5 điểm trở lên mới ghi là hơn, vì ít hơn thì ngồi vào khó thấy khác.
+
+**Nút ghi "So sánh góc nhìn", không ghi "hai ghế cạnh nhau".** Câu đó dễ hiểu thành hai ghế sát nhau, mà hai ghế sát nhau thì nhìn gần như nhau.

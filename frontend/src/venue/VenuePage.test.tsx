@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { openPage } from '../openPage'
@@ -14,12 +14,17 @@ vi.mock('./scene/VenueScene', () => ({
     layout,
     selectedSeats,
     viewedSeat,
+    comparedSeats,
     tintOf,
     onToggle,
   }: ComponentProps<typeof VenueScene>) => (
     <>
       <p>cảnh 3D</p>
-      <p>camera: {viewedSeat ? seatCode(viewedSeat) : 'toàn cảnh'}</p>
+      <p>
+        camera:{' '}
+        {comparedSeats?.map(seatCode).join(' và ') ??
+          (viewedSeat ? seatCode(viewedSeat) : 'toàn cảnh')}
+      </p>
       <p>đang chọn: {selectedSeats.map(seatCode).join(' ')}</p>
       <p>màu: {tintOf ? 'theo điểm' : 'thường'}</p>
       {layout.seats.map((seat) => (
@@ -228,6 +233,77 @@ test('bỏ chọn ghế đang ngồi thử thì quay lại toàn cảnh', async 
 
   expect(screen.getByText('camera: toàn cảnh')).toBeInTheDocument()
   expect(screen.queryByRole('list', { name: 'Ghế đang chọn' })).not.toBeInTheDocument()
+})
+
+test('so sánh hai ghế chọn sau cùng, đổi được ghế ở từng bên, Esc thì về toàn cảnh', async () => {
+  await openVenue(3)
+  click('A1')
+  expect(screen.queryByRole('button', { name: 'So sánh góc nhìn' })).not.toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('Chọn thêm một ghế bất kỳ rồi so sánh')
+  click('B2')
+  click('C1')
+  const compare = screen.getByRole('button', { name: 'So sánh góc nhìn' })
+  compare.focus()
+  fireEvent.click(compare)
+  expect(screen.getByText('camera: B2 và C1')).toBeInTheDocument()
+  expect(compare).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('img', { name: /^Góc nhìn ghế Hàng B, ghế 2:/ })).toBeInTheDocument()
+  // Bảng điểm một ghế nhường chỗ cho bảng so sánh.
+  expect(screen.queryByRole('region', { name: /^Điểm ghế/ })).not.toBeInTheDocument()
+
+  const left = screen.getByRole('combobox', { name: 'Ghế bên trái' })
+  // Ghế đang ở bên kia thì không chọn được, so một ghế với chính nó là vô nghĩa.
+  expect(within(left).getAllByRole('option')).toHaveLength(2)
+  fireEvent.change(left, { target: { value: '1' } })
+  expect(screen.getByText('camera: A1 và C1')).toBeInTheDocument()
+
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(screen.getByText('camera: toàn cảnh')).toBeInTheDocument()
+  expect(compare).toHaveFocus()
+  expect(screen.getByText('đang chọn: A1 B2 C1')).toBeInTheDocument()
+})
+
+test('đang ngồi ở ghế nào thì so ghế đó, bấm lùi một cái là thoát', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(cinemaLayout(3))))
+  const router = openPage('/venues/test')
+  await screen.findByText('cảnh 3D')
+  for (const code of ['A1', 'B2', 'C1']) click(code)
+  click('Xem từ: Hàng A, ghế 1')
+  click('So sánh góc nhìn')
+  expect(screen.getByText('camera: A1 và C1')).toBeInTheDocument()
+
+  await act(() => router.navigate(-1))
+  expect(screen.getByText('camera: toàn cảnh')).toBeInTheDocument()
+  expect(router.state.location.pathname).toBe('/venues/test')
+})
+
+test('đang so sánh mà bỏ một ghế thì thôi so sánh, còn lại ghế kia', async () => {
+  await openVenue(3)
+  click('A1')
+  click('B2')
+  click('So sánh góc nhìn')
+  // Đúng hai ghế thì không có gì để đổi.
+  expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+
+  click('Bỏ chọn: Hàng A, ghế 1')
+  expect(screen.getByText('camera: toàn cảnh')).toBeInTheDocument()
+  expect(screen.getByText('đang chọn: B2')).toBeInTheDocument()
+})
+
+test('không có WebGL vẫn so sánh được bằng bảng số và chỗ ngồi trên sơ đồ', async () => {
+  vi.mocked(hasWebGL).mockReturnValue(false)
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(cinemaLayout(3))))
+  openPage('/venues/test')
+  await screen.findByRole('grid')
+  fireEvent.click(cell('Hàng A, ghế 1'))
+  fireEvent.click(cell('Hàng C, ghế 2'))
+  click('So sánh góc nhìn')
+
+  expect(screen.getByRole('img', { name: /^Vị trí ghế Hàng C, ghế 2:/ })).toBeInTheDocument()
+  expect(screen.getByRole('table')).toHaveTextContent('cách 10,3 m')
+  expect(screen.queryByText('cảnh 3D')).not.toBeInTheDocument()
+  click('Về sơ đồ (Esc)')
+  expect(screen.getByRole('grid')).toBeInTheDocument()
 })
 
 test('chọn quá số ghế cho phép thì báo và giữ nguyên các ghế cũ', async () => {

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
-import { Color } from 'three'
+import { Color, type Vector3 } from 'three'
 import { SELECTED_SEAT, TAKEN_SEATS, type TakenStatus } from '../takenSeats'
 import type { Seat, VenueLayout } from '../venueLayout'
 import { SeatField } from './seatField'
@@ -10,6 +10,8 @@ const SELECTED = new Color(SELECTED_SEAT.color)
 const HOVERED = new Color('#ff8fa0')
 /** Đang tô màu theo điểm hay theo giá thì hồng dễ lẫn với màu của một mức. */
 const HOVERED_TINTED = new Color('#ffffff')
+/** Khung so sánh chỉ cao chừng nửa cảnh vẽ kín trang. */
+const COMPARED_SHRINK = 2
 /** Tay run hay ngón tay lăn nhẹ vẫn là bấm. Xa hơn số pixel này là đang kéo để xoay phòng. */
 const MAX_CLICK_TRAVEL = 8
 
@@ -21,13 +23,15 @@ type Props = {
   hoveredSeat: Seat | null
   /** Tô màu ghế theo giá hay theo điểm. Bỏ trống thì ghế có màu vải. */
   tintOf?: (seat: Seat) => string | undefined
+  /** Hai chỗ mắt đang đứng khi so sánh hai ghế. Bỏ trống thì theo camera đang vẽ. */
+  eyes?: readonly Vector3[]
   interactive: boolean
   onHover: (seat: Seat | null) => void
   onToggle: (seat: Seat) => void
 }
 
 export function Seats(props: Props) {
-  const { layout, models, selectedSeats, taken, hoveredSeat, tintOf } = props
+  const { layout, models, selectedSeats, taken, hoveredSeat, tintOf, eyes } = props
   const fields = useMemo(
     () =>
       [...models].map(([seatType, model]) => {
@@ -46,14 +50,17 @@ export function Seats(props: Props) {
     const { scene, invalidate } = getThree()
     // Chạy ngay trước khi vẽ, sau khi camera đã dời xong, nên khung hình nào cũng đúng mức chi tiết.
     scene.onBeforeRender = (_renderer, _scene, camera) => {
-      fields.forEach((field) => field.update(camera.position))
+      for (const field of fields) {
+        if (eyes) field.update(eyes, COMPARED_SHRINK)
+        else field.update([camera.position])
+      }
     }
     invalidate()
     return () => {
       scene.onBeforeRender = () => {}
-      fields.forEach((field) => field.dispose())
     }
-  }, [fields, getThree])
+  }, [fields, eyes, getThree])
+  useEffect(() => () => fields.forEach((field) => field.dispose()), [fields])
 
   useLayoutEffect(() => {
     const selected = new Set(selectedSeats)

@@ -1,0 +1,255 @@
+/*
+ * So sánh góc nhìn từ hai ghế, thay chỗ cho bảng điểm và các nút xem. Hai khung để trống: cảnh 3D nằm
+ * dưới cùng của trang và vẽ đúng vào hai chỗ đó. Bảng số nằm ngay dưới, mỗi bên một cột.
+ */
+.venue.is-comparing {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.is-comparing .venue-scene {
+  pointer-events: none;
+}
+
+.is-comparing .venue-side {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.is-comparing .venue-header {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.is-comparing .venue-tools {
+  display: none;
+}
+
+.is-comparing .venue-footer {
+  grid-row: 3;
+}
+
+.compare {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: 1fr 1fr;
+  grid-row: 2;
+  grid-column: 1;
+  gap: 0.5rem;
+  min-height: 0;
+  padding: 0 1.25rem 0.75rem;
+}
+
+.compare-seat {
+  position: relative;
+  min-width: 0;
+}
+
+.compare-view {
+  position: absolute;
+  inset: 0;
+  outline: 1px solid var(--line);
+  cursor: grab;
+  /* Kéo để nhìn quanh, đừng để điện thoại cuộn hay phóng trang. */
+  touch-action: none;
+}
+
+.compare-view:active {
+  cursor: grabbing;
+}
+
+.compare-view:has(svg) {
+  cursor: default;
+}
+
+.compare-seat h2 {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  max-width: calc(100% - 1rem);
+  margin: 0;
+  padding: 0.25rem 0.7rem;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  background: rgb(22 24 38 / 92%);
+  border-radius: var(--radius);
+}
+
+.compare-seat h2:has(select) {
+  padding: 0;
+}
+
+.compare-seat select {
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.4rem;
+  font: inherit;
+  color: inherit;
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+
+.compare-seat select:focus-visible,
+.compare-facts:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.seat-spot {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 3.5rem 0.5rem 0.5rem;
+}
+
+.seat-spot rect {
+  fill: var(--line-strong);
+}
+
+.seat-spot path {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 0.4;
+  stroke-linecap: round;
+}
+
+.seat-spot circle {
+  fill: var(--mine);
+}
+
+.compare-facts {
+  grid-column: 1 / -1;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.compare-facts p {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.compare-facts table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.compare-facts :is(tbody th, tbody td) {
+  padding: 0.3rem 0.5rem;
+  line-height: 1.35;
+  vertical-align: top;
+  border-top: 1px solid var(--line);
+}
+
+.compare-names {
+  width: 8.5rem;
+}
+
+.compare-facts th {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.compare-facts td {
+  color: var(--muted);
+  text-align: right;
+}
+
+.compare-facts th + td {
+  text-align: left;
+}
+
+.compare-facts td.is-better {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.compare-facts small {
+  margin-left: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.compare-button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.compare-button[aria-pressed='true'] {
+  color: var(--bg);
+  background: var(--text);
+}
+
+.compare-button[aria-pressed='true']:hover:not(:disabled) {
+  background: #fff;
+}
+
+/* Cùng mốc với trang chọn ghế ở venue.css. */
+@media (max-width: 640px), (max-height: 600px), (max-width: 900px) and (orientation: portrait) {
+  .venue.is-comparing {
+    grid-template-rows: var(--head) minmax(0, 1fr) var(--dock);
+  }
+
+  .is-comparing .venue-header {
+    display: grid;
+    gap: 0;
+  }
+
+  .compare {
+    grid-template-rows: minmax(0, 11fr) minmax(0, 9fr);
+    padding: 0 0.75rem 0.4rem;
+  }
+
+  .compare-seat h2 {
+    font-size: 0.9rem;
+  }
+
+  .compare-names {
+    width: 5.5rem;
+  }
+
+  .compare-facts {
+    font-size: 0.9rem;
+  }
+
+  .compare-facts p {
+    margin: 0 0 0.3rem;
+    font-size: 1rem;
+  }
+
+  .compare-facts :is(tbody th, tbody td) {
+    padding-inline: 0.25rem;
+  }
+
+  .compare-facts small {
+    display: block;
+    margin: 0;
+    font-size: 0.8rem;
+  }
+
+  /* Nhường chỗ cho tên các ghế đang chọn. */
+  .compare-button span {
+    display: none;
+  }
+}
+
+/* Điện thoại xoay ngang: bảng nằm bên phải hai hình, vì bên dưới không còn chỗ. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .compare {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: 1fr 1fr minmax(0, 1.4fr);
+  }
+
+  .compare-facts {
+    grid-column: 3;
+  }
+}

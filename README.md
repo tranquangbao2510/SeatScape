@@ -16,6 +16,10 @@
 |---|---|
 | ![Màn hình nhìn từ ghế G8, chính giữa](docs/anh/rap-g8.jpg) | ![Màn hình nhìn từ ghế A1, xiên hẳn về một bên](docs/anh/rap-a1.jpg) |
 
+**So sánh hai ghế bất kỳ trong cùng suất.** Hai góc nhìn hiện trên cùng một màn hình, kèm giá, điểm, khoảng cách và mức bị che, để biết trả thêm tiền thì được gì.
+
+![So sánh ghế Sàn C15 giá 1.800.000 đồng với ghế Tầng 2 F3 giá 450.000 đồng](docs/anh/so-sanh.jpg)
+
 **Sơ đồ 2D dùng chung dữ liệu với phòng 3D,** tô màu theo giá hoặc theo điểm, chọn ghế được chỉ bằng bàn phím.
 
 | Theo giá | Theo điểm |

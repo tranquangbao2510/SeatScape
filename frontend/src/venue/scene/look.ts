@@ -1,4 +1,5 @@
-import { MathUtils } from 'three'
+import { Euler, MathUtils, Quaternion, Vector3 } from 'three'
+import type { Seat } from '../venueLayout'
 
 const MAX_YAW = MathUtils.degToRad(100)
 const MAX_PITCH = MathUtils.degToRad(60)
@@ -13,6 +14,12 @@ type Point = { x: number; y: number; z: number }
  * `yaw` dương quay sang trái, `pitch` dương ngước lên.
  */
 export type Look = { yaw: number; pitch: number }
+
+/** Mắt của người ngồi ở ghế này. */
+export const eyeOf = ({ x, y, z }: Seat, eyeHeight: number) => new Vector3(x, y + eyeHeight, z)
+
+export const toQuaternion = ({ yaw, pitch }: Look) =>
+  new Quaternion().setFromEuler(new Euler(pitch, yaw, 0, 'YXZ'))
 
 export function lookAt(from: Point, to: Point): Look {
   const dx = to.x - from.x

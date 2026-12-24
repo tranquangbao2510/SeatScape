@@ -1,8 +1,26 @@
 # Tiến độ
 
-**Task hiện tại:** nâng cấp giao diện: ghế 3D, sân ngoài trời, trang chỉnh sơ đồ, phần giới hạn số lần gọi, phần sửa lỗi mua vé, phần mua vé thử như khách lạ, phần đo gợi ý ghế, giao diện mới của cả app và sáu chỗ sửa theo tài liệu gốc đã xong, đã kiểm tra trên máy Windows. Còn thử trên điện thoại thật. T0 đến T9 đã đạt nghiệm thu.
+**Task hiện tại:** nâng cấp giao diện: ghế 3D, sân ngoài trời, trang chỉnh sơ đồ, phần giới hạn số lần gọi, phần sửa lỗi mua vé, phần mua vé thử như khách lạ, phần đo gợi ý ghế, giao diện mới của cả app và sáu chỗ sửa theo tài liệu gốc đã xong, đã kiểm tra trên máy Windows. So sánh hai ghế đã xong, chưa chạy trên Windows. Còn thử trên điện thoại thật. T0 đến T9 đã đạt nghiệm thu.
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
+
+## So sánh hai ghế, 24/12/2026
+
+Chọn từ hai ghế trở lên rồi bấm "So sánh góc nhìn". Hai ghế ở đâu trong phòng cũng được, miễn là cùng suất.
+
+| Yêu cầu | Đã làm |
+|---|---|
+| Thấy hai góc nhìn cùng lúc | Hai khung 3D trên một màn hình, kéo khung nào thì khung đó quay |
+| Biết trả thêm tiền thì được gì | Một câu tóm tắt, ví dụ "Sàn C15 đắt hơn 1.350.000 ₫, hơn 31 điểm", và bảng giá, điểm, khoảng cách, độ lệch, độ ngước, che khuất. Dòng nào ghế nào hơn thì in đậm ghế đó |
+| Chọn nhiều hơn hai ghế | Mỗi bên có ô để đổi sang ghế khác đang chọn |
+| Thoát ra | Esc, nút lùi của trình duyệt, hoặc bấm lại nút. Bỏ chọn hay bị người khác lấy mất một ghế thì cũng thoát |
+| Máy không vẽ được 3D | Thay hai góc nhìn bằng sơ đồ nhỏ chỉ chỗ ghế, bảng số vẫn đủ |
+
+Test: 214 test giao diện, 39 test trên trình duyệt, đều qua, chạy trên máy cloud (Linux). Không đổi backend và database.
+
+**Chưa làm:** chưa chạy trên Windows, chưa đo FPS trên máy có card đồ hoạ (`perf/fps.mjs` đã đo thêm phần này), chưa thử điện thoại thật, chưa có ChatGPT và Gemini soi chéo.
+
+**Biết trước:** cảnh 3D là phòng trống, nên bị che nhiều hay ít phải đọc ở bảng chứ hình không cho thấy. Nhìn quanh trong khung chỉ làm được bằng chuột hoặc ngón tay, giống lúc ngồi thử.
 
 ## Sửa các lỗi nhỏ còn nợ, 24/12/2026
 

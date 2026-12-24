@@ -40,15 +40,15 @@ function size({ distance, horizontalAngle, scores }: SeatView) {
   if (scores.distance !== null) {
     const words = closeness(scores.distance)
     // Đủ hai số lẻ như lúc chấm, để cầm số này tính tay cũng ra đúng điểm.
-    const detail = `${words}, cách ${format(distance, 2)} m`
-    return { name: 'Khoảng cách', words, detail, score: scores.distance }
+    const measure = `cách ${format(distance, 2)} m`
+    return { name: 'Khoảng cách', words, measure, score: scores.distance }
   }
   const score = scores.horizontalAngle ?? 0
   const words = screenSize(horizontalAngle, score)
   return {
     name: 'Cỡ màn hình',
     words,
-    detail: `${words}, chiếm ${format(horizontalAngle)}°`,
+    measure: `chiếm ${format(horizontalAngle)}°`,
     score,
   }
 }
@@ -83,31 +83,33 @@ function headInFront({ cValueMm, scores }: SeatView): string {
 
 function clearance(cValueMm: number | null): string {
   if (cValueMm === null) return ''
-  if (cValueMm === 0) return ', tầm nhìn ngang mắt người trước'
+  if (cValueMm === 0) return 'tầm nhìn ngang mắt người trước'
   return cValueMm < 0
-    ? `, tầm nhìn thấp hơn mắt người trước ${format(cValueMm)} mm`
-    : `, tầm nhìn cao hơn mắt người trước ${format(cValueMm)} mm`
+    ? `tầm nhìn thấp hơn mắt người trước ${format(cValueMm)} mm`
+    : `tầm nhìn cao hơn mắt người trước ${format(cValueMm)} mm`
 }
 
-/** Vì sao ghế được từng đó điểm: mỗi tiêu chí một dòng, có lời và số đo. */
+/** Vì sao ghế được từng đó điểm: mỗi tiêu chí một dòng, có lời và số đo. Không đo được thì để trống. */
 export function reasons(view: SeatView) {
   const { scores } = view
-  const { name, detail, score } = size(view)
   return [
-    { name, detail, score },
+    size(view),
     {
       name: 'Độ lệch',
-      detail: `${sideways(view)}, ${format(view.offAxisAngle)}°`,
+      words: sideways(view),
+      measure: `${format(view.offAxisAngle)}°`,
       score: scores.offAxisAngle,
     },
     {
       name: 'Ngước hay cúi',
-      detail: `${headTilt(view)}, ${tilt(view.elevationAngle)}`,
+      words: headTilt(view),
+      measure: tilt(view.elevationAngle),
       score: scores.elevationAngle,
     },
     {
       name: 'Che khuất',
-      detail: headInFront(view) + clearance(view.cValueMm),
+      words: headInFront(view),
+      measure: clearance(view.cValueMm),
       score: scores.cValueMm,
     },
   ]
@@ -119,6 +121,8 @@ export function summarize(view: SeatView): string {
   if (view.scores.elevationAngle < 80) parts.push(headTilt(view))
   return parts.join(', ')
 }
+
+export const distanceOf = (view: SeatView) => `cách ${format(view.distance)} m`
 
 /** Khoảng cách chỉ để biết thêm. Đã được chấm điểm thì có dòng riêng trong bảng rồi. */
 export function distanceText(view: SeatView): string {
