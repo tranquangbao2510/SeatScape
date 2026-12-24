@@ -4,6 +4,23 @@
 
 **Task kế tiếp:** T10 (đưa lên mạng) tạm gác, app chạy trên máy cho tới khi có yêu cầu triển khai.
 
+## Thống kê bán vé, 24/12/2026
+
+Trang quản trị, nút "Thống kê bán vé" (`/admin/stats`). Chỉ quản trị xem được.
+
+| Yêu cầu | Đã làm |
+|---|---|
+| Doanh thu | Tổng tiền, số vé, giá trung bình một vé, và biểu đồ tiền thu theo ngày mua trong 30 ngày gần nhất |
+| Tỉ lệ lấp đầy | Tính chung, từng khu, từng sự kiện. Chọn một sự kiện thì xem được từng suất |
+| Khu nào bán chạy | Bảng các khu, khu có tỉ lệ ghế đã bán cao nhất đứng trên |
+| Lọc | Theo sự kiện, theo suất sắp diễn hoặc đã diễn. Bộ lọc nằm trên địa chỉ trang nên nút lùi và tải lại trang đều đúng |
+
+Test trên máy cloud: 267 test backend, 229 test giao diện, 40 test trên trình duyệt, đều qua. Không đổi database.
+
+**Chưa làm:** chưa test trên Windows, chưa thử điện thoại thật, chưa nhờ ChatGPT và Gemini soi chéo.
+
+**Biết trước:** số liệu không tự nhảy, phải bấm "Cập nhật". Suất đã huỷ không được tính, trong khi bảng suất diễn ở trang quản trị vẫn ghi doanh thu của suất đó.
+
 ## So sánh hai ghế, 24/12/2026
 
 Chọn từ hai ghế trở lên rồi bấm "So sánh góc nhìn". Hai ghế ở đâu trong phòng cũng được, miễn là cùng suất.

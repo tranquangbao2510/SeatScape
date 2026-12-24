@@ -19,6 +19,9 @@
   --focus: #ffc98a;
   --warn: #ffc98a;
   --bad: #ffb3ab;
+  /* Cột và thanh trong trang thống kê, và phần còn trống của thanh. */
+  --chart: #4b93d6;
+  --chart-track: #22344c;
 
   --title: 'Phudu Variable', 'Be Vietnam Pro', system-ui, sans-serif;
   --radius: 0.625rem;

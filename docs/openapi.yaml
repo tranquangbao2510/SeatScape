@@ -369,6 +369,71 @@ paths:
         '200': { $ref: '#/components/responses/Orders' }
         '401': { description: Chưa đăng nhập }
         '403': { description: Không phải quản trị }
+  /api/admin/stats:
+    get:
+      summary: Doanh thu, tỉ lệ lấp đầy và khu bán chạy. Không tính suất đã huỷ
+      security: [{ session: [] }]
+      parameters:
+        - { name: eventId, in: query, schema: { type: integer }, description: Bỏ trống là mọi sự kiện }
+        - name: when
+          in: query
+          schema: { type: string, enum: [UPCOMING, PAST] }
+          description: Suất sắp diễn hoặc đã diễn. Bỏ trống là cả hai
+      responses:
+        '200':
+          description: Trong mỗi mục, `seats` là số ghế, `sold` là số ghế đã bán, `revenue` là đồng Việt Nam
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [events, sessions, sections, days]
+                properties:
+                  events:
+                    type: array
+                    description: Mọi sự kiện, không phụ thuộc bộ lọc
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        title: { type: string }
+                  sessions:
+                    type: array
+                    description: Theo giờ diễn
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        eventId: { type: integer }
+                        title: { type: string }
+                        venueName: { type: string }
+                        startsAt: { type: string, format: date-time }
+                        seats: { type: integer }
+                        sold: { type: integer }
+                        revenue: { type: integer }
+                  sections:
+                    type: array
+                    description: Từng khu của từng phòng, gộp mọi suất
+                    items:
+                      type: object
+                      properties:
+                        venueName: { type: string }
+                        section: { type: string }
+                        seats: { type: integer }
+                        sold: { type: integer }
+                        revenue: { type: integer }
+                  days:
+                    type: array
+                    description: 30 ngày mua gần nhất theo giờ Việt Nam, kể cả ngày không bán được gì
+                    items:
+                      type: object
+                      properties:
+                        date: { type: string, format: date }
+                        sold: { type: integer }
+                        revenue: { type: integer }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải quản trị }
+        '404': { description: Không có sự kiện này }
   /api/admin/venues:
     get:
       summary: Các sân mà quản trị tự chỉnh được sơ đồ

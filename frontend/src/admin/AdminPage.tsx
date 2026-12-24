@@ -46,6 +46,11 @@ export function AdminPage() {
   return (
     <main className="page wide">
       <h1>Quản trị</h1>
+      <p>
+        <Link to="/admin/stats" className="button">
+          Thống kê bán vé
+        </Link>
+      </p>
 
       {venues.length > 0 && (
         <>

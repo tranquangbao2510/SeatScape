@@ -40,6 +40,10 @@
 |---|---|
 | ![Trang chỉnh sơ đồ sân ngoài trời](docs/anh/quan-tri.jpg) | ![Sân ngoài trời trong cảnh 3D](docs/anh/ngoai-troi.jpg) |
 
+**Quản trị xem thống kê bán vé:** doanh thu, tỉ lệ lấp đầy, khu nào bán chạy và tiền thu từng ngày, lọc được theo sự kiện và suất sắp diễn hay đã diễn.
+
+![Trang thống kê bán vé với số liệu giả để chụp ảnh](docs/anh/thong-ke.jpg)
+
 **Dùng được trên điện thoại.** Ảnh chụp ở khổ 360 x 640.
 
 ![Trang chủ, sơ đồ 2D, ngồi thử và giữ ghế trên điện thoại](docs/anh/dien-thoai.jpg)

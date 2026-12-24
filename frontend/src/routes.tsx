@@ -4,6 +4,7 @@ import { AccountPage } from './account/AccountPage'
 import { RequireAccount } from './account/RequireAccount'
 import { AdminPage } from './admin/AdminPage'
 import { PlanPage } from './admin/PlanPage'
+import { StatsPage } from './admin/StatsPage'
 import { EventListPage } from './event/EventListPage'
 import { EventPage } from './event/EventPage'
 import { SessionPage } from './event/SessionPage'
@@ -54,6 +55,14 @@ export const routes: RouteObject[] = [
         element: (
           <RequireAccount role="ADMIN">
             <AdminPage />
+          </RequireAccount>
+        ),
+      },
+      {
+        path: '/admin/stats',
+        element: (
+          <RequireAccount role="ADMIN">
+            <StatsPage />
           </RequireAccount>
         ),
       },

@@ -423,3 +423,15 @@ Các tiêu chuẩn dưới đây mới đọc qua bản chữ đăng trên web, 
 **App nói ghế nào đắt hơn, hơn mấy điểm, chứ không nói "đáng" hay "không đáng".** Đáng hay không tuỳ túi tiền từng người. Câu tóm tắt chỉ đặt giá và điểm của backend cạnh nhau. Từng tiêu chí phải lệch từ 5 điểm trở lên mới ghi là hơn, vì ít hơn thì ngồi vào khó thấy khác.
 
 **Nút ghi "So sánh góc nhìn", không ghi "hai ghế cạnh nhau".** Câu đó dễ hiểu thành hai ghế sát nhau, mà hai ghế sát nhau thì nhìn gần như nhau.
+
+## 24/12/2026, thống kê bán vé
+
+**Tính thẳng từ ghế và đơn mỗi lần mở trang,** không có bảng cộng sẵn. Số luôn đúng với dữ liệu lúc hỏi, và không có chỗ nào phải nhớ cập nhật khi bán thêm vé. Với 47 suất, gần 25.000 ghế thì trên máy cloud mất chưa tới 0,1 giây. Cái giá: càng nhiều suất cũ thì càng chậm, tới lúc đó mới cần cộng sẵn.
+
+**"Khu bán chạy" xếp theo tỉ lệ ghế đã bán, không theo số vé hay số tiền.** Tầng 1 của nhà hát có 784 ghế, khu VIP ngoài sân có 120, nên Tầng 1 bán được nhiều vé hơn cũng chưa phải là chạy hơn. Số vé và số tiền vẫn nằm cùng dòng.
+
+**Hai bộ lọc đều chọn suất diễn,** nên mọi con số trên trang nói về cùng một nhóm suất. Biểu đồ theo ngày tính theo ngày mua, gồm các vé của nhóm suất đó trong 30 ngày gần nhất.
+
+**Suất đã huỷ không được tính.** App chưa có chức năng huỷ suất hay hoàn tiền, nên khi thêm thì phải xem lại chỗ này.
+
+**Biểu đồ vẽ bằng HTML và CSS,** không thêm thư viện, vì chỉ có một loại cột. Kèm một bảng đủ số cho người dùng bàn phím và trình đọc màn hình.

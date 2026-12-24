@@ -145,3 +145,220 @@
     height: 55vh;
   }
 }
+
+/* Thống kê bán vé */
+
+.stats-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: end;
+}
+
+.stats-filter label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.stats-filter select {
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.6rem;
+  font: inherit;
+  color: inherit;
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: 0.5rem;
+}
+
+.stats-filter select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.stats-filter span {
+  /* Ngang với chữ trong nút bên cạnh. */
+  line-height: 2.75rem;
+  color: var(--muted);
+}
+
+.stats {
+  transition: opacity var(--quick) var(--ease-out);
+}
+
+.stats.is-stale {
+  opacity: 0.5;
+}
+
+.stats-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem 3rem;
+  align-items: start;
+  margin: 2rem 0;
+}
+
+.stats-totals dt {
+  color: var(--muted);
+}
+
+.stats-totals dd {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.stats-totals .is-main dd {
+  font-size: clamp(2.2rem, 1.6rem + 2.6vw, 3.2rem);
+  line-height: 1.1;
+}
+
+.stats-totals .stats-note {
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.sales-table th small {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.sales-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.sales-table :is(th, td):nth-child(n + 3),
+.day-table :is(th, td):nth-child(n + 2) {
+  text-align: right;
+}
+
+.fill {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.fill-track {
+  flex: 1;
+  min-width: 6rem;
+  height: 0.6rem;
+  overflow: hidden;
+  background: var(--chart-track);
+  border-radius: 0.25rem;
+}
+
+/* Chữ rộng bằng nhau thì thanh ở các dòng mới dài bằng nhau, so được bằng mắt. */
+.fill-text {
+  width: 5.25rem;
+}
+
+.fill-track span {
+  display: block;
+  height: 100%;
+  background: var(--chart);
+  border-radius: 0 0.25rem 0.25rem 0;
+}
+
+.page .day-readout strong {
+  color: var(--text);
+}
+
+.day-chart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem;
+  height: 14rem;
+  /* Chỗ cho tên ngày ở dưới, và nửa dòng chữ của vạch trên cùng. */
+  margin: 1rem 0 2.5rem;
+}
+
+.day-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  /* Giữa dòng chữ nằm ngang với vạch. */
+  margin: -0.65rem 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-align: right;
+}
+
+.day-bars {
+  display: flex;
+  background: linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+/* Cả dải dọc đều bắt chuột, kể cả ngày bán ít cột thấp tịt. */
+.day-slot {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: end;
+  justify-content: center;
+}
+
+.day-slot.is-pointed {
+  background: rgb(255 255 255 / 7%);
+}
+
+.day-bar {
+  width: calc(100% - 2px);
+  max-width: 1.5rem;
+  background: var(--chart);
+  border-radius: 0.25rem 0.25rem 0 0;
+}
+
+.day-label {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 50%;
+  font-size: 0.85rem;
+  color: var(--muted);
+  white-space: nowrap;
+  transform: translateX(50%);
+}
+
+.day-table summary {
+  cursor: pointer;
+}
+
+.day-table table {
+  max-width: 34rem;
+  margin-top: 0.75rem;
+}
+
+/* Điện thoại: thanh nằm dưới con số, để cả bốn cột vừa màn hình. */
+@media (max-width: 640px) {
+  .sales-table {
+    font-size: 0.85rem;
+  }
+
+  .sales-table :is(th, td) {
+    padding-inline: 0.3rem;
+  }
+
+  .sales-table tbody th {
+    white-space: normal;
+  }
+
+  .fill {
+    flex-direction: column-reverse;
+    gap: 0.25rem;
+    align-items: stretch;
+  }
+
+  .fill-track {
+    flex: none;
+    min-width: 3.5rem;
+  }
+
+  .fill-text {
+    width: auto;
+  }
+}
