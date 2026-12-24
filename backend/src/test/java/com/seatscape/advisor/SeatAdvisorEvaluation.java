@@ -43,8 +43,11 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 @Import(TestDatabase.class)
 class SeatAdvisorEvaluation {
 
-  /** Seed đầu cho ra số liệu chính. Hai seed sau chỉ để xem số liệu có đổi nhiều không. */
-  private static final List<Long> SEEDS = List.of(2026L, 1L, 2L);
+  /**
+   * Seed đầu cho ra số liệu chính. Hai seed sau chỉ để xem số liệu có đổi nhiều không. Lần đo đầu
+   * dùng 2026, 1 và 2. Thuật toán đã được sửa theo kết quả đó nên không dùng lại.
+   */
+  private static final List<Long> SEEDS = List.of(20261224L, 3L, 4L);
 
   private static final int ROOMS_PER_CASE = 10;
   private static final List<Integer> PERCENTS_TAKEN = List.of(10, 30, 50, 70, 90);
@@ -188,6 +191,7 @@ class SeatAdvisorEvaluation {
    *
    * @param offAxis độ lệch khỏi trục giữa, không phân biệt trái phải
    * @param elevation độ ngước hay cúi, không phân biệt lên xuống
+   * @param upward chỉ tính độ ngước, ghế nhìn ngang hay nhìn xuống là 0
    * @param clear phần ghế trong nhóm thấy rõ qua đầu hàng trước, từ 0 đến 1
    * @param spread mét, giữa hai người ngồi xa nhau nhất trong nhóm
    */
@@ -201,6 +205,7 @@ class SeatAdvisorEvaluation {
       double screenAngle,
       double offAxis,
       double elevation,
+      double upward,
       double clear,
       boolean together,
       double spread) {
@@ -477,6 +482,7 @@ class SeatAdvisorEvaluation {
         average.applyAsDouble(Measures::screenAngle),
         average.applyAsDouble(seat -> Math.abs(seat.offAxis())),
         average.applyAsDouble(seat -> Math.abs(seat.elevation())),
+        average.applyAsDouble(seat -> Math.max(0, seat.elevation())),
         average.applyAsDouble(seat ->
             // Hàng đầu không có ai phía trước nên coi như thấy rõ.
             seat.cValueMm() == null || seat.cValueMm() >= show.place().clearMm ? 1 : 0),
@@ -492,7 +498,7 @@ class SeatAdvisorEvaluation {
         new OutputStreamWriter(
             new GZIPOutputStream(Files.newOutputStream(file)), StandardCharsets.UTF_8)) {
       out.write(
-          "scenario,venue,crowd,percent_taken,copy,party_size,budget_level,budget,must_sit_together,wish,method,seats,total,score,lowest_score,distance_m,off_median_distance_m,screen_angle_deg,off_axis_deg,elevation_deg,clear_share,together,spread_m\n");
+          "scenario,venue,crowd,percent_taken,copy,party_size,budget_level,budget,must_sit_together,wish,method,seats,total,score,lowest_score,distance_m,off_median_distance_m,screen_angle_deg,off_axis_deg,elevation_deg,upward_deg,clear_share,together,spread_m\n");
       for (int i = 0; i < outcomes.size(); i++) {
         Scenario scenario = outcomes.get(i).scenario();
         Room room = scenario.room();
@@ -512,13 +518,13 @@ class SeatAdvisorEvaluation {
                 .map(Object::toString)
                 .collect(Collectors.joining(","));
         Map<Method, Pick> picks = outcomes.get(i).picks();
-        if (picks.isEmpty()) out.write(start + ",NO_SEATS" + ",".repeat(12) + "\n");
+        if (picks.isEmpty()) out.write(start + ",NO_SEATS" + ",".repeat(13) + "\n");
         for (var entry : picks.entrySet()) {
           Pick pick = entry.getValue();
           out.write(
               String.format(
                   Locale.ROOT,
-                  "%s,%s,%s,%d,%.2f,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.3f,%b,%.2f\n",
+                  "%s,%s,%s,%d,%.2f,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.3f,%b,%.2f\n",
                   start,
                   entry.getKey(),
                   pick.seats().stream()
@@ -532,6 +538,7 @@ class SeatAdvisorEvaluation {
                   pick.screenAngle(),
                   pick.offAxis(),
                   pick.elevation(),
+                  pick.upward(),
                   pick.clear(),
                   pick.together(),
                   pick.spread()));
@@ -549,6 +556,7 @@ class SeatAdvisorEvaluation {
   private static final Column SCREEN = new Column("Góc nhìn màn hình (độ)", 1, Pick::screenAngle);
   private static final Column OFF_AXIS = new Column("Lệch trục (độ)", 1, Pick::offAxis);
   private static final Column NECK = new Column("Ngước hoặc cúi (độ)", 1, Pick::elevation);
+  private static final Column UPWARD = new Column("Phải ngước (độ)", 1, Pick::upward);
   private static final Column CLEAR = new Column("Ghế thấy rõ (%)", 0, p -> 100 * p.clear());
   private static final Column TOGETHER =
       new Column("Nhóm ngồi liền (%)", 0, p -> p.together() ? 100 : 0);
@@ -817,13 +825,13 @@ class SeatAdvisorEvaluation {
   }
 
   private static void wishes(StringBuilder text, List<Outcome> outcomes) {
-    Map<Wish, Column> columns = new EnumMap<>(Wish.class);
-    columns.put(Wish.NEAR, DISTANCE);
-    columns.put(Wish.MEDIUM, new Column("Cách mức giữa phòng (m)", 1, Pick::offMedian));
-    columns.put(Wish.FAR, DISTANCE);
-    columns.put(Wish.CENTER, OFF_AXIS);
-    columns.put(Wish.CLEAR_VIEW, CLEAR);
-    columns.put(Wish.EASY_ON_NECK, NECK);
+    Map<Wish, List<Column>> columns = new EnumMap<>(Wish.class);
+    columns.put(Wish.NEAR, List.of(DISTANCE));
+    columns.put(Wish.MEDIUM, List.of(new Column("Cách mức giữa phòng (m)", 1, Pick::offMedian)));
+    columns.put(Wish.FAR, List.of(DISTANCE));
+    columns.put(Wish.CENTER, List.of(OFF_AXIS));
+    columns.put(Wish.CLEAR_VIEW, List.of(CLEAR));
+    columns.put(Wish.EASY_ON_NECK, List.of(UPWARD, NECK, SCORE));
     Set<Method> methods =
         new LinkedHashSet<>(
             List.of(
@@ -834,12 +842,14 @@ class SeatAdvisorEvaluation {
             " %s |".formatted(method == Method.BEST_VIEW ? "App, có nêu ý thích" : method.label)));
     text.append("\n|---|---|---|").append("---|".repeat(methods.size())).append('\n');
     for (Place place : Place.values()) {
-      columns.forEach((wish, column) -> {
+      columns.forEach((wish, numbers) -> {
         List<Outcome> some =
             at(place, outcomes).stream().filter(o -> o.scenario().wish() == wish).toList();
-        text.append("| %s | %s | %s |".formatted(place.label, wish.label, column.name()));
-        methods.forEach(method -> text.append(" %s |".formatted(mean(some, method, column))));
-        text.append('\n');
+        for (Column column : numbers) {
+          text.append("| %s | %s | %s |".formatted(place.label, wish.label, column.name()));
+          methods.forEach(method -> text.append(" %s |".formatted(mean(some, method, column))));
+          text.append('\n');
+        }
       });
     }
   }
